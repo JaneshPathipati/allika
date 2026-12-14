@@ -1,4 +1,5 @@
 import {
+  CaptionGuidelines,
   AnalyticsData,
   AuthTokenDetails,
   PendingCheckResponse,
@@ -44,6 +45,14 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
   dto = ThreadsDto;
   maxLength() {
     return 500;
+  }
+
+  captionGuidelines(): CaptionGuidelines {
+    return {
+      maxHashtags: 1,
+      style:
+        'Conversational, like a short opinion or question to start a thread.',
+    };
   }
 
   override handleErrors(body: string):

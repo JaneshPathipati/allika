@@ -1,4 +1,5 @@
 import {
+  CaptionGuidelines,
   AnalyticsData,
   AuthTokenDetails,
   PendingCheckResponse,
@@ -85,6 +86,17 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
   editor = 'normal' as const;
   maxLength() {
     return 5000;
+  }
+
+  captionGuidelines(): CaptionGuidelines {
+    return {
+      maxHashtags: 3,
+      visibleCharacters: 100,
+      title: { maxLength: 100, settingsKey: 'title' },
+      tags: { maxTotalLength: 500, settingsKey: 'tags' },
+      style:
+        'Searchable title with the main keyword first. Description: what the viewer gets in the first two lines, then details and a subscribe call to action.',
+    };
   }
 
   override async checkValidity(

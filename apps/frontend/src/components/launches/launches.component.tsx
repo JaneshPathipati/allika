@@ -26,9 +26,8 @@ import { useFireEvents } from '@gitroom/helpers/utils/use.fire.events';
 import { Calendar } from './calendar';
 import { useDrag, useDrop } from 'react-dnd';
 import { DNDProvider } from '@gitroom/frontend/components/launches/helpers/dnd.provider';
-import { GeneratorComponent } from './generator/generator';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
-import { NewPost } from '@gitroom/frontend/components/launches/new.post';
+import { UploadScheduleButton } from '@gitroom/frontend/components/upload-schedule/upload.schedule';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useIntegrationList } from '@gitroom/frontend/components/launches/helpers/use.integration.list';
 import useCookie from 'react-use-cookie';
@@ -724,10 +723,7 @@ export const LaunchesComponent = () => {
             <div className="flex flex-col gap-[8px] group-[.sidebar]:mx-auto group-[.sidebar]:w-[44px]">
               <AddProviderButton update={() => update(true)} />
               <div className="flex gap-[8px] group-[.sidebar]:flex-col mobile:hidden">
-                {sortedIntegrations?.length > 0 && <NewPost />}
-                {sortedIntegrations?.length > 0 &&
-                  user?.tier?.ai &&
-                  billingEnabled && <GeneratorComponent />}
+                {sortedIntegrations?.length > 0 && <UploadScheduleButton />}
               </div>
             </div>
             <div className="gap-[32px] flex flex-col select-none flex-1">
@@ -804,8 +800,7 @@ export const LaunchesComponent = () => {
             </div>
             {sortedIntegrations?.length > 0 ? (
               <>
-                <NewPost />
-                {user?.tier?.ai && billingEnabled && <GeneratorComponent />}
+                <UploadScheduleButton />
               </>
             ) : (
               <div className="flex-1">

@@ -17,7 +17,7 @@ interface MenuItemInterface {
 }
 
 export const useMenuItem = () => {
-  const { isGeneral, automations } = useVariables();
+  const { isGeneral } = useVariables();
   const t = useT();
 
   const firstMenu = [
@@ -44,6 +44,8 @@ export const useMenuItem = () => {
     },
     {
       name: 'Agent',
+      // Upload & Schedule replaces the agent flow
+      hide: true,
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -83,7 +85,7 @@ export const useMenuItem = () => {
     },
     {
       name: t('automations', 'Automations'),
-      hide: !automations,
+      hide: true,
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -105,6 +107,8 @@ export const useMenuItem = () => {
     },
     {
       name: t('media', 'Media'),
+      // media is picked and uploaded inside Upload & Schedule
+      hide: true,
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -129,6 +133,7 @@ export const useMenuItem = () => {
   const secondMenu = [
     {
       name: t('affiliate', 'Affiliate'),
+      hide: true,
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"

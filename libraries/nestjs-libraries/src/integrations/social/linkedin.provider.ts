@@ -1,4 +1,5 @@
 import {
+  CaptionGuidelines,
   AuthTokenDetails,
   PendingCheckResponse,
   PostDetails,
@@ -83,6 +84,15 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
   dto = LinkedinDto;
   maxLength() {
     return 3000;
+  }
+
+  captionGuidelines(): CaptionGuidelines {
+    return {
+      maxHashtags: 3,
+      visibleCharacters: 210,
+      style:
+        'Professional and useful. A strong first line, short paragraphs, an insight or lesson, a question to invite comments. Emojis rarely.',
+    };
   }
 
   override async checkValidity(

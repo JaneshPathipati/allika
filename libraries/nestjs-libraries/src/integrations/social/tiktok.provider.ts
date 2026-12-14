@@ -1,4 +1,5 @@
 import {
+  CaptionGuidelines,
   AnalyticsData,
   AuthTokenDetails,
   PendingCheckResponse,
@@ -51,6 +52,15 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
   editor = 'normal' as const;
   maxLength() {
     return 2000;
+  }
+
+  captionGuidelines(): CaptionGuidelines {
+    return {
+      maxHashtags: 5,
+      visibleCharacters: 80,
+      style:
+        'Very short hook-style caption that adds to the video, not repeats it.',
+    };
   }
 
   override async checkValidity(

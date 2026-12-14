@@ -24,6 +24,14 @@ export interface AddEditModalProps {
   allIntegrations?: Integrations[];
   selectedChannels?: string[];
   set?: any;
+  // Upload & Schedule: channels to select, each with its own text, media
+  // and provider settings (an AI caption per channel)
+  channelValues?: Array<{
+    integrationId: string;
+    content: string;
+    media: Array<{ id: string; path: string; thumbnail?: string }>;
+    settings: any;
+  }>;
   focusedChannel?: string;
   addEditSets?: (data: any) => void;
   reopenModal: () => void;
@@ -130,6 +138,15 @@ export const AddEditModalInner: FC<AddEditModalProps> = (props) => {
       }
     }
 
+    for (const value of props?.channelValues || []) {
+      const integration = integrations.find(
+        (i) => i.id === value.integrationId
+      );
+      if (integration) {
+        addOrRemoveSelectedIntegration(integration, value.settings);
+      }
+    }
+
     if (props?.selectedChannels?.length) {
       for (const channel of props.selectedChannels) {
         const integration = integrations.find((i) => i.id === channel);
@@ -140,7 +157,11 @@ export const AddEditModalInner: FC<AddEditModalProps> = (props) => {
     }
   }, []);
 
-  if (existingData.integration && selectedIntegrations.length === 0) {
+  // the values are added once their channels are selected
+  if (
+    (existingData.integration || props.channelValues?.length) &&
+    selectedIntegrations.length === 0
+  ) {
     return null;
   }
 
@@ -231,6 +252,24 @@ export const AddEditModalInnerInner: FC<AddEditModalProps> = (props) => {
       setEditor('normal');
     }
 
+    // each channel opens with its own AI text
+    for (const value of props.channelValues || []) {
+      if (
+        selectedIntegrations.some(
+          (p) => p.integration.id === value.integrationId
+        )
+      ) {
+        addInternalValue(0, value.integrationId, [
+          {
+            id: makeId(10),
+            content: value.content,
+            delay: 0,
+            media: value.media,
+          },
+        ]);
+      }
+    }
+
     if (props.focusedChannel) {
       setCurrent(props.focusedChannel);
     }
@@ -249,6 +288,15 @@ export const AddEditModalInnerInner: FC<AddEditModalProps> = (props) => {
             id: makeId(10),
             media: p.image || [],
           }))
+        : props.channelValues?.length
+        ? [
+            {
+              id: makeId(10),
+              content: props.channelValues[0].content,
+              delay: 0,
+              media: props.channelValues[0].media,
+            },
+          ]
         : props.set?.posts?.length
         ? props.set.posts[0].value.map((p: any) => ({
             id: makeId(10),

@@ -193,6 +193,22 @@ export type FetchPageInformationResult = {
   username: string;
 };
 
+// What the AI caption writer (Upload & Schedule) needs to know about a
+// platform beyond maxLength. Each provider describes itself, so the generic
+// caption code never checks which platform it is writing for.
+export type CaptionGuidelines = {
+  // the most hashtags a post may carry
+  maxHashtags?: number;
+  // characters shown before the platform folds the text behind "more"
+  visibleCharacters?: number;
+  // a separate title field, filled into the provider settings
+  title?: { maxLength: number; settingsKey: string };
+  // keyword tags (not hashtags), filled into the provider settings
+  tags?: { maxTotalLength: number; settingsKey: string };
+  // how text on this platform is usually written
+  style?: string;
+};
+
 export interface SocialProvider
   extends IAuthenticator,
     ISocialMediaIntegration {
@@ -216,6 +232,7 @@ export interface SocialProvider
   refreshErrorMessage?(err: any): string | undefined;
   dto?: any;
   maxLength: (additionalSettings?: any, settings?: any) => number;
+  captionGuidelines?(): CaptionGuidelines;
   checkValidity(
     posts: Array<{ path: string; thumbnail?: string; alt?: string }[]>,
     settings: any,

@@ -46,6 +46,8 @@ model Organization {
   users               UserOrganization[]
   webhooks            Webhooks[]
   oauthApp            OAuthApp[]
+  captionGenerations  CaptionGeneration[]
+  aiRules             AiRule[]
   oauthAuthorizations OAuthAuthorization[]
 
   @@index([apiKey])
@@ -1946,4 +1948,83 @@ model Announcement {
   description String
   color       AnnouncementColor @default(INFO)
   createdAt   DateTime          @default(now())
+}
+
+// Upload & Schedule: one AI caption run for an uploaded piece of content
+model CaptionGeneration {
+  id             String         @id @default(uuid())
+  organizationId String
+  mediaId        String?
+  brief          String
+  niche          String?
+  tone           String?
+  language       String?
+  callToAction   String?
+  // What the video says and shows: transcript, topic, hook, key points
+  contentCard    Json?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  deletedAt      DateTime?
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  drafts         CaptionDraft[]
+
+  @@index([organizationId, createdAt])
+}
+
+// The AI's text for one channel of a generation
+model CaptionDraft {
+  id            String            @id @default(uuid())
+  generationId  String
+  integrationId String
+  provider      String
+  title         String?
+  text          String
+  hashtags      String[]
+  tags          String[]
+  firstComment  String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  generation    CaptionGeneration @relation(fields: [generationId], references: [id])
+  signals       CaptionSignal[]
+
+  @@index([generationId])
+}
+
+// What the user did with a draft: the raw input for learning their preferences
+model CaptionSignal {
+  id             String       @id @default(uuid())
+  organizationId String
+  draftId        String
+  // edit | instruction | regenerate | final
+  kind           String
+  before         String?
+  after          String?
+  instruction    String?
+  processed      Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  draft          CaptionDraft @relation(fields: [draftId], references: [id])
+
+  @@index([organizationId, processed])
+  @@index([draftId])
+}
+
+// A writing rule the AI follows, typed by the user or learned from edits
+model AiRule {
+  id             String       @id @default(uuid())
+  organizationId String
+  text           String
+  // null = every platform / every field
+  provider       String?
+  field          String?
+  // typed | learned
+  source         String       @default("typed")
+  // active | suggested | off
+  status         String       @default("active")
+  evidence       Int          @default(1)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId, status, deletedAt])
 }

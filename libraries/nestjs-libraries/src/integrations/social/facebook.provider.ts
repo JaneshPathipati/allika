@@ -1,4 +1,5 @@
 import {
+  CaptionGuidelines,
   AnalyticsBreakdown,
   AnalyticsData,
   AuthTokenDetails,
@@ -90,6 +91,15 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
   editor = 'normal' as const;
   maxLength() {
     return 63206;
+  }
+
+  captionGuidelines(): CaptionGuidelines {
+    return {
+      maxHashtags: 3,
+      visibleCharacters: 125,
+      style:
+        'Friendly and short, two or three sentences that invite saves, shares or tagging a friend.',
+    };
   }
   dto = FacebookDto;
 

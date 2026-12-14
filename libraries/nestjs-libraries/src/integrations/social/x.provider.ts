@@ -2,6 +2,7 @@ import { TweetV2, TwitterApi } from 'twitter-api-v2';
 import { createHmac, randomBytes } from 'crypto';
 import { parseFragment } from 'parse5';
 import {
+  CaptionGuidelines,
   AnalyticsData,
   AuthTokenDetails,
   PendingCheckResponse,
@@ -114,6 +115,14 @@ export class XProvider extends SocialAbstract implements SocialProvider {
       ? !!additionalSettings.find((p: any) => p?.title === 'Verified')?.value
       : !!additionalSettings;
     return isTwitterPremium ? 4000 : 280;
+  }
+
+  captionGuidelines(): CaptionGuidelines {
+    return {
+      maxHashtags: 2,
+      style:
+        'One punchy idea. Short lines or a list, no filler, at most two hashtags. A link costs more to post through the API, so avoid links unless asked.',
+    };
   }
 
   // Article bodies hold pictures, tweets only take attachments.

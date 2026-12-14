@@ -1,4 +1,5 @@
 import {
+  CaptionGuidelines,
   AnalyticsData,
   AuthTokenDetails,
   AutomationComment,
@@ -68,6 +69,15 @@ export class InstagramProvider
   dto = InstagramDto;
   maxLength() {
     return 2200;
+  }
+
+  captionGuidelines(): CaptionGuidelines {
+    return {
+      maxHashtags: 5,
+      visibleCharacters: 125,
+      style:
+        'Hook in the first line, short lines, a question or call to action near the end, a few emojis at most.',
+    };
   }
 
   override async checkValidity(
