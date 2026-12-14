@@ -15,8 +15,8 @@ import {
   CaptionBrief,
   CaptionPlatform,
   ContentCard,
-  OpenaiService,
-} from '@gitroom/nestjs-libraries/openai/openai.service';
+  ClaudeService,
+} from '@gitroom/nestjs-libraries/claude/claude.service';
 import { DeepgramService } from '@gitroom/nestjs-libraries/deepgram/deepgram.service';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 
@@ -46,7 +46,7 @@ const isPublicUrl = (url?: string | null) => !!url && /^https?:\/\//.test(url);
 export class CaptionService {
   constructor(
     private _captionRepository: CaptionRepository,
-    private _openaiService: OpenaiService,
+    private _claudeService: ClaudeService,
     private _deepgramService: DeepgramService,
     private _integrationManager: IntegrationManager
   ) {}
@@ -219,9 +219,9 @@ export class CaptionService {
     const picture = isVideo ? media?.thumbnail : media?.path;
     const imageUrl = isPublicUrl(picture) ? picture! : undefined;
 
-    const card = await this._openaiService
+    const card = await this._claudeService
       .buildContentCard(body, transcript, imageUrl)
-      .catch(() => this._openaiService.buildContentCard(body, transcript));
+      .catch(() => this._claudeService.buildContentCard(body, transcript));
 
     return { ...card, transcript };
   }
@@ -240,7 +240,7 @@ export class CaptionService {
       .map((p) => (p.field ? `(${p.field}) ${p.text}` : p.text));
 
     let caption = this.clean(
-      await this._openaiService.writeCaption({
+      await this._claudeService.writeCaption({
         platform: limits,
         card,
         brief,
@@ -254,7 +254,7 @@ export class CaptionService {
     const problems = this.problems(caption, limits);
     if (problems.length) {
       caption = this.clean(
-        await this._openaiService.writeCaption({
+        await this._claudeService.writeCaption({
           platform: limits,
           card,
           brief,

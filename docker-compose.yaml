@@ -58,7 +58,7 @@ services:
       # SENTRY_SPOTLIGHT: '1'
 
       # === AI captions
-      OPENAI_API_KEY: ''
+      ANTHROPIC_API_KEY: ''
       DEEPGRAM_API_KEY: ''
 
       # === Developer Settings

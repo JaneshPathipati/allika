@@ -46,7 +46,8 @@ pnpm run prisma-db-push       # creates the database tables
 pnpm run dev                  # backend, orchestrator and frontend
 ```
 
-- `OPENAI_API_KEY` is required for the AI text.
+- `ANTHROPIC_API_KEY` (Claude API) is required for the AI text. The model
+  is `claude-sonnet-5-5` unless you set `CLAUDE_MODEL`.
 - `DEEPGRAM_API_KEY` is optional: it transcribes the video's speech
   (Hindi, English and mixed) so the AI knows what the video says.
 - Sign in with email and password, or with Google (uses the YouTube OAuth

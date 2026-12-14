@@ -198,7 +198,7 @@ export const initializeSentry = (appName: string, allowLogs = false) => {
           levels: ['log', 'info', 'warn', 'error', 'debug', 'assert', 'trace'],
         }),
         // AI calls are traced for timing and errors only; prompts and outputs are users' content and stay out.
-        Sentry.openAIIntegration({
+        Sentry.anthropicAIIntegration({
           recordInputs: false,
           recordOutputs: false,
         }),

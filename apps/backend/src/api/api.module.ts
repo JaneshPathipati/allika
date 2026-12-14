@@ -13,7 +13,6 @@ import { PostsController } from '@gitroom/backend/api/routes/posts.controller';
 import { MediaController } from '@gitroom/backend/api/routes/media.controller';
 import { UploadModule } from '@gitroom/nestjs-libraries/upload/upload.module';
 import { NotificationsController } from '@gitroom/backend/api/routes/notifications.controller';
-import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
 import { PublicController } from '@gitroom/backend/api/routes/public.controller';
 import { RootController } from '@gitroom/backend/api/routes/root.controller';
 import { CaptionsController } from '@gitroom/backend/api/routes/captions.controller';
@@ -44,7 +43,6 @@ const authenticatedController = [
   ],
   providers: [
     AuthService,
-    OpenaiService,
     AuthMiddleware,
     PoliciesGuard,
     PermissionsService,

@@ -34,7 +34,8 @@ opens in Postiz's normal editor for preview and scheduling.
 ## Setup
 
 1. Environment variables (in `.env`):
-   - `OPENAI_API_KEY`: required, writes the content card and captions.
+   - `ANTHROPIC_API_KEY`: required, Claude writes the content card and
+     captions (`claude-sonnet-5-5` unless `CLAUDE_MODEL` is set).
    - `DEEPGRAM_API_KEY`: optional, transcribes the video's speech
      (`language=multi`, which handles Hinglish and other mixed speech).
      Without it, captions are written from the brief and the picture only.
@@ -50,7 +51,7 @@ opens in Postiz's normal editor for preview and scheduling.
 | API | `apps/backend/src/api/routes/captions.controller.ts` |
 | Logic | `libraries/nestjs-libraries/src/database/prisma/captions/caption.service.ts` |
 | Database access | `libraries/nestjs-libraries/src/database/prisma/captions/caption.repository.ts` |
-| AI prompts | `libraries/nestjs-libraries/src/openai/openai.service.ts` (`buildContentCard`, `writeCaption`) |
+| AI prompts | `libraries/nestjs-libraries/src/claude/claude.service.ts` (`buildContentCard`, `writeCaption`) |
 | Transcription | `libraries/nestjs-libraries/src/deepgram/deepgram.service.ts` (`transcribeMixedLanguageUrl`) |
 | Platform rules | `captionGuidelines()` in each provider under `libraries/nestjs-libraries/src/integrations/social/` |
 | Screens | `apps/frontend/src/components/upload-schedule/upload.schedule.tsx` |

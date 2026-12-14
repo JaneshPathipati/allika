@@ -278,11 +278,4 @@ export class PostsController {
     return this._postsService.changeDate(org.id, id, date, action);
   }
 
-  @Post('/separate-posts')
-  async separatePosts(
-    @GetOrgFromRequest() org: Organization,
-    @Body() body: { content: string; len: number }
-  ) {
-    return this._postsService.separatePosts(body.content, body.len);
-  }
 }

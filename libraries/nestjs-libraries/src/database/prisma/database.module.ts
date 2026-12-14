@@ -15,8 +15,7 @@ import { MediaRepository } from '@gitroom/nestjs-libraries/database/prisma/media
 import { NotificationsRepository } from '@gitroom/nestjs-libraries/database/prisma/notifications/notifications.repository';
 import { EmailService } from '@gitroom/nestjs-libraries/services/email.service';
 import { EncryptionService } from '@gitroom/nestjs-libraries/services/encryption.service';
-import { ExtractContentService } from '@gitroom/nestjs-libraries/openai/extract.content.service';
-import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
+import { ClaudeService } from '@gitroom/nestjs-libraries/claude/claude.service';
 import { DeepgramService } from '@gitroom/nestjs-libraries/deepgram/deepgram.service';
 import { ShortLinkService } from '@gitroom/nestjs-libraries/short-linking/short.link.service';
 import { CaptionRepository } from '@gitroom/nestjs-libraries/database/prisma/captions/caption.repository';
@@ -47,8 +46,7 @@ import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integration
     MediaRepository,
     IntegrationManager,
     RefreshIntegrationService,
-    ExtractContentService,
-    OpenaiService,
+    ClaudeService,
     DeepgramService,
     EmailService,
     EncryptionService,

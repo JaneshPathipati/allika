@@ -8,7 +8,7 @@ import {
 import {
   Caption,
   ContentCard,
-} from '@gitroom/nestjs-libraries/openai/openai.service';
+} from '@gitroom/nestjs-libraries/claude/claude.service';
 
 const draftSelect = {
   id: true,
