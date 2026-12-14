@@ -16,14 +16,11 @@ import { AuthTokenDetails } from '@gitroom/nestjs-libraries/integrations/social/
 import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
 import { timer } from '@gitroom/helpers/utils/timer';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
-import { WebhooksService } from '@gitroom/nestjs-libraries/database/prisma/webhooks/webhooks.service';
-import { getSsrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf.safe.dispatcher';
 import { TypedSearchAttributes } from '@temporalio/common';
 import {
   organizationId,
   postId as postIdSearchParam,
 } from '@gitroom/nestjs-libraries/temporal/temporal.search.attribute';
-import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 import {
   setHeartbeatDetails,
   withHeartbeat,
@@ -44,17 +41,10 @@ function slimPost(post: any) {
     tags,
     description,
     title,
-    submittedForOrderId,
-    submittedForOrganizationId,
-    submittedForOrder,
-    submittedForOrganization,
-    lastMessageId,
     parentPostId,
-    approvedSubmitForOrder,
     deletedAt,
     createdAt,
     updatedAt,
-    payoutProblems,
     comments,
     errors,
     ...rest
@@ -103,9 +93,7 @@ export class PostActivity {
     private _integrationManager: IntegrationManager,
     private _integrationService: IntegrationService,
     private _refreshIntegrationService: RefreshIntegrationService,
-    private _webhookService: WebhooksService,
-    private _temporalService: TemporalService,
-    private _subscriptionService: SubscriptionService
+    private _temporalService: TemporalService
   ) {}
 
   @ActivityMethod()
@@ -161,14 +149,6 @@ export class PostActivity {
 
   @ActivityMethod()
   async getPost(orgId: string, postId: string) {
-    if (process.env.STRIPE_SECRET_KEY) {
-      const subscription = await this._subscriptionService.getSubscription(
-        orgId
-      );
-      if (!subscription) {
-        return false;
-      }
-    }
     const post = await this._postService.getPostById(postId, orgId);
     if (post.deletedAt) {
       return false;
@@ -179,15 +159,6 @@ export class PostActivity {
 
   @ActivityMethod()
   async getPostsList(orgId: string, postId: string) {
-    if (process.env.STRIPE_SECRET_KEY) {
-      const subscription = await this._subscriptionService.getSubscription(
-        orgId
-      );
-      if (!subscription) {
-        return [];
-      }
-    }
-
     const getPosts = await this._postService.getPostsRecursively(
       postId,
       true,
@@ -429,17 +400,6 @@ export class PostActivity {
     // Providers that go through this.fetch overwrite these with the exact URL;
     // the ones on their own HTTP client (x, youtube, bluesky) are still
     // narrowed down to the step they hung on.
-    setHeartbeatDetails('subscription lookup');
-    if (process.env.STRIPE_SECRET_KEY) {
-      const subscription = await this._subscriptionService.getSubscription(
-        integration.organizationId
-      );
-
-      if (!subscription) {
-        throw new Error('No active subscription found for this organization.');
-      }
-    }
-
     const getIntegration = this._integrationManager.getSocialIntegration(
       integration.providerIdentifier
     );
@@ -487,29 +447,6 @@ export class PostActivity {
             mappedPosts,
             integration
           );
-
-    // The post is already published at this point: the streak is best-effort,
-    // failing the activity here would retry it and publish again.
-    setHeartbeatDetails(`${integration.providerIdentifier}: published, streak`);
-    try {
-      await this._temporalService.client
-        .getRawClient()
-        .workflow.start('streakWorkflowV2', {
-          args: [{ organizationId: integration.organizationId }],
-          workflowId: `streak_${integration.organizationId}`,
-          taskQueue: 'main',
-          // Keep a running streak, it checks for newer posts before it ends
-          workflowIdConflictPolicy: 'USE_EXISTING',
-          typedSearchAttributes: new TypedSearchAttributes([
-            {
-              key: organizationId,
-              value: integration.organizationId,
-            },
-          ]),
-        });
-    } catch (err) {
-      /**empty**/
-    }
 
     return postNow;
   }
@@ -562,97 +499,8 @@ export class PostActivity {
   }
 
   @ActivityMethod()
-  async globalPlugs(integration: Integration) {
-    return this._postService.checkPlugs(
-      integration.organizationId,
-      integration.providerIdentifier,
-      integration.id
-    );
-  }
-
-  @ActivityMethod()
   async changeState(id: string, state: State, err?: any, body?: any) {
     await this._postService.changeState(id, state, err, body);
-  }
-
-  @ActivityMethod()
-  async internalPlugs(integration: Integration, settings: any) {
-    return this._postService.checkInternalPlug(
-      integration,
-      integration.organizationId,
-      integration.id,
-      settings
-    );
-  }
-
-  @ActivityMethod()
-  async sendWebhooks(postId: string, orgId: string, integrationId: string) {
-    // Webhooks are best-effort and run after the post already published, so a
-    // failure here must not fail the workflow.
-    try {
-      const webhooks = (await this._webhookService.getWebhooks(orgId)).filter(
-        (f) => {
-          return (
-            f.integrations.length === 0 ||
-            f.integrations.some((i) => i.integration.id === integrationId)
-          );
-        }
-      );
-
-      if (webhooks.length === 0) {
-        return;
-      }
-
-      const post = await this._postService.getPostByForWebhookId(
-        postId,
-        integrationId
-      );
-      await Promise.all(
-        webhooks.map(async (webhook) => {
-          try {
-            // webhook.url is validated at save time, but DNS can change
-            // between then and now - pin resolution like every other
-            // user-influenced outbound request.
-            await fetch(webhook.url, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify(post),
-              // @ts-ignore — undici option, not in lib.dom fetch types
-              dispatcher: getSsrfSafeDispatcher(),
-            });
-          } catch (e) {
-            /**empty**/
-          }
-        })
-      );
-    } catch (err) {
-      /**empty**/
-    }
-  }
-  @ActivityMethod()
-  async processPlug(data: {
-    plugId: string;
-    postId: string;
-    delay: number;
-    totalRuns: number;
-    currentRun: number;
-  }) {
-    return this._integrationService.processPlugs(data);
-  }
-
-  @ActivityMethod()
-  async processInternalPlug(data: {
-    post: string;
-    originalIntegration: string;
-    integration: string;
-    plugName: string;
-    orgId: string;
-    delay: number;
-    information: any;
-  }) {
-    await this._integrationService.processInternalPlug(data);
   }
 
   @ActivityMethod()

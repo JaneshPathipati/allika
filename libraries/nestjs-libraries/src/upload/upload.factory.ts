@@ -3,13 +3,6 @@ import { IUploadProvider } from './upload.interface';
 import { LocalStorage } from './local.storage';
 import { IMediaProcessor } from './media.processor.interface';
 import { RunPodMediaProcessor } from './runpod.media.processor';
-import {
-  ClipJob,
-  ClipResult,
-  IngestJob,
-  IngestResult,
-} from './clipping.processor.interface';
-import { SlideshowJob, SlideshowResult } from './slideshow.processor.interface';
 
 export class UploadFactory {
   static createStorage(): IUploadProvider {
@@ -49,61 +42,6 @@ export class UploadFactory {
     return new RunPodMediaProcessor(
       process.env.RUNPOD_API_KEY!,
       process.env.RUNPOD_ENDPOINT_ID!
-    );
-  }
-
-  // Slideshows (the Image Text Slides video generator) run on the normalization
-  // endpoint, so they need exactly what normalization needs
-  static createSlideshowProcessor(): IMediaProcessor<
-    SlideshowJob,
-    SlideshowResult
-  > | null {
-    if (!UploadFactory.processorEnabled()) {
-      return null;
-    }
-
-    return new RunPodMediaProcessor<SlideshowJob, SlideshowResult>(
-      process.env.RUNPOD_API_KEY!,
-      process.env.RUNPOD_ENDPOINT_ID!
-    );
-  }
-
-  // Clipping hands presigned URLs to the ingest and clip endpoints and to the
-  // transcriber, so it is only available on cloud storage as well
-  static clippingEnabled() {
-    return (
-      process.env.STORAGE_PROVIDER === 'cloudflare' &&
-      !!process.env.RUNPOD_API_KEY &&
-      !!process.env.RUNPOD_INGEST_ENDPOINT_ID &&
-      !!process.env.RUNPOD_CLIPPER_ENDPOINT_ID &&
-      !!process.env.DEEPGRAM_API_KEY &&
-      // the clips are picked by the model
-      !!process.env.OPENAI_API_KEY
-    );
-  }
-
-  static createIngestProcessor(): IMediaProcessor<
-    IngestJob,
-    IngestResult
-  > | null {
-    if (!UploadFactory.clippingEnabled()) {
-      return null;
-    }
-
-    return new RunPodMediaProcessor<IngestJob, IngestResult>(
-      process.env.RUNPOD_API_KEY!,
-      process.env.RUNPOD_INGEST_ENDPOINT_ID!
-    );
-  }
-
-  static createClipProcessor(): IMediaProcessor<ClipJob, ClipResult> | null {
-    if (!UploadFactory.clippingEnabled()) {
-      return null;
-    }
-
-    return new RunPodMediaProcessor<ClipJob, ClipResult>(
-      process.env.RUNPOD_API_KEY!,
-      process.env.RUNPOD_CLIPPER_ENDPOINT_ID!
     );
   }
 }

@@ -7,6 +7,7 @@ import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import {
+  CalendarContext,
   Integrations,
   useCalendar,
 } from '@gitroom/frontend/components/launches/calendar.context';
@@ -14,6 +15,7 @@ import { showMediaBox } from '@gitroom/frontend/components/media/media.component
 import { PlatformIcon } from '@gitroom/frontend/components/ui/platform.icon.component';
 import { AddEditModal } from '@gitroom/frontend/components/new-launch/add.edit.modal';
 import { fromUtc } from '@gitroom/frontend/components/layout/set.timezone';
+import dayjs from 'dayjs';
 
 type Media = {
   id: string;
@@ -56,10 +58,7 @@ type Brief = {
 const TONES = ['Friendly', 'Professional', 'Funny', 'Bold', 'Inspiring'];
 
 const escapeHtml = (text: string) =>
-  text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // The text as it will be posted: hashtags on their own line at the end
 const postText = (draft: Draft) => {
@@ -77,29 +76,44 @@ const toEditorHtml = (text: string) =>
 const isVideo = (media: Media) =>
   media.type === 'video' || /\.(mp4|mov|webm|m4v)$/i.test(media.path);
 
-export const UploadScheduleButton: FC = () => {
+// Opens Upload & Schedule; a date (a calendar slot) skips the free-slot lookup.
+// The modal renders outside the calendar, so it gets the caller's calendar
+export const useOpenUploadSchedule = () => {
   const modal = useModals();
   const t = useT();
+  const calendar = useCalendar();
 
-  const open = useCallback(() => {
-    modal.openModal({
-      id: 'upload-schedule',
-      title: t('upload_and_schedule', 'Upload & Schedule'),
-      closeOnClickOutside: false,
-      closeOnEscape: false,
-      askClose: true,
-      fullScreen: true,
-      size: '80%',
-      classNames: {
-        modal: 'w-[100%] max-w-[1200px] text-textColor',
-      },
-      children: <UploadSchedule />,
-    });
-  }, []);
+  return useCallback(
+    (date?: dayjs.Dayjs) => {
+      modal.openModal({
+        id: 'upload-schedule',
+        title: t('upload_and_schedule', 'Upload & Schedule'),
+        closeOnClickOutside: false,
+        closeOnEscape: false,
+        askClose: true,
+        fullScreen: true,
+        size: '80%',
+        classNames: {
+          modal: 'w-[100%] max-w-[1200px] text-textColor',
+        },
+        children: (
+          <CalendarContext.Provider value={calendar}>
+            <UploadSchedule date={date} />
+          </CalendarContext.Provider>
+        ),
+      });
+    },
+    [modal, t, calendar]
+  );
+};
+
+export const UploadScheduleButton: FC = () => {
+  const t = useT();
+  const openUploadSchedule = useOpenUploadSchedule();
 
   return (
     <button
-      onClick={open}
+      onClick={() => openUploadSchedule()}
       className="text-white flex-1 pt-[12px] pb-[14px] ps-[16px] pe-[20px] group-[.sidebar]:p-0 min-h-[44px] max-h-[44px] rounded-md bg-btnPrimary flex justify-center items-center gap-[8px] outline-none"
     >
       <svg
@@ -122,7 +136,7 @@ export const UploadScheduleButton: FC = () => {
   );
 };
 
-export const UploadSchedule: FC = () => {
+export const UploadSchedule: FC<{ date?: dayjs.Dayjs }> = (props) => {
   const fetch = useFetch();
   const modal = useModals();
   const toaster = useToaster();
@@ -224,7 +238,9 @@ export const UploadSchedule: FC = () => {
       }).catch(() => undefined);
     });
 
-    const date = (await (await fetch('/posts/find-slot')).json()).date;
+    const date =
+      props.date ||
+      fromUtc((await (await fetch('/posts/find-slot')).json()).date);
     const mediaValue = media
       ? [{ id: media.id, path: media.path, thumbnail: media.thumbnail }]
       : [];
@@ -268,13 +284,13 @@ export const UploadSchedule: FC = () => {
           reopenModal={() => undefined}
           mutate={reloadCalendarView}
           integrations={integrations}
-          date={fromUtc(date)}
+          date={date}
         />
       ),
       size: '80%',
       title: ``,
     });
-  }, [drafts, media, integrations]);
+  }, [drafts, media, integrations, props.date]);
 
   if (drafts.length) {
     return (
@@ -360,7 +376,9 @@ export const UploadSchedule: FC = () => {
           <h3 className="text-[16px] font-[600]">
             {t('tell_the_ai_about_it', 'Tell the AI about it')}
           </h3>
-          <Field label={t('what_is_this_post_about', 'What is this post about?')}>
+          <Field
+            label={t('what_is_this_post_about', 'What is this post about?')}
+          >
             <textarea
               value={brief.brief}
               onChange={(e) => setBrief({ ...brief, brief: e.target.value })}
@@ -613,7 +631,11 @@ const DraftCard: FC<{
         <span className="text-textItemBlur text-[12px]">
           {t('text_edit_directly', 'Text · edit directly')}
           {draft.limits.visibleCharacters
-            ? ` · ${t('first_chars_show', 'first {{count}} characters show before "more"', { count: draft.limits.visibleCharacters })}`
+            ? ` · ${t(
+                'first_chars_show',
+                'first {{count}} characters show before "more"',
+                { count: draft.limits.visibleCharacters }
+              )}`
             : ''}
         </span>
         <textarea
@@ -667,9 +689,7 @@ const DraftCard: FC<{
             onChange={(e) =>
               onChange({
                 ...draft,
-                tags: e.target.value
-                  .split(',')
-                  .map((p) => p.trimStart()),
+                tags: e.target.value.split(',').map((p) => p.trimStart()),
               })
             }
             className="h-[40px] bg-newBgColorInner border border-newBorder rounded-[8px] px-[10px] outline-none"

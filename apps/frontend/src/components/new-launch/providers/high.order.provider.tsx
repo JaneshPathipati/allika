@@ -17,10 +17,6 @@ import { GeneralPreviewComponent } from '@gitroom/frontend/components/launches/g
 import { IntegrationContext } from '@gitroom/frontend/components/launches/helpers/use.integration';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
-import useSWR from 'swr';
-import { InternalChannels } from '@gitroom/frontend/components/launches/internal.channels';
-import { AutomationSelect } from '@gitroom/frontend/components/launches/automation.select.component';
-import { useAutomationTypes } from '@gitroom/frontend/components/automations/use.automations';
 import { createPortal } from 'react-dom';
 import clsx from 'clsx';
 import SafeImage from '@gitroom/react/helpers/safe.image';
@@ -160,26 +156,7 @@ export const withProvider = function <T extends object>(params: {
       (p) => p.media?.length
     );
 
-    const getInternalPlugs = useCallback(async () => {
-      return (
-        await fetch(
-          `/integrations/${selectedIntegration.integration.identifier}/internal-plugs`
-        )
-      ).json();
-    }, [selectedIntegration.integration.identifier]);
-    const { data, isLoading } = useSWR(
-      `internal-${selectedIntegration.integration.identifier}`,
-      getInternalPlugs,
-      {
-        revalidateOnReconnect: true,
-      }
-    );
 
-    // the platform can answer the comments of the post with an automation
-    const { data: automationTypes } = useAutomationTypes();
-    const hasAutomations = !!automationTypes?.some(
-      (p) => p.identifier === selectedIntegration.integration.identifier
-    );
 
     const value = useMemo(() => {
       if (internal?.integrationValue?.length) {
@@ -298,8 +275,7 @@ export const withProvider = function <T extends object>(params: {
             )}
           >
             {current &&
-              (tab === 0 ||
-                (!SettingsComponent && !data?.internalPlugs?.length)) &&
+              (tab === 0 || !SettingsComponent) &&
               !value?.[0]?.content?.length && (
                 <div>
                   {t(
@@ -309,8 +285,7 @@ export const withProvider = function <T extends object>(params: {
                 </div>
               )}
             {current &&
-              (tab === 0 ||
-                (!SettingsComponent && !data?.internalPlugs?.length)) &&
+              (tab === 0 || !SettingsComponent) &&
               !!value?.[0]?.content?.length &&
               (CustomPreviewComponent ? (
                 <CustomPreviewComponent
@@ -339,9 +314,7 @@ export const withProvider = function <T extends object>(params: {
                   }
                 />
               ))}
-            {(SettingsComponent ||
-              !!data?.internalPlugs?.length ||
-              hasAutomations) &&
+            {!!SettingsComponent &&
               createPortal(
                 <div data-id={props.id} className={isGlobal ? 'bg-newSettings pb-[12px] px-[12px] mobile:bg-transparent mobile:px-[16px]' : 'hidden bg-newSettings px-[12px] pb-[12px] mobile:bg-transparent mobile:px-[16px]'}>
                   {isGlobal && (
@@ -370,10 +343,6 @@ export const withProvider = function <T extends object>(params: {
                     </div>
                   )}
                   {SettingsComponent && <SettingsComponent />}
-                  {hasAutomations && !dummy && <AutomationSelect />}
-                  {!!data?.internalPlugs?.length && !dummy && (
-                    <InternalChannels plugs={data?.internalPlugs} />
-                  )}
                 </div>,
                 document.querySelector('#social-settings') ||
                   document.createElement('div')
@@ -381,7 +350,6 @@ export const withProvider = function <T extends object>(params: {
             {current &&
               !SettingsComponent &&
               !hasMediaSettings &&
-              !hasAutomations &&
               createPortal(
                 <style>{`#wrapper-settings {display: none !important;} #social-empty {display: block !important;}`}</style>,
                 document.querySelector('#social-settings') ||

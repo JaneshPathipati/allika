@@ -2,23 +2,22 @@
 
 import { createContext, FC, ReactNode, useContext } from 'react';
 import { User } from '@prisma/client';
-import {
-  pricing,
-  PricingInnerInterface,
-} from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
+
+// No plans: every workspace has every feature
+export interface TierFeatures {
+  current: string;
+}
+const allFeatures: TierFeatures = {
+  current: 'ULTIMATE',
+};
+
 export const UserContext = createContext<
   | undefined
   | (User & {
       orgId: string;
-      tier: PricingInnerInterface;
-      publicApi: string;
+      tier: TierFeatures;
       role: 'USER' | 'ADMIN' | 'SUPERADMIN';
       totalChannels: number;
-      isLifetime?: boolean;
-      impersonate: boolean;
-      allowTrial: boolean;
-      isTrailing: boolean;
-      streakSince: string | null;
     })
 >(undefined);
 export const ContextWrapper: FC<{
@@ -26,7 +25,6 @@ export const ContextWrapper: FC<{
     orgId: string;
     tier: 'FREE' | 'STANDARD' | 'PRO' | 'ULTIMATE' | 'TEAM';
     role: 'USER' | 'ADMIN' | 'SUPERADMIN';
-    publicApi: string;
     totalChannels: number;
   };
   children: ReactNode;
@@ -34,7 +32,7 @@ export const ContextWrapper: FC<{
   const values = user
     ? {
         ...user,
-        tier: pricing[user.tier],
+        tier: allFeatures,
       }
     : ({} as any);
   return <UserContext.Provider value={values}>{children}</UserContext.Provider>;

@@ -14,6 +14,7 @@ import {
   useCalendar,
   useNow,
 } from '@gitroom/frontend/components/launches/calendar.context';
+import { useOpenUploadSchedule } from '@gitroom/frontend/components/upload-schedule/upload.schedule';
 import dayjs from 'dayjs';
 import 'dayjs/locale/en';
 import 'dayjs/locale/he';
@@ -55,7 +56,6 @@ import { MissingReleaseModal } from '@gitroom/frontend/components/launches/missi
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import i18next from 'i18next';
 import { AddEditModal } from '@gitroom/frontend/components/new-launch/add.edit.modal';
-import { CreationMethodBadge } from '@gitroom/frontend/components/launches/creation.method.badge';
 import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import copy from 'copy-to-clipboard';
@@ -785,6 +785,7 @@ export const CalendarColumn: FC<{
   const t = useT();
 
   const { getDate, randomHour } = props;
+  const openUploadSchedule = useOpenUploadSchedule();
   const user = useUser();
   const {
     integrations,
@@ -793,8 +794,6 @@ export const CalendarColumn: FC<{
     changeDate,
     display,
     reloadCalendarView,
-    sets,
-    signature,
     loading,
     currentHour,
   } = useCalendar();
@@ -938,79 +937,16 @@ export const CalendarColumn: FC<{
     }),
   }), [posts, isBeforeNow]);
 
-  const addModal = useCallback(async () => {
-    const set: any = !sets.length
-      ? undefined
-      : await new Promise((resolve) => {
-          modal.openModal({
-            title: t('select_set', 'Select a Set'),
-            closeOnClickOutside: true,
-            askClose: false,
-            closeOnEscape: true,
-            withCloseButton: true,
-            onClose: () => resolve('exit'),
-            children: (
-              <SetSelectionModal
-                sets={sets}
-                onSelect={(selectedSet) => {
-                  resolve(selectedSet);
-                  modal.closeAll();
-                }}
-                onContinueWithoutSet={() => {
-                  resolve(undefined);
-                  modal.closeAll();
-                }}
-              />
-            ),
-          });
-        });
-
-    if (set === 'exit') return;
-
-    modal.openModal({
-      id: 'add-edit-modal',
-      closeOnClickOutside: false,
-      removeLayout: true,
-      closeOnEscape: false,
-      withCloseButton: false,
-      askClose: true,
-      fullScreen: true,
-      classNames: {
-        modal: 'w-[100%] max-w-[1400px] text-textColor',
-      },
-      children: (
-        <AddEditModal
-          allIntegrations={integrations.map((p) => ({
-            ...p,
-          }))}
-          integrations={integrations.slice(0).map((p) => ({
-            ...p,
-          }))}
-          mutate={reloadCalendarView}
-          {...(signature?.id && !set
-            ? {
-                onlyValues: [
-                  {
-                    content: '\n' + signature.content,
-                  },
-                ],
-              }
-            : {})}
-          date={
-            randomHour
-              ? getDate.hour(Math.floor(Math.random() * 24))
-              : getDate.format('YYYY-MM-DDTHH:mm:ss') ===
-                newDayjs().startOf('hour').format('YYYY-MM-DDTHH:mm:ss')
-              ? newDayjs().add(10, 'minute')
-              : getDate
-          }
-          {...(set?.content ? { set: JSON.parse(set.content) } : {})}
-          reopenModal={() => ({})}
-        />
-      ),
-      size: '80%',
-    });
-  }, [integrations, getDate, sets, signature]);
+  const addModal = useCallback(() => {
+    openUploadSchedule(
+      randomHour
+        ? getDate.hour(Math.floor(Math.random() * 24))
+        : getDate.format('YYYY-MM-DDTHH:mm:ss') ===
+          newDayjs().startOf('hour').format('YYYY-MM-DDTHH:mm:ss')
+        ? newDayjs().add(10, 'minute')
+        : getDate
+    );
+  }, [getDate, randomHour, openUploadSchedule]);
 
   const addProvider = useAddProvider();
   return (
@@ -1241,12 +1177,7 @@ export const CalendarItem: FC<{
     openPost,
   } = props;
   const { disableXAnalytics } = useVariables();
-  const user = useUser();
   const brandMark = isBrandMark(post.integration?.providerIdentifier);
-  const showCreationMethodBadge =
-    user?.impersonate &&
-    post.creationMethod &&
-    post.creationMethod !== 'UNKNOWN';
   const preview = useCallback(() => {
     window.open(`/p/` + post.id + '?share=true', '_blank');
   }, [post]);
@@ -1299,14 +1230,6 @@ export const CalendarItem: FC<{
           )}
         >
           ✓
-        </div>
-      )}
-      {showCreationMethodBadge && (
-        <div className="absolute -bottom-[4px] -right-[4px] z-10">
-          <CreationMethodBadge
-            creationMethod={post.creationMethod}
-            ringColor="var(--new-bgColor)"
-          />
         </div>
       )}
       <div
@@ -1644,44 +1567,3 @@ export const DeletePost = () => {
   );
 };
 
-export const SetSelectionModal: FC<{
-  sets: any[];
-  onSelect: (set: any) => void;
-  onContinueWithoutSet: () => void;
-}> = ({ sets, onSelect, onContinueWithoutSet }) => {
-  const t = useT();
-
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="text-lg font-medium">
-        {t('choose_set_or_continue', 'Choose a set or continue without one')}
-      </div>
-
-      <div className="flex flex-col gap-2 max-h-60 overflow-y-auto">
-        {sets.map((set) => (
-          <div
-            key={set.id}
-            onClick={() => onSelect(set)}
-            className="p-3 border border-tableBorder rounded-lg cursor-pointer hover:transition-colors"
-          >
-            <div className="font-medium">{set.name}</div>
-            {set.description && (
-              <div className="text-sm text-gray-400 mt-1">
-                {set.description}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-
-      <div className="flex gap-2 pt-2 border-t border-tableBorder">
-        <button
-          onClick={onContinueWithoutSet}
-          className="flex-1 px-4 py-2 text-textColor rounded-lg hover:transition-colors"
-        >
-          {t('continue_without_set', 'Continue without set')}
-        </button>
-      </div>
-    </div>
-  );
-};

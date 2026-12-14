@@ -6,7 +6,6 @@ import { Integration, Prisma } from '@prisma/client';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { IntegrationTimeDto } from '@gitroom/nestjs-libraries/dtos/integrations/integration.time.dto';
 import { UploadFactory } from '@gitroom/nestjs-libraries/upload/upload.factory';
-import { PlugDto } from '@gitroom/nestjs-libraries/dtos/plugs/plug.dto';
 import {
   ENCRYPTED_PREFIX,
   EncryptionService,
@@ -19,8 +18,6 @@ export class IntegrationRepository {
   constructor(
     private _integration: PrismaRepository<'integration'>,
     private _posts: PrismaRepository<'post'>,
-    private _plugs: PrismaRepository<'plugs'>,
-    private _exisingPlugData: PrismaRepository<'exisingPlugData'>,
     private _customers: PrismaRepository<'customer'>,
     private _mentions: PrismaRepository<'mentions'>,
     private _encryptionService: EncryptionService
@@ -86,29 +83,6 @@ export class IntegrationRepository {
     });
   }
 
-  async checkPreviousConnections(org: string, id: string) {
-    // Deleted accounts keep their integrations with an md5 hashed
-    // rootInternalId, so match both the raw id and its hash to still catch
-    // channels that were connected by a deleted account.
-    const findIt = await this._integration.model.integration.findMany({
-      where: {
-        rootInternalId: {
-          in: [id, createHash('md5').update(id).digest('hex')],
-        },
-      },
-      select: {
-        organizationId: true,
-        id: true,
-      },
-    });
-
-    if (findIt.some((f) => f.organizationId === org)) {
-      return false;
-    }
-
-    return findIt.length > 0;
-  }
-
   updateProviderSettings(org: string, id: string, settings: string) {
     return this._integration.model.integration.update({
       select: {
@@ -150,39 +124,6 @@ export class IntegrationRepository {
       },
       data: {
         postingTimes: JSON.stringify(times.time),
-      },
-    });
-  }
-
-  async getPlug(plugId: string) {
-    const plug = await this._plugs.model.plugs.findFirst({
-      where: {
-        id: plugId,
-      },
-      include: {
-        integration: true,
-      },
-    });
-
-    return plug
-      ? { ...plug, integration: await this.decryptTokens(plug.integration) }
-      : plug;
-  }
-
-  async getPlugs(orgId: string, integrationId: string) {
-    return this._plugs.model.plugs.findMany({
-      where: {
-        integrationId,
-        organizationId: orgId,
-        activated: true,
-      },
-      include: {
-        integration: {
-          select: {
-            id: true,
-            providerIdentifier: true,
-          },
-        },
       },
     });
   }
@@ -347,22 +288,6 @@ export class IntegrationRepository {
     });
 
     return count ? { id: existing ? existing.id : id } : null;
-  }
-
-  // only a channel that still has none saved: a reconnect in the meantime
-  // saved the newer ones
-  fillScopes(org: string, id: string, scopes: string[]) {
-    return this._integration.model.integration.updateMany({
-      where: {
-        id,
-        organizationId: org,
-        scopes: null,
-        deletedAt: null,
-      },
-      data: {
-        scopes: JSON.stringify(scopes),
-      },
-    });
   }
 
   // the permissions granted at connect, as the platform reported them
@@ -727,42 +652,6 @@ export class IntegrationRepository {
     );
   }
 
-  async getIntegrationForOrder(
-    id: string,
-    order: string,
-    user: string,
-    org: string
-  ) {
-    const integration = await this._posts.model.post.findFirst({
-      where: {
-        integrationId: id,
-        submittedForOrder: {
-          id: order,
-          messageGroup: {
-            OR: [
-              { sellerId: user },
-              { buyerId: user },
-              { buyerOrganizationId: org },
-            ],
-          },
-        },
-      },
-      select: {
-        integration: {
-          select: {
-            id: true,
-            name: true,
-            picture: true,
-            inBetweenSteps: true,
-            providerIdentifier: true,
-          },
-        },
-      },
-    });
-
-    return integration?.integration;
-  }
-
   async updateOnCustomerName(org: string, id: string, name: string) {
     const customer = !name
       ? undefined
@@ -1090,9 +979,7 @@ export class IntegrationRepository {
       },
     });
 
-    // md5 is deterministic, so a hashed rootInternalId can still be matched
-    // by checkPreviousConnections when the same channel is connected again
-    // from a new account.
+    // md5 is deterministic, so a hashed rootInternalId stays comparable
     for (const integration of integrations) {
       await this._integration.model.integration.update({
         where: {
@@ -1169,82 +1056,6 @@ export class IntegrationRepository {
       data: {
         disabled: false,
       },
-    });
-  }
-
-  getPlugsByIntegrationId(org: string, id: string) {
-    return this._plugs.model.plugs.findMany({
-      where: {
-        organizationId: org,
-        integrationId: id,
-      },
-    });
-  }
-
-  createOrUpdatePlug(org: string, integrationId: string, body: PlugDto) {
-    return this._plugs.model.plugs.upsert({
-      where: {
-        organizationId: org,
-        plugFunction_integrationId: {
-          integrationId,
-          plugFunction: body.func,
-        },
-      },
-      create: {
-        integrationId,
-        organizationId: org,
-        plugFunction: body.func,
-        data: JSON.stringify(body.fields),
-        activated: true,
-      },
-      update: {
-        data: JSON.stringify(body.fields),
-      },
-      select: {
-        activated: true,
-      },
-    });
-  }
-
-  changePlugActivation(orgId: string, plugId: string, status: boolean) {
-    return this._plugs.model.plugs.update({
-      where: {
-        organizationId: orgId,
-        id: plugId,
-      },
-      data: {
-        activated: !!status,
-      },
-    });
-  }
-
-  async loadExisingData(
-    methodName: string,
-    integrationId: string,
-    id: string[]
-  ) {
-    return this._exisingPlugData.model.exisingPlugData.findMany({
-      where: {
-        integrationId,
-        methodName,
-        value: {
-          in: id,
-        },
-      },
-    });
-  }
-
-  async saveExisingData(
-    methodName: string,
-    integrationId: string,
-    value: string[]
-  ) {
-    return this._exisingPlugData.model.exisingPlugData.createMany({
-      data: value.map((p) => ({
-        integrationId,
-        methodName,
-        value: p,
-      })),
     });
   }
 

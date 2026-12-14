@@ -9,7 +9,6 @@ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { continueProviderList } from '@gitroom/frontend/components/new-launch/providers/continue-provider/list';
 import { IntegrationContext } from '@gitroom/frontend/components/launches/helpers/use.integration';
 import { newDayjs } from '@gitroom/frontend/components/layout/set.timezone';
-import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { ToolTip } from '@gitroom/frontend/components/layout/top.tip';
 import useSWR from 'swr';
 
@@ -50,7 +49,6 @@ export const ContinueIntegration: FC<{
   const { push } = useRouter();
   const t = useT();
   const fetch = useFetch();
-  const { extensionId, backendUrl } = useVariables();
   const [error, setError] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [twoStepState, setTwoStepState] = useState<TwoStepState | null>(null);
@@ -80,45 +78,10 @@ export const ContinueIntegration: FC<{
     [logged, push]
   );
   const modifiedParams = useMemo(() => {
-    if (provider === 'mewe') {
-      return {
-        state: searchParams.state || '',
-        code: searchParams.loginRequestToken || '',
-        refresh: searchParams.refresh || '',
-      };
-    }
     if (provider === 'x') {
       return {
         state: searchParams.oauth_token || searchParams.state || '',
         code: searchParams.oauth_verifier || searchParams.code || '',
-        refresh: searchParams.refresh || '',
-      };
-    }
-
-    if (provider === 'tiktok-business') {
-      // The TikTok Business API redirects back with `auth_code` instead of `code`
-      return {
-        state: searchParams.state || '',
-        code: searchParams.auth_code || searchParams.code || '',
-        refresh: searchParams.refresh || '',
-      };
-    }
-
-    if (provider === 'vk') {
-      return {
-        ...searchParams,
-        state: searchParams.state || '',
-        code: searchParams.code + '&&&&' + searchParams.device_id,
-      };
-    }
-
-    if (provider === 'mewe') {
-      const hash =
-        typeof window !== 'undefined' ? window.location.hash.substring(1) : '';
-      const hashParams = new URLSearchParams(hash);
-      return {
-        state: hashParams.get('state') || searchParams.state || '',
-        code: hashParams.get('loginRequestToken') || '',
         refresh: searchParams.refresh || '',
       };
     }
@@ -185,39 +148,10 @@ export const ContinueIntegration: FC<{
         onboarding: resOnboarding,
         pages,
         returnURL,
-        extensionToken,
         multiAdd,
         maxNew,
       } = await data.json();
       const onboarding = resOnboarding || searchParams.onboarding === 'true';
-
-      // Store refresh token in extension for background cookie refresh
-      if (
-        extensionToken &&
-        extensionId &&
-        typeof chrome !== 'undefined' &&
-        chrome?.runtime?.sendMessage
-      ) {
-        try {
-          chrome.runtime.sendMessage(
-            extensionId,
-            {
-              type: 'STORE_REFRESH_TOKEN',
-              provider,
-              integrationId: id,
-              jwt: extensionToken,
-              backendUrl,
-            },
-            () => {
-              if (chrome.runtime.lastError) {
-                return;
-              }
-            }
-          );
-        } catch {
-          // Silently ignore — extension may not be available
-        }
-      }
 
       // If it's a two-step provider, show the selection UI inline
       if (inBetweenSteps && !searchParams.refresh) {
@@ -374,8 +308,6 @@ export const ContinueIntegration: FC<{
       'linkedin-page': 'LinkedIn',
       youtube: 'YouTube',
       gmb: 'Google Business',
-      tumblr: 'Tumblr',
-      'tiktok-business': 'TikTok Business',
     };
     return names[provider] || provider;
   }, [provider]);

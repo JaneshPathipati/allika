@@ -43,7 +43,6 @@ import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { capitalize, sortBy } from 'lodash';
 import { SelectCustomer } from '@gitroom/frontend/components/launches/select.customer';
-import { CopilotPopup } from '@copilotkit/react-ui';
 import { DummyCodeComponent } from '@gitroom/frontend/components/new-launch/dummy.code.component';
 import { CreationMethodBadge } from '@gitroom/frontend/components/launches/creation.method.badge';
 import {
@@ -98,7 +97,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
   });
   const { data: shortlinkPreferenceData } = useShortlinkPreference();
 
-  const { addEditSets, mutate, customClose, dummy, onClose } = props;
+  const { mutate, customClose, dummy, onClose } = props;
 
   const {
     selectedIntegrations,
@@ -905,66 +904,58 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
       }
 
       if (!dummy) {
-        if (addEditSets) {
-          addEditSets(data);
-        } else {
-          // every type of save is its own request, the drafts last, since a
-          // draft save skips the checks the others still run
-          let saved = false;
-          for (const requestType of ['update', 'schedule', 'now', 'draft']) {
-            const request = {
-              type: requestType,
-              posts: posts.filter(
-                (p: any) => saveTypeOf(p.integration.id) === requestType
-              ),
-            };
-            if (!request.posts.length) {
-              continue;
-            }
-
-            const response = await fetch('/posts', {
-              method: 'POST',
-              body: JSON.stringify({ ...data, ...request }),
-            });
-
-            if (!response.ok) {
-              if (response.status !== 402) {
-                const { message } = await response.json().catch(() => ({}));
-                toaster.show(
-                  typeof message === 'string'
-                    ? message
-                    : t('post_save_failed', 'Could not save the post'),
-                  'warning'
-                );
-              }
-              // the channels saved before the failure show in the calendar
-              if (saved) {
-                mutate();
-              }
-              setLoading(false);
-              return;
-            }
-            saved = true;
+        // every type of save is its own request, the drafts last, since a
+        // draft save skips the checks the others still run
+        let saved = false;
+        for (const requestType of ['update', 'schedule', 'now', 'draft']) {
+          const request = {
+            type: requestType,
+            posts: posts.filter(
+              (p: any) => saveTypeOf(p.integration.id) === requestType
+            ),
+          };
+          if (!request.posts.length) {
+            continue;
           }
+
+          const response = await fetch('/posts', {
+            method: 'POST',
+            body: JSON.stringify({ ...data, ...request }),
+          });
+
+          if (!response.ok) {
+            if (response.status !== 402) {
+              const { message } = await response.json().catch(() => ({}));
+              toaster.show(
+                typeof message === 'string'
+                  ? message
+                  : t('post_save_failed', 'Could not save the post'),
+                'warning'
+              );
+            }
+            // the channels saved before the failure show in the calendar
+            if (saved) {
+              mutate();
+            }
+            setLoading(false);
+            return;
+          }
+          saved = true;
         }
 
-        if (!addEditSets) {
-          mutate();
-          toaster.show(
-            !existingData.integration
-              ? t('added_successfully', 'Added successfully')
-              : t('updated_successfully', 'Updated successfully')
-          );
-        }
+        mutate();
+        toaster.show(
+          !existingData.integration
+            ? t('added_successfully', 'Added successfully')
+            : t('updated_successfully', 'Updated successfully')
+        );
         if (customClose) {
           setTimeout(() => {
             customClose();
           }, 2000);
         }
 
-        if (!addEditSets) {
-          (onClose || modal.closeAll)();
-        }
+        (onClose || modal.closeAll)();
       }
     },
     [
@@ -976,7 +967,6 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
       current,
       integrations,
       selectedIntegrations,
-      addEditSets,
       dummy,
       shortlinkPreferenceData,
       stripLinks,
@@ -991,35 +981,27 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
     ? t('schedule', 'Schedule')
     : t('update', 'Update');
 
-  const mobileActions: MobileTopBarAction[] = addEditSets
-    ? [
-        {
-          label: t('save_set', 'Save Set'),
-          variant: 'primary',
-          onClick: schedule('draft'),
-        },
-      ]
-    : [
-        {
-          label: scheduleLabel,
-          variant: 'primary',
-          onClick: schedule('schedule'),
-        },
-        ...(!dummy
-          ? [
-              {
-                label: t('post_now', 'Post Now'),
-                variant: 'secondary' as const,
-                onClick: schedule('now'),
-              },
-            ]
-          : []),
-        {
-          label: t('save_as_draft', 'Save as Draft'),
-          variant: 'tertiary',
-          onClick: schedule('draft'),
-        },
-      ];
+  const mobileActions: MobileTopBarAction[] = [
+    {
+      label: scheduleLabel,
+      variant: 'primary',
+      onClick: schedule('schedule'),
+    },
+    ...(!dummy
+      ? [
+          {
+            label: t('post_now', 'Post Now'),
+            variant: 'secondary' as const,
+            onClick: schedule('now'),
+          },
+        ]
+      : []),
+    {
+      label: t('save_as_draft', 'Save as Draft'),
+      variant: 'tertiary',
+      onClick: schedule('draft'),
+    },
+  ];
 
   // the settings sheet links to the channel settings only when there are any
   const hasChannelSettings = useMemo(() => {
@@ -1301,95 +1283,80 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
               </button>
             )}
             <DatePicker onChange={setPickerDate} date={pickerDate} />
-            {!addEditSets && (
+            <button
+              disabled={
+                selectedIntegrations.length === 0 || loading || locked
+              }
+              onClick={schedule('draft')}
+              className="relative cursor-pointer disabled:cursor-not-allowed px-[20px] h-[44px] bg-btnSimple justify-center items-center flex rounded-[8px] text-[15px] font-[600]"
+            >
+              {loading && (
+                <div className="absolute left-[50%] top-[50%] -translate-y-[50%] -translate-x-[50%]">
+                  <div className="animate-spin h-[20px] w-[20px] border-4 border-textColor border-t-transparent rounded-full" />
+                </div>
+              )}
+              <div className={clsx(loading && 'invisible')}>
+                {t('save_as_draft', 'Save as Draft')}
+              </div>
+            </button>
+            <div ref={postNowRef} className="group cursor-pointer relative">
               <button
                 disabled={
                   selectedIntegrations.length === 0 || loading || locked
                 }
-                onClick={schedule('draft')}
-                className="relative cursor-pointer disabled:cursor-not-allowed px-[20px] h-[44px] bg-btnSimple justify-center items-center flex rounded-[8px] text-[15px] font-[600]"
+                onClick={schedule('schedule')}
+                className="text-white relative min-w-[180px] btnSub disabled:cursor-not-allowed disabled:opacity-80 outline-none gap-[8px] flex justify-center items-center h-[44px] rounded-[8px] bg-[#612BD3] ps-[20px] pe-[16px]"
               >
                 {loading && (
                   <div className="absolute left-[50%] top-[50%] -translate-y-[50%] -translate-x-[50%]">
-                    <div className="animate-spin h-[20px] w-[20px] border-4 border-textColor border-t-transparent rounded-full" />
+                    <div className="animate-spin h-[20px] w-[20px] border-4 border-white border-t-transparent rounded-full" />
                   </div>
                 )}
-                <div className={clsx(loading && 'invisible')}>
-                  {t('save_as_draft', 'Save as Draft')}
+                <div
+                  className={clsx(
+                    'text-[15px] font-[600]',
+                    loading && 'invisible'
+                  )}
+                >
+                  {selectedIntegrations.length === 0
+                    ? t('check_circles_above', 'Check the circles above')
+                    : scheduleLabel}
                 </div>
+                {!dummy && (
+                  <div
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowPostNow(!showPostNow);
+                    }}
+                    className="flex justify-center items-center h-[20px] w-[20px] pt-[4px] arrow-change"
+                  >
+                    <DropdownArrowSmallIcon
+                      className={clsx(
+                        'group-hover:rotate-180 text-white',
+                        showPostNow && 'rotate-180'
+                      )}
+                    />
+                  </div>
+                )}
               </button>
-            )}
-            {addEditSets && (
-              <button
-                className="text-white text-[15px] font-[600] min-w-[180px] btnSub disabled:cursor-not-allowed disabled:opacity-80 outline-none gap-[8px] flex justify-center items-center h-[44px] rounded-[8px] bg-[#612BD3] ps-[20px] pe-[16px]"
-                disabled={
-                  selectedIntegrations.length === 0 || loading || locked
-                }
-                onClick={schedule('draft')}
-              >
-                Save Set
-              </button>
-            )}
-            {!addEditSets && (
-              <div ref={postNowRef} className="group cursor-pointer relative">
+
+              {!dummy && (
                 <button
+                  onClick={schedule('now')}
                   disabled={
                     selectedIntegrations.length === 0 || loading || locked
                   }
-                  onClick={schedule('schedule')}
-                  className="text-white relative min-w-[180px] btnSub disabled:cursor-not-allowed disabled:opacity-80 outline-none gap-[8px] flex justify-center items-center h-[44px] rounded-[8px] bg-[#612BD3] ps-[20px] pe-[16px]"
+                  className={clsx(
+                    'rounded-[8px] z-[300] disabled:cursor-not-allowed disabled:opacity-80 absolute bottom-[100%] -left-[12px] p-[12px] w-[206px] bg-newBgColorInner',
+                    showPostNow ? 'flex' : 'hidden group-hover:flex'
+                  )}
                 >
-                  {loading && (
-                    <div className="absolute left-[50%] top-[50%] -translate-y-[50%] -translate-x-[50%]">
-                      <div className="animate-spin h-[20px] w-[20px] border-4 border-white border-t-transparent rounded-full" />
-                    </div>
-                  )}
-                  <div
-                    className={clsx(
-                      'text-[15px] font-[600]',
-                      loading && 'invisible'
-                    )}
-                  >
-                    {selectedIntegrations.length === 0
-                      ? t('check_circles_above', 'Check the circles above')
-                      : scheduleLabel}
+                  <div className="text-white rounded-[8px] bg-[#D82D7E] h-[44px] w-full flex justify-center items-center post-now">
+                    {t('post_now', 'Post Now')}
                   </div>
-                  {!dummy && (
-                    <div
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setShowPostNow(!showPostNow);
-                      }}
-                      className="flex justify-center items-center h-[20px] w-[20px] pt-[4px] arrow-change"
-                    >
-                      <DropdownArrowSmallIcon
-                        className={clsx(
-                          'group-hover:rotate-180 text-white',
-                          showPostNow && 'rotate-180'
-                        )}
-                      />
-                    </div>
-                  )}
                 </button>
-
-                {!dummy && (
-                  <button
-                    onClick={schedule('now')}
-                    disabled={
-                      selectedIntegrations.length === 0 || loading || locked
-                    }
-                    className={clsx(
-                      'rounded-[8px] z-[300] disabled:cursor-not-allowed disabled:opacity-80 absolute bottom-[100%] -left-[12px] p-[12px] w-[206px] bg-newBgColorInner',
-                      showPostNow ? 'flex' : 'hidden group-hover:flex'
-                    )}
-                  >
-                    <div className="text-white rounded-[8px] bg-[#D82D7E] h-[44px] w-full flex justify-center items-center post-now">
-                      {t('post_now', 'Post Now')}
-                    </div>
-                  </button>
-                )}
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -1516,29 +1483,6 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
           />
         </BottomSheet>
       )}
-      <CopilotPopup
-        className="mobile:!z-[460] mobile:!bottom-[112px]"
-        hitEscapeToClose={false}
-        clickOutsideToClose={true}
-        instructions={`
-You are an assistant that help the user to schedule their social media posts,
-Here are the things you can do:
-- Add a new comment / post to the list of posts
-- Delete a comment / post from the list of posts
-- Add content to the comment / post
-- Activate or deactivate the comment / post
-
-Post content can be added using the addPostContentFor{num} function.
-After using the addPostFor{num} it will create a new addPostContentFor{num+ 1} function.
-`}
-        labels={{
-          title: t('your_assistant', 'Your Assistant'),
-          initial: t(
-            'assistant_initial_message',
-            'Hi! I can help you to refine your social media posts.'
-          ),
-        }}
-      />
     </div>
   );
 };

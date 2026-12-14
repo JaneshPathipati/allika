@@ -38,14 +38,6 @@ export const customFetch = (
             .find((p) => p.includes('showorg='))
             ?.split('=')[1];
 
-    const authNonSecuredImpersonate =
-      typeof document === 'undefined'
-        ? null
-        : document.cookie
-            .split(';')
-            .find((p) => p.includes('impersonate='))
-            ?.split('=')[1];
-
     const fetchRequest = await fetch(params.baseUrl + url, {
       ...(secured ? { credentials: 'include' } : {}),
       ...(newRequestObject || options),
@@ -65,9 +57,6 @@ export const customFetch = (
           ? { auth }
           : authNonSecuredCookie
           ? { auth: authNonSecuredCookie }
-          : {}),
-        ...(authNonSecuredImpersonate
-          ? { impersonate: authNonSecuredImpersonate }
           : {}),
       },
       // @ts-ignore

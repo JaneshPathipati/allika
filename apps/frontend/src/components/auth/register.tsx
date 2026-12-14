@@ -8,33 +8,11 @@ import { Input } from '@gitroom/react/form/input';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { classValidatorResolver } from '@hookform/resolvers/class-validator';
 import { CreateOrgUserDto } from '@gitroom/nestjs-libraries/dtos/auth/create.org.user.dto';
-import { GithubProvider } from '@gitroom/frontend/components/auth/providers/github.provider';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
 import clsx from 'clsx';
 import { GoogleProvider } from '@gitroom/frontend/components/auth/providers/google.provider';
-import { AppleProvider } from '@gitroom/frontend/components/auth/providers/apple.provider';
-import { OauthProvider } from '@gitroom/frontend/components/auth/providers/oauth.provider';
-import { useFireEvents } from '@gitroom/helpers/utils/use.fire.events';
-import { useVariables } from '@gitroom/react/helpers/variable.context';
-import {
-  usePixelEvent,
-  usePixelsEnabled,
-} from '@gitroom/react/helpers/use.track';
-import { TrackEnum } from '@gitroom/nestjs-libraries/user/track.enum';
-import { FarcasterProvider } from '@gitroom/frontend/components/auth/providers/farcaster.provider';
-import dynamic from 'next/dynamic';
-import { WalletUiProvider } from '@gitroom/frontend/components/auth/providers/placeholder/wallet.ui.provider';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
-import useCookie from 'react-use-cookie';
-import { useAttribution } from '@gitroom/frontend/components/auth/attribution.component';
-const WalletProvider = dynamic(
-  () => import('@gitroom/frontend/components/auth/providers/wallet.provider'),
-  {
-    ssr: false,
-    loading: () => <WalletUiProvider />,
-  }
-);
 type Inputs = {
   email: string;
   password: string;
@@ -96,20 +74,8 @@ export function RegisterAfter({
   provider: string;
 }) {
   const t = useT();
-  const {
-    isGeneral,
-    genericOauth,
-    neynarClientId,
-    appleClientId,
-    billingEnabled,
-  } = useVariables();
   const [loading, setLoading] = useState(false);
   const router = useRouter();
-  const fireEvents = useFireEvents();
-  const pixelsEnabled = usePixelsEnabled();
-  const pixelEvent = usePixelEvent();
-  const [datafast_visitor_id] = useCookie('datafast_visitor_id');
-  const getAttribution = useAttribution();
   const isAfterProvider = useMemo(() => {
     return !!token && !!provider;
   }, [token, provider]);
@@ -128,22 +94,11 @@ export function RegisterAfter({
     setLoading(true);
     await fetchData('/auth/register', {
       method: 'POST',
-      body: JSON.stringify({
-        ...data,
-        datafast_visitor_id,
-        attribution: getAttribution(),
-        ...(pixelsEnabled ? { trackSignup: true } : {}),
-      }),
+      body: JSON.stringify(data),
     })
       .then(async (response) => {
         setLoading(false);
         if (response.status === 200) {
-          fireEvents('register');
-          // the server sent the sign-up to the ads platforms
-          const { track } = await response.json().catch(() => ({}));
-          if (track) {
-            pixelEvent(TrackEnum.CompleteRegistration, undefined, track);
-          }
           if (response.headers.get('activate') === 'true') {
             router.push('/auth/activate');
           } else {
@@ -177,21 +132,11 @@ export function RegisterAfter({
             {t('continue_with', 'Continue With')}
           </div>
           <div className="flex flex-col text-[14px]">
-            {!isAfterProvider &&
-              (!isGeneral ? (
-                <GithubProvider />
-              ) : (
-                <div className="gap-[8px] flex">
-                  {genericOauth && isGeneral ? (
-                    <OauthProvider />
-                  ) : (
-                    <GoogleProvider />
-                  )}
-                  {!!appleClientId && <AppleProvider />}
-                  {!!neynarClientId && <FarcasterProvider />}
-                  {billingEnabled && <WalletProvider />}
-                </div>
-              ))}
+            {!isAfterProvider && (
+              <div className="gap-[8px] flex">
+                <GoogleProvider />
+              </div>
+            )}
             {!isAfterProvider && (
               <div className="h-[20px] mb-[24px] mt-[24px] relative">
                 <div className="absolute w-full h-[1px] bg-fifth top-[50%] -translate-y-[50%]" />

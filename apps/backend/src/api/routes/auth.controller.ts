@@ -7,10 +7,7 @@ import {
   Query,
   Req,
   Res,
-  UseGuards,
 } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
-import { ThrottlerRealIpGuard } from '@gitroom/nestjs-libraries/throttler/throttler.provider';
 import { Response, Request } from 'express';
 
 import { CreateOrgUserDto } from '@gitroom/nestjs-libraries/dtos/auth/create.org.user.dto';
@@ -27,32 +24,19 @@ import { UserAgent } from '@gitroom/nestjs-libraries/user/user.agent';
 import { Provider } from '@prisma/client';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
 import * as Sentry from '@sentry/nestjs';
-import { FarcasterProvider } from '@gitroom/nestjs-libraries/integrations/social/farcaster.provider';
-import { AttributionService } from '@gitroom/nestjs-libraries/services/attribution/attribution.service';
-import { TrackService } from '@gitroom/nestjs-libraries/track/track.service';
 
 @ApiTags('Auth')
 @Controller('/auth')
 export class AuthController {
   constructor(
     private _authService: AuthService,
-    private _emailService: EmailService,
-    private _attributionService: AttributionService,
-    private _trackService: TrackService
+    private _emailService: EmailService
   ) {}
 
   @Get('/can-register')
   async canRegister() {
     return {
       register: await this._authService.canRegister(Provider.LOCAL as string),
-    };
-  }
-
-  // URL parameters the app keeps until sign-up for the attribution tools
-  @Get('/attribution')
-  attribution() {
-    return {
-      params: this._attributionService.queryParams(),
     };
   }
 
@@ -69,20 +53,12 @@ export class AuthController {
         req?.cookies?.org
       );
 
-      // the web app runs the ads pixels: the visitor and ad click ids of the
-      // sign-up, its event id goes back to the browser pixels
-      const pixel = body.trackSignup
-        ? this._trackService.identify(req, response, body)
-        : undefined;
-      const track = pixel ? { track: pixel.uniqueId } : {};
-
       const { jwt, addedOrg } = await this._authService.routeAuth(
         body.provider,
         body,
         ip,
         userAgent,
-        getOrgFromCookie,
-        pixel
+        getOrgFromCookie
       );
 
       const activationRequired =
@@ -90,7 +66,7 @@ export class AuthController {
 
       if (activationRequired) {
         response.header('activate', 'true');
-        response.status(200).json({ activate: true, ...track });
+        response.status(200).json({ activate: true });
         return;
       }
 
@@ -132,7 +108,6 @@ export class AuthController {
       response.header('onboarding', 'true');
       response.status(200).json({
         register: true,
-        ...track,
       });
     } catch (e: any) {
       response.status(400).type('text/plain').send(e.message);
@@ -263,13 +238,9 @@ export class AuthController {
   @Post('/activate')
   async activate(
     @Body('code') code: string,
-    @Body('datafast_visitor_id') datafast_visitor_id: string,
     @Res({ passthrough: false }) response: Response
   ) {
-    const activate = await this._authService.activate(
-      code,
-      datafast_visitor_id
-    );
+    const activate = await this._authService.activate(code);
     if (!activate) {
       return response.status(200).json({ can: false });
     }
@@ -307,30 +278,6 @@ export class AuthController {
         success: false,
         message: e.message,
       };
-    }
-  }
-
-  // public and creates a signer at Neynar per call, so cap it per client
-  @UseGuards(ThrottlerRealIpGuard)
-  @Throttle({ default: { limit: 30, ttl: 3600000 } })
-  @Post('/farcaster/signer')
-  async farcasterSigner() {
-    try {
-      return await new FarcasterProvider().createSigner();
-    } catch (err: any) {
-      return { error: err.message || 'Failed to create signer' };
-    }
-  }
-
-  // the modal polls every 2s for up to 10 minutes, so leave room for that
-  @UseGuards(ThrottlerRealIpGuard)
-  @Throttle({ default: { limit: 1000, ttl: 3600000 } })
-  @Get('/farcaster/signer')
-  async farcasterSignerStatus(@Query('signerUuid') signerUuid: string) {
-    try {
-      return await new FarcasterProvider().signerStatus(signerUuid);
-    } catch (err: any) {
-      return { error: err.message || 'Failed to check signer' };
     }
   }
 

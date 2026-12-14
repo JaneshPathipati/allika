@@ -6,7 +6,6 @@ import {
   PostResponse,
   SocialProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
-import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
 import sharp from 'sharp';
 import { lookup } from 'mime-types';
@@ -19,11 +18,9 @@ import {
   ValidityMedia,
 } from '@gitroom/nestjs-libraries/integrations/social.abstract';
 import { Integration } from '@prisma/client';
-import { PostPlug } from '@gitroom/helpers/decorators/post.plug';
 import { LinkedinDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/linkedin.dto';
 import imageToPDF from 'image-to-pdf';
 import { Readable } from 'stream';
-import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorator';
 import { Tool } from '@gitroom/nestjs-libraries/integrations/tool.decorator';
 import { DashboardFunction } from '@gitroom/nestjs-libraries/integrations/dashboard.function.decorator';
 
@@ -59,9 +56,6 @@ type LinkedinPendingData = {
   confirmed?: boolean;
 };
 
-@Rules(
-  'LinkedIn can have maximum one attachment when selecting video, when choosing a carousel on LinkedIn minimum amount of attachment must be two, and only pictures, if uploading a video, LinkedIn can have only one attachment'
-)
 export class LinkedinProvider extends SocialAbstract implements SocialProvider {
   identifier = 'linkedin';
   name = 'LinkedIn';
@@ -1139,89 +1133,6 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
     );
 
     return [this.createPostResponse(commentPostId, commentPost.id, false)];
-  }
-
-  @PostPlug({
-    identifier: 'linkedin-add-comment',
-    title: 'Add comments by a different account',
-    description: 'Add accounts to comment on your post',
-    pickIntegration: ['linkedin', 'linkedin-page'],
-    fields: [
-      {
-        name: 'comment',
-        description: 'The comment to add to the post',
-        type: 'textarea',
-        placeholder: 'Enter your comment here',
-      },
-    ],
-  })
-  async addComment(
-    integration: Integration,
-    originalIntegration: Integration,
-    postId: string,
-    information: any,
-    isPersonal = true
-  ) {
-    return this.comment(
-      integration.internalId,
-      postId,
-      undefined,
-      integration.token,
-      [
-        {
-          id: makeId(10),
-          message: information.comment,
-          media: [],
-          settings: {
-            post_as_images_carousel: false,
-          },
-        },
-      ],
-      integration,
-      isPersonal ? 'personal' : 'company'
-    );
-  }
-
-  @PostPlug({
-    identifier: 'linkedin-repost-post-users',
-    title: 'Add Re-posters',
-    description: 'Add accounts to repost your post',
-    pickIntegration: ['linkedin', 'linkedin-page'],
-    fields: [],
-  })
-  async repostPostUsers(
-    integration: Integration,
-    originalIntegration: Integration,
-    postId: string,
-    information: any,
-    isPersonal = true
-  ) {
-    await this.fetch(`https://api.linkedin.com/rest/posts`, {
-      body: JSON.stringify({
-        author:
-          (isPersonal ? 'urn:li:person:' : `urn:li:organization:`) +
-          `${integration.internalId}`,
-        commentary: '',
-        visibility: 'PUBLIC',
-        distribution: {
-          feedDistribution: 'MAIN_FEED',
-          targetEntities: [],
-          thirdPartyDistributionChannels: [],
-        },
-        lifecycleState: 'PUBLISHED',
-        isReshareDisabledByAuthor: false,
-        reshareContext: {
-          parent: postId,
-        },
-      }),
-      method: 'POST',
-      headers: {
-        'X-Restli-Protocol-Version': '2.0.0',
-        'Content-Type': 'application/json',
-        'LinkedIn-Version': LINKEDIN_API_VERSION,
-        Authorization: `Bearer ${integration.token}`,
-      },
-    });
   }
 
   @Tool({

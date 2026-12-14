@@ -12,15 +12,9 @@ import {
 } from '@gitroom/nestjs-libraries/integrations/social/linkedin.provider';
 import dayjs from 'dayjs';
 import { Integration } from '@prisma/client';
-import { Plug } from '@gitroom/helpers/decorators/plug.decorator';
-import { timer } from '@gitroom/helpers/utils/timer';
-import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorator';
 import { DashboardFunction } from '@gitroom/nestjs-libraries/integrations/dashboard.function.decorator';
 import { BadBody } from '@gitroom/nestjs-libraries/integrations/social.abstract';
 
-@Rules(
-  'LinkedIn can have maximum one attachment when selecting video, when choosing a carousel on LinkedIn minimum amount of attachment must be two, and only pictures, if uploading a video, LinkedIn can have only one attachment'
-)
 export class LinkedinPageProvider
   extends LinkedinProvider
   implements SocialProvider
@@ -97,36 +91,6 @@ export class LinkedinPageProvider
       picture,
       username: vanityName,
     };
-  }
-
-  override async addComment(
-    integration: Integration,
-    originalIntegration: Integration,
-    postId: string,
-    information: any,
-  ) {
-    return super.addComment(
-      integration,
-      originalIntegration,
-      postId,
-      information,
-      false
-    );
-  }
-
-  override async repostPostUsers(
-    integration: Integration,
-    originalIntegration: Integration,
-    postId: string,
-    information: any
-  ) {
-    return super.repostPostUsers(
-      integration,
-      originalIntegration,
-      postId,
-      information,
-      false
-    );
   }
 
   override async generateAuthUrl() {
@@ -622,151 +586,6 @@ export class LinkedinPageProvider
     return result as any;
   }
 
-  @Plug({
-    identifier: 'linkedin-page-autoRepostPost',
-    title: 'Auto Repost Posts',
-    description:
-      'When a post reached a certain number of likes, repost it to increase engagement (1 week old posts)',
-    runEveryMilliseconds: 21600000,
-    totalRuns: 3,
-    fields: [
-      {
-        name: 'likesAmount',
-        type: 'number',
-        placeholder: 'Amount of likes',
-        description: 'The amount of likes to trigger the repost',
-        validation: /^\d+$/,
-      },
-    ],
-  })
-  async autoRepostPost(
-    integration: Integration,
-    id: string,
-    fields: { likesAmount: string }
-  ) {
-    const {
-      likesSummary: { totalLikes },
-    } = await (
-      await this.fetch(
-        `https://api.linkedin.com/v2/socialActions/${encodeURIComponent(id)}`,
-        {
-          method: 'GET',
-          headers: {
-            'X-Restli-Protocol-Version': '2.0.0',
-            'Content-Type': 'application/json',
-            'LinkedIn-Version': LINKEDIN_API_VERSION,
-            Authorization: `Bearer ${integration.token}`,
-          },
-        }
-      )
-    ).json();
-
-    if (totalLikes >= +fields.likesAmount) {
-      await timer(2000);
-      await this.fetch(`https://api.linkedin.com/rest/posts`, {
-        body: JSON.stringify({
-          author: `urn:li:organization:${integration.internalId}`,
-          commentary: '',
-          visibility: 'PUBLIC',
-          distribution: {
-            feedDistribution: 'MAIN_FEED',
-            targetEntities: [],
-            thirdPartyDistributionChannels: [],
-          },
-          lifecycleState: 'PUBLISHED',
-          isReshareDisabledByAuthor: false,
-          reshareContext: {
-            parent: id,
-          },
-        }),
-        method: 'POST',
-        headers: {
-          'X-Restli-Protocol-Version': '2.0.0',
-          'Content-Type': 'application/json',
-          'LinkedIn-Version': LINKEDIN_API_VERSION,
-          Authorization: `Bearer ${integration.token}`,
-        },
-      });
-      return true;
-    }
-
-    return false;
-  }
-
-  @Plug({
-    identifier: 'linkedin-page-autoPlugPost',
-    title: 'Auto plug post',
-    description:
-      'When a post reached a certain number of likes, add another post to it so you followers get a notification about your promotion',
-    runEveryMilliseconds: 21600000,
-    totalRuns: 3,
-    fields: [
-      {
-        name: 'likesAmount',
-        type: 'number',
-        placeholder: 'Amount of likes',
-        description: 'The amount of likes to trigger the repost',
-        validation: /^\d+$/,
-      },
-      {
-        name: 'post',
-        type: 'richtext',
-        placeholder: 'Post to plug',
-        description: 'Message content to plug',
-        validation: /^[\s\S]{3,}$/g,
-      },
-    ],
-  })
-  async autoPlugPost(
-    integration: Integration,
-    id: string,
-    fields: { likesAmount: string; post: string }
-  ) {
-    const {
-      likesSummary: { totalLikes },
-    } = await (
-      await this.fetch(
-        `https://api.linkedin.com/v2/socialActions/${encodeURIComponent(id)}`,
-        {
-          method: 'GET',
-          headers: {
-            'X-Restli-Protocol-Version': '2.0.0',
-            'Content-Type': 'application/json',
-            'LinkedIn-Version': LINKEDIN_API_VERSION,
-            Authorization: `Bearer ${integration.token}`,
-          },
-        }
-      )
-    ).json();
-
-    if (totalLikes >= fields.likesAmount) {
-      await timer(2000);
-      await this.fetch(
-        `https://api.linkedin.com/v2/socialActions/${decodeURIComponent(
-          id
-        )}/comments`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${integration.token}`,
-          },
-          body: JSON.stringify({
-            actor: `urn:li:organization:${integration.internalId}`,
-            object: id,
-            // a comment is plain text, the escaping of fixText is only for the
-            // little text of a post and would be published as is (\_ in links)
-            message: {
-              text: fields.post,
-            },
-          }),
-        }
-      );
-      return true;
-    }
-
-    return false;
-  }
 }
 
 export interface Root {

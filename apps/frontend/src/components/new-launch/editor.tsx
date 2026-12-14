@@ -17,7 +17,6 @@ import EmojiPicker from 'emoji-picker-react';
 import { Theme } from 'emoji-picker-react';
 import { BoldText } from '@gitroom/frontend/components/new-launch/bold.text';
 import { UText } from '@gitroom/frontend/components/new-launch/u.text';
-import { SignatureBox } from '@gitroom/frontend/components/signature';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import {
   SelectedIntegrations,
@@ -29,7 +28,6 @@ import { MultiMediaComponent } from '@gitroom/frontend/components/media/media.co
 import { UpDownArrow } from '@gitroom/frontend/components/launches/up.down.arrow';
 import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import { useExistingData } from '@gitroom/frontend/components/launches/helpers/use.existing.data';
-import { useCopilotAction, useCopilotReadable } from '@copilotkit/react-core';
 import { useDropzone } from 'react-dropzone';
 import { useUppyUploader } from '@gitroom/frontend/components/media/new.uploader';
 import { Dashboard } from '@uppy/react';
@@ -67,7 +65,6 @@ import {
   ResetIcon,
   TrashIcon,
   EmojiIcon,
-  DelayIcon,
 } from '@gitroom/frontend/components/ui/icons';
 import { DelayComponent } from '@gitroom/frontend/components/new-launch/delay.component';
 
@@ -163,11 +160,8 @@ export const EditorWrapper: FC<{
     setGlobalValueMedia,
     changeOrderGlobal,
     changeOrderInternal,
-    isCreateSet,
     deleteGlobalValue,
     deleteInternalValue,
-    setGlobalValue,
-    setInternalValue,
     setInternalDelay,
     setGlobalDelay,
     internalFromAll,
@@ -198,11 +192,8 @@ export const EditorWrapper: FC<{
       setInternalValueMedia: state.setInternalValueMedia,
       changeOrderGlobal: state.changeOrderGlobal,
       changeOrderInternal: state.changeOrderInternal,
-      isCreateSet: state.isCreateSet,
       deleteGlobalValue: state.deleteGlobalValue,
       deleteInternalValue: state.deleteInternalValue,
-      setGlobalValue: state.setGlobalValue,
-      setInternalValue: state.setInternalValue,
       setGlobalDelay: state.setGlobalDelay,
       setInternalDelay: state.setInternalDelay,
       totalChars: state.totalChars,
@@ -248,47 +239,6 @@ export const EditorWrapper: FC<{
   // without comments only the first post is shown
   const last = comments ? items.length - 1 : 0;
   const active = canEdit ? Math.min(activeIndex ?? last, last) : -1;
-
-  const setValue = useCallback(
-    (value: string[]) => {
-      const newValue = value.map((p, index) => {
-        return {
-          id: makeId(10),
-          delay: 0,
-          ...(items?.[index]?.media
-            ? { media: items[index].media }
-            : { media: [] }),
-          content: p,
-        };
-      });
-      if (internal) {
-        return setInternalValue(current, newValue);
-      }
-
-      return setGlobalValue(newValue);
-    },
-    [internal, items]
-  );
-
-  useCopilotReadable({
-    description: 'Current content of posts',
-    value: items.map((p) => p.content),
-  });
-
-  useCopilotAction({
-    name: 'setPosts',
-    description: 'a thread of posts',
-    parameters: [
-      {
-        name: 'content',
-        type: 'string[]',
-        description: 'a thread of posts',
-      },
-    ],
-    handler: async ({ content }) => {
-      setValue(content);
-    },
-  });
 
   const changeValue = useCallback(
     (index: number) => (value: string) => {
@@ -459,30 +409,11 @@ export const EditorWrapper: FC<{
         // on phones the toolbar is fixed at the bottom, the posts leave room for it
         'relative flex-col gap-[20px] flex-1 min-w-0 mobile:flex mobile:gap-0 mobile:pb-[64px]',
         (items.length === 1 || !canEdit || !comments) && 'flex',
-        ((!canEdit && !isCreateSet) || !comments) &&
+        (!canEdit || !comments) &&
           'bg-newSettings mobile:bg-transparent rounded-[12px]'
       )}
     >
-      {isCreateSet && current !== 'global' && (
-        <>
-          <div className="text-center absolute w-full h-full left-0 top-0 items-center justify-center flex z-[101] flex-col gap-[16px]">
-            <div>
-              <div className="w-[54px] h-[54px] rounded-full absolute z-[101] flex justify-center items-center">
-                <LockIcon />
-              </div>
-              <div className="w-[54px] h-[54px] rounded-full bg-newSettings opacity-80 mobile:bg-newBgColorInner mobile:opacity-100" />
-            </div>
-            <div className="text-[14px] font-[600] text-white mobile:text-textColor">
-              {t(
-                'cant_edit_networks_when_creating_set',
-                "You can't edit networks when creating a set"
-              )}
-            </div>
-          </div>
-          <div className="absolute w-full h-full left-0 top-0 bg-newBackdrop opacity-60 mobile:bg-newSettings mobile:opacity-100 z-[100] rounded-[12px]" />
-        </>
-      )}
-      {!canEdit && !isCreateSet && (
+      {!canEdit && (
         <>
           <div
             onClick={() => {
@@ -520,7 +451,7 @@ export const EditorWrapper: FC<{
             index !== last && 'mobile:flex-none',
             index === 0 && 'rounded-t-[12px]',
             (index === items.length - 1 || !comments) && 'rounded-b-[12px]',
-            !canEdit && !isCreateSet && 'blur-s',
+            !canEdit && 'blur-s',
             ((!canEdit && index > 0) || (!comments && index > 0)) && 'hidden'
           )}
         >
@@ -1035,7 +966,6 @@ export const Editor: FC<{
                     }
                     toolBar={
                       <div className="flex gap-[5px] mobile:gap-[4px]">
-                        <SignatureBox editor={editorRef?.current?.editor} />
                         {editorType !== 'none' && (
                           <>
                             <UText
@@ -1048,8 +978,7 @@ export const Editor: FC<{
                             />
                           </>
                         )}
-                        {(editorType === 'markdown' || editorType === 'html') &&
-                          identifier !== 'telegram' && (
+                        {(editorType === 'markdown' || editorType === 'html') && (
                             <>
                               <AComponent
                                 editor={editorRef?.current?.editor}

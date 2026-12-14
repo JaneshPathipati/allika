@@ -6,7 +6,7 @@ import { textSlicer } from '@gitroom/helpers/utils/count.length';
 import { escape } from 'lodash';
 import { FC } from 'react';
 import { VideoOrImage } from '@gitroom/react/helpers/video.or.image';
-import { SliderComponent } from '@gitroom/frontend/components/third-parties/slider.component';
+import { SliderComponent } from '@gitroom/frontend/components/new-launch/providers/instagram/slider.component';
 
 export const InstagramPreview: FC<{
   maximumCharacters?: number;

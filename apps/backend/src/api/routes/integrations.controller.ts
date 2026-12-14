@@ -13,32 +13,26 @@ import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
 import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
-import { Organization, User } from '@prisma/client';
+import { Organization } from '@prisma/client';
 import { IntegrationFunctionDto } from '@gitroom/nestjs-libraries/dtos/integrations/integration.function.dto';
 import { CheckPolicies } from '@gitroom/backend/services/auth/permissions/permissions.ability';
-import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { ApiTags } from '@nestjs/swagger';
-import { GetUserFromRequest } from '@gitroom/nestjs-libraries/user/user.from.request';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 import { IntegrationTimeDto } from '@gitroom/nestjs-libraries/dtos/integrations/integration.time.dto';
 import { IntegrationNameDto } from '@gitroom/nestjs-libraries/dtos/integrations/integration.name.dto';
 import { CustomerNameDto } from '@gitroom/nestjs-libraries/dtos/integrations/customer.name.dto';
-import { PlugDto } from '@gitroom/nestjs-libraries/dtos/plugs/plug.dto';
 import {
   Disconnect,
   RefreshToken,
 } from '@gitroom/nestjs-libraries/integrations/social.abstract';
 
 import { timer } from '@gitroom/helpers/utils/timer';
-import { TelegramProvider } from '@gitroom/nestjs-libraries/integrations/social/telegram.provider';
-import { MoltbookProvider } from '@gitroom/nestjs-libraries/integrations/social/moltbook.provider';
 import {
   AuthorizationActions,
   Sections,
 } from '@gitroom/backend/services/auth/permissions/permission.exception.class';
 import { uniqBy } from 'lodash';
 import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
-import { AutomationService } from '@gitroom/nestjs-libraries/database/prisma/automations/automation.service';
 import { PermissionsService } from '@gitroom/backend/services/auth/permissions/permissions.service';
 
 @ApiTags('Integrations')
@@ -49,7 +43,6 @@ export class IntegrationsController {
     private _integrationService: IntegrationService,
     private _postService: PostsService,
     private _refreshIntegrationService: RefreshIntegrationService,
-    private _automationService: AutomationService,
     private _permissionsService: PermissionsService
   ) {}
 
@@ -74,11 +67,6 @@ export class IntegrationsController {
       );
     }
     return this._integrationService.saveProviderPage(org.id, id, body);
-  }
-
-  @Get('/:identifier/internal-plugs')
-  getInternalPlugs(@Param('identifier') identifier: string) {
-    return this._integrationManager.getInternalPlugs(identifier);
   }
 
   @Get('/customers')
@@ -130,10 +118,6 @@ export class IntegrationsController {
   async getIntegrationList(@GetOrgFromRequest() org: Organization) {
     const list = await this._integrationService.getIntegrationsList(org.id);
 
-    // the permissions of channels connected before they were saved, read in
-    // the background: the next load has them
-    this._integrationService.fillMissingScopes(org.id, list).catch(() => {});
-
     return {
       integrations: await Promise.all(
         list.map(async (p) => {
@@ -156,7 +140,6 @@ export class IntegrationsController {
             ),
             refreshNeeded: p.refreshNeeded,
             isCustomFields: !!findIntegration.customFields,
-            isChromeExtension: !!findIntegration.isChromeExtension,
             ...(findIntegration.customFields
               ? { customFields: await findIntegration.customFields() }
               : {}),
@@ -168,8 +151,6 @@ export class IntegrationsController {
             analyticsDays: findIntegration?.analyticsDays?.() || [],
             customer: p.customer,
             additionalSettings: p.additionalSettings || '[]',
-            // the automation actions this channel's permissions allow
-            automations: this._automationService.channelActions(p),
           };
         })
       ),
@@ -226,21 +207,6 @@ export class IntegrationsController {
       : { name: '' };
 
     return this._integrationService.updateNameAndUrl(id, name, url);
-  }
-
-  @Get('/:id')
-  getSingleIntegration(
-    @Param('id') id: string,
-    @Query('order') order: string,
-    @GetUserFromRequest() user: User,
-    @GetOrgFromRequest() org: Organization
-  ) {
-    return this._integrationService.getIntegrationForOrder(
-      id,
-      order,
-      user.id,
-      org.id
-    );
   }
 
   @Get('/social/:integration')
@@ -499,12 +465,7 @@ export class IntegrationsController {
     @GetOrgFromRequest() org: Organization,
     @Body('id') id: string
   ) {
-    return this._integrationService.enableChannel(
-      org.id,
-      // @ts-ignore
-      org?.subscription?.totalChannels || pricing.FREE.channel,
-      id
-    );
+    return this._integrationService.enableChannel(org.id, id);
   }
 
   @Delete('/')
@@ -525,70 +486,4 @@ export class IntegrationsController {
     return this._integrationService.deleteChannel(org.id, id);
   }
 
-  @Get('/plug/list')
-  async getPlugList() {
-    return { plugs: this._integrationManager.getAllPlugs() };
-  }
-
-  @Get('/:id/plugs')
-  async getPlugsByIntegrationId(
-    @Param('id') id: string,
-    @GetOrgFromRequest() org: Organization
-  ) {
-    return this._integrationService.getPlugsByIntegrationId(org.id, id);
-  }
-
-  @Post('/:id/plugs')
-  async postPlugsByIntegrationId(
-    @Param('id') id: string,
-    @GetOrgFromRequest() org: Organization,
-    @Body() body: PlugDto
-  ) {
-    return this._integrationService.createOrUpdatePlug(org.id, id, body);
-  }
-
-  @Put('/plugs/:id/activate')
-  async changePlugActivation(
-    @Param('id') id: string,
-    @GetOrgFromRequest() org: Organization,
-    @Body('status') status: boolean
-  ) {
-    return this._integrationService.changePlugActivation(org.id, id, status);
-  }
-
-  @Get('/telegram/links')
-  async getTelegramLinks() {
-    return new TelegramProvider().getBotLinks();
-  }
-
-  @Get('/telegram/updates')
-  async getUpdates(@Query() query: { word: string; id?: number }) {
-    return new TelegramProvider().getBotId(query);
-  }
-
-  @Post('/moltbook/register')
-  async moltbookRegister(@Body() body: { name: string; description: string }) {
-    try {
-      const provider = new MoltbookProvider();
-      const result = await provider.registerAgent(body.name, body.description);
-      return {
-        apiKey: result.api_key,
-        claimUrl: result.claim_url,
-        verificationCode: result.verification_code,
-      };
-    } catch (err: any) {
-      return { error: err.message || 'Registration failed' };
-    }
-  }
-
-  @Get('/moltbook/status')
-  async moltbookStatus(@Query('apiKey') apiKey: string) {
-    try {
-      const provider = new MoltbookProvider();
-      const result = await provider.checkAgentStatus(apiKey);
-      return { claimed: result?.status === 'claimed' };
-    } catch (err) {
-      return { claimed: false };
-    }
-  }
 }

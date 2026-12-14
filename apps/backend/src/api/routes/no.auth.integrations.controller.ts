@@ -25,7 +25,6 @@ import {
 } from '@gitroom/backend/services/auth/permissions/permission.exception.class';
 import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
 import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
-import { getSsrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf.safe.dispatcher';
 import { ThrottlerRealIpGuard } from '@gitroom/nestjs-libraries/throttler/throttler.provider';
 import { PermissionsService } from '@gitroom/backend/services/auth/permissions/permissions.service';
 
@@ -230,17 +229,6 @@ export class NoAuthIntegrationsController {
       }
     }
 
-    if (
-      process.env.STRIPE_PUBLISHABLE_KEY &&
-      org.isTrailing &&
-      (await this._integrationService.checkPreviousConnections(
-        org.id,
-        String(id)
-      ))
-    ) {
-      throw new HttpException('', 412);
-    }
-
     // Fetch pages if this is a two-step provider and not a refresh. Runs before
     // the channel is saved, so a failed fetch never leaves a channel behind
     let pages: any[] = [];
@@ -313,9 +301,7 @@ export class NoAuthIntegrationsController {
     if (
       existing &&
       existing.providerIdentifier !== integration &&
-      (integrationProvider.customFields ||
-        integrationProvider.isWeb3 ||
-        integrationProvider.externalUrl)
+      (integrationProvider.customFields || integrationProvider.externalUrl)
     ) {
       throw new NotEnoughScopes(
         'This account is already connected to this workspace as another channel'
@@ -361,10 +347,6 @@ export class NoAuthIntegrationsController {
           ? AuthService.fixedEncryption(
               Buffer.from(body.code, 'base64').toString()
             )
-          : integrationProvider.isChromeExtension
-          ? AuthService.fixedEncryption(
-              Buffer.from(body.code, 'base64').toString()
-            )
           : undefined,
         // a oneTimeToken provider shares its tokens by root, so every connect
         // states it: the login that reconnected, or the id it connected with
@@ -395,25 +377,6 @@ export class NoAuthIntegrationsController {
         console.log(err);
       });
 
-    const webhookUrl = await ioRedis.get(`webhookUrl:${body.state}`);
-    if (webhookUrl) {
-      try {
-        await fetch(webhookUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            params: AuthService.signJWT({
-              apiKey: org.apiKey,
-            }),
-          }),
-          // @ts-ignore — undici option, not in lib.dom fetch types
-          dispatcher: getSsrfSafeDispatcher(),
-        });
-      } catch (err) {}
-
-      await ioRedis.del(`webhookUrl:${body.state}`);
-    }
-
     const returnURL = await ioRedis.get(`redirect:${body.state}`);
     if (returnURL) {
       await ioRedis.del(`redirect:${body.state}`);
@@ -425,10 +388,8 @@ export class NoAuthIntegrationsController {
       !(await ioRedis.get(`singlePage:${body.state}`));
 
     // Several pages can be picked: the picker marks the pages that are
-    // already channels (a page id is the channel's internal id) and caps the
-    // others at the free slots plus the one this login holds, without the
-    // workspace's plan details reaching a connect link
-    let maxNew: number | undefined;
+    // already channels (a page id is the channel's internal id)
+    const maxNew: number | undefined = undefined;
     if (multiAdd && pages.length) {
       const connected = new Set(
         (await this._integrationService.getIntegrationsList(org.id))
@@ -439,18 +400,7 @@ export class NoAuthIntegrationsController {
         ...page,
         connected: connected.has(String(page.id)),
       }));
-      const left = await this._permissionsService.channelsLeft(org.id);
-      maxNew = left === undefined ? undefined : Math.max(1, left + 1);
     }
-
-    const extensionToken = integrationProvider.isChromeExtension
-      ? AuthService.signJWT({
-          integrationId: createUpdate.id,
-          organizationId: org.id,
-          internalId: String(id),
-          provider: integration,
-        })
-      : undefined;
 
     // Never leak stored credentials (signed/encrypted secrets) back to the
     // caller. These columns hold the integration access token, refresh token
@@ -468,7 +418,6 @@ export class NoAuthIntegrationsController {
       pages,
       ...(multiAdd ? { multiAdd: true, maxNew } : {}),
       ...(returnURL ? { returnURL } : {}),
-      ...(extensionToken ? { extensionToken } : {}),
     };
   }
 
@@ -506,133 +455,5 @@ export class NoAuthIntegrationsController {
     }
 
     return this._integrationService.saveProviderPage(org.id, id, body);
-  }
-
-  // The page of a connect link (POST /public/v1/integrations/connect), the
-  // person who opens it may have no Postiz account
-  @Get('/public/connect/:token')
-  getConnectLink(@Param('token') token: string) {
-    return this._integrationService.getConnectLink(token);
-  }
-
-  // Capped per IP, since every attempt asks the platform for a new auth URL
-  @UseGuards(ThrottlerRealIpGuard)
-  @Throttle({ default: { limit: 30, ttl: 3600000 } })
-  @Post('/public/connect/:token')
-  async startConnectLink(@Param('token') token: string) {
-    // There is no org on the request for @CheckPolicies, and the link can be
-    // older than the last channel the plan allows (or come from the MCP)
-    const org = await this._organizationService.getOrgById(
-      await this._integrationService.getConnectLinkOrganization(token)
-    );
-    if (!org || org.deletedAt) {
-      throw new HttpException(
-        'This connection link expired, please ask for a new one',
-        404
-      );
-    }
-
-    const ability = await this._permissionsService.check(
-      org.id,
-      org.createdAt,
-      'USER',
-      [[AuthorizationActions.Create, Sections.CHANNEL]]
-    );
-    if (!ability.can(AuthorizationActions.Create, Sections.CHANNEL)) {
-      throw new HttpException(
-        'This Postiz workspace reached the channel limit of its plan, it has to be upgraded before another channel can be added',
-        400
-      );
-    }
-
-    return this._integrationService.startConnectLink(token);
-  }
-
-  @Post('/extension-refresh')
-  async extensionRefreshCookies(
-    @Body() body: { jwt: string; cookies: string }
-  ) {
-    let payload: any;
-    try {
-      payload = AuthService.verifyJWT(body.jwt);
-    } catch {
-      throw new HttpException('Invalid token', 401);
-    }
-
-    const { integrationId, organizationId, internalId, provider } = payload;
-    if (
-      !integrationId ||
-      typeof integrationId !== 'string' ||
-      !organizationId ||
-      typeof organizationId !== 'string' ||
-      !internalId ||
-      typeof internalId !== 'string' ||
-      !provider ||
-      typeof provider !== 'string' ||
-      'timeLimit' in payload || // team invite token
-      'expires' in payload // password reset token
-    ) {
-      throw new HttpException('Invalid token payload', 400);
-    }
-
-    const integration = await this._integrationService.getIntegrationById(
-      organizationId,
-      integrationId
-    );
-    if (
-      !integration ||
-      integration.internalId !== internalId ||
-      integration.providerIdentifier !== provider
-    ) {
-      throw new HttpException('Integration not found', 404);
-    }
-
-    const integrationProvider =
-      this._integrationManager.getSocialIntegration(provider);
-    if (!integrationProvider?.isChromeExtension) {
-      throw new HttpException('Not a Chrome extension integration', 400);
-    }
-
-    const authResult = await integrationProvider.authenticate({
-      code: body.cookies,
-      codeVerifier: '',
-    });
-
-    if (typeof authResult === 'string') {
-      throw new HttpException(authResult, 400);
-    }
-
-    if (String(authResult.id) !== String(integration.internalId)) {
-      await this._integrationService.refreshNeeded(
-        organizationId,
-        integrationId
-      );
-      return { success: false, reason: 'account_mismatch' };
-    }
-
-    await this._integrationService.createOrUpdateIntegration(
-      undefined,
-      false,
-      organizationId,
-      integration.name,
-      undefined,
-      'social',
-      integration.internalId,
-      integration.providerIdentifier,
-      authResult.accessToken,
-      '',
-      authResult.expiresIn,
-      undefined,
-      false,
-      undefined,
-      undefined,
-      // stored encrypted like connectSocialMedia does, never signed: the
-      // cookies JSON comes from the request
-      AuthService.fixedEncryption(
-        Buffer.from(body.cookies, 'base64').toString()
-      )
-    );
-
-    return { success: true };
   }
 }

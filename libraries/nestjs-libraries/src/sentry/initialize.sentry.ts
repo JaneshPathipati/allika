@@ -6,7 +6,6 @@ export const setSentryUserContext = (params: {
   userId?: string;
   email?: string;
   orgId?: string;
-  paymentId?: string | null;
 }) => {
   try {
     Sentry.setUser(
@@ -19,9 +18,6 @@ export const setSentryUserContext = (params: {
     );
     if (params.orgId) {
       Sentry.setTag('organization.id', params.orgId);
-    }
-    if (params.paymentId?.startsWith('cus_')) {
-      Sentry.setTag('stripe.customer_id', params.paymentId);
     }
   } catch (err) {
     /* never let telemetry break a request */

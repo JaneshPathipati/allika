@@ -19,16 +19,13 @@ import {
   SocialAbstract,
   stripQuery,
 } from '@gitroom/nestjs-libraries/integrations/social.abstract';
-import { Plug } from '@gitroom/helpers/decorators/plug.decorator';
 import { Integration } from '@prisma/client';
 import { timer } from '@gitroom/helpers/utils/timer';
-import { PostPlug } from '@gitroom/helpers/decorators/post.plug';
 import dayjs from 'dayjs';
 import { uniqBy } from 'lodash';
 import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
 import { stripLinks as removeLinks } from '@gitroom/helpers/utils/strip.links';
 import { XDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/x.dto';
-import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorator';
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import { isAllowedUploadPath } from '@gitroom/helpers/utils/valid.url.path';
 
@@ -76,13 +73,6 @@ type XPendingData = {
   confirmed?: boolean;
 };
 
-@Rules(
-  `X can have maximum 4 pictures, or maximum one video, it can also be without attachments, it can also be published as a long-form article (draft or published) when post_type is set to article, in an article pictures go inside the content as <img src="..."> where they should appear (the src must be a picture from the media library, upload it with uploadFromUrlTool first) ${
-    process.env.STRIP_LINKS_FROM_X_POSTS
-      ? 'do not add links, they will be stripped from the post'
-      : ''
-  }`
-)
 export class XProvider extends SocialAbstract implements SocialProvider {
   identifier = 'x';
   name = 'X';
@@ -325,122 +315,6 @@ export class XProvider extends SocialAbstract implements SocialProvider {
       };
     }
     return undefined;
-  }
-
-  @Plug({
-    identifier: 'x-autoRepostPost',
-    title: 'Auto Repost Posts',
-    disabled: !!process.env.DISABLE_X_ANALYTICS,
-    description:
-      'When a post reached a certain number of likes, repost it to increase engagement (1 week old posts)',
-    runEveryMilliseconds: 21600000,
-    totalRuns: 3,
-    fields: [
-      {
-        name: 'likesAmount',
-        type: 'number',
-        placeholder: 'Amount of likes',
-        description: 'The amount of likes to trigger the repost',
-        validation: /^\d+$/,
-      },
-    ],
-  })
-  async autoRepostPost(
-    integration: Integration,
-    id: string,
-    fields: { likesAmount: string }
-  ) {
-    // @ts-ignore
-    // eslint-disable-next-line prefer-rest-params
-    const client = await this.getClient(integration.token);
-
-    if (
-      (await client.v2.tweetLikedBy(id)).meta.result_count >=
-      +fields.likesAmount
-    ) {
-      await timer(2000);
-      await client.v2.retweet(integration.internalId, id);
-      return true;
-    }
-
-    return false;
-  }
-
-  @PostPlug({
-    identifier: 'x-repost-post-users',
-    title: 'Add Re-posters',
-    description: 'Add accounts to repost your post',
-    pickIntegration: ['x'],
-    fields: [],
-  })
-  async repostPostUsers(
-    integration: Integration,
-    originalIntegration: Integration,
-    postId: string,
-    information: any
-  ) {
-    const client = await this.getClient(integration.token);
-
-    const {
-      data: { id },
-    } = await client.v2.me();
-
-    try {
-      await client.v2.retweet(id, postId);
-    } catch (err) {
-      /** nothing **/
-    }
-  }
-
-  @Plug({
-    identifier: 'x-autoPlugPost',
-    title: 'Auto plug post',
-    disabled: !!process.env.DISABLE_X_ANALYTICS,
-    description:
-      'When a post reached a certain number of likes, add another post to it so you followers get a notification about your promotion',
-    runEveryMilliseconds: 21600000,
-    totalRuns: 3,
-    fields: [
-      {
-        name: 'likesAmount',
-        type: 'number',
-        placeholder: 'Amount of likes',
-        description: 'The amount of likes to trigger the repost',
-        validation: /^\d+$/,
-      },
-      {
-        name: 'post',
-        type: 'richtext',
-        placeholder: 'Post to plug',
-        description: 'Message content to plug',
-        validation: /^[\s\S]{3,}$/g,
-      },
-    ],
-  })
-  async autoPlugPost(
-    integration: Integration,
-    id: string,
-    fields: { likesAmount: string; post: string }
-  ) {
-    // @ts-ignore
-    // eslint-disable-next-line prefer-rest-params
-    const client = await this.getClient(integration.token);
-
-    if (
-      (await client.v2.tweetLikedBy(id)).meta.result_count >=
-      +fields.likesAmount
-    ) {
-      await timer(2000);
-
-      const plugText = stripHtmlValidation('normal', fields.post, true);
-      await client.v2.tweet({
-        text: this.stripLinks() ? removeLinks(plugText) : plugText,
-        reply: { in_reply_to_tweet_id: id },
-      });
-      return true;
-    }
-
-    return false;
   }
 
   async refreshToken(refreshToken: string): Promise<AuthTokenDetails> {

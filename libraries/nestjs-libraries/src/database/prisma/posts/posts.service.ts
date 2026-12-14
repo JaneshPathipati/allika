@@ -12,19 +12,15 @@ import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integ
 import {
   Integration,
   Post,
-  Media,
-  From,
   CreationMethod,
   State,
 } from '@prisma/client';
 import { GetPostsDto } from '@gitroom/nestjs-libraries/dtos/posts/get.posts.dto';
 import { GetPostsListDto } from '@gitroom/nestjs-libraries/dtos/posts/get.posts.list.dto';
 import { SearchPostsDto } from '@gitroom/nestjs-libraries/dtos/posts/search.posts.dto';
-import { groupBy, shuffle, uniqBy } from 'lodash';
+import { groupBy, uniqBy } from 'lodash';
 import { v4 as uuidv4 } from 'uuid';
-import { CreateGeneratedPostsDto } from '@gitroom/nestjs-libraries/dtos/generator/create.generated.posts.dto';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
-import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import utc from 'dayjs/plugin/utc';
 import { MediaService } from '@gitroom/nestjs-libraries/database/prisma/media/media.service';
 import { ShortLinkService } from '@gitroom/nestjs-libraries/short-linking/short.link.service';
@@ -60,7 +56,6 @@ import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validatio
 import { postContentPlainText } from '@gitroom/helpers/utils/sanitize.post.content';
 import { CreatePublicCommentDto } from '@gitroom/nestjs-libraries/dtos/comments/add.comment.dto';
 import { countLength } from '@gitroom/helpers/utils/count.length';
-import { AutomationService } from '@gitroom/nestjs-libraries/database/prisma/automations/automation.service';
 
 type PostWithConditionals = Post & {
   integration?: Integration;
@@ -78,8 +73,7 @@ export class PostsService {
     private _shortLinkService: ShortLinkService,
     private _openaiService: OpenaiService,
     private _temporalService: TemporalService,
-    private _refreshIntegrationService: RefreshIntegrationService,
-    private _automationService: AutomationService
+    private _refreshIntegrationService: RefreshIntegrationService
   ) {}
 
   searchForMissingThreeHoursPosts() {
@@ -849,14 +843,7 @@ export class PostsService {
       ),
       integrationPicture: posts[0]?.integration?.picture,
       integration: posts[0].integrationId,
-      // the editor keeps the automation with the channel's settings, it is
-      // taken out of them again when the post is saved
-      settings: {
-        ...JSON.parse(posts[0].settings || '{}'),
-        ...(posts[0].automationId
-          ? { automationId: posts[0].automationId }
-          : {}),
-      },
+      settings: JSON.parse(posts[0].settings || '{}'),
     };
   }
 
@@ -964,38 +951,6 @@ export class PostsService {
         information: trigger,
       }));
     });
-  }
-
-  public async checkPlugs(
-    orgId: string,
-    providerName: string,
-    integrationId: string
-  ) {
-    const loadAllPlugs = this._integrationManager.getAllPlugs();
-    const getPlugs = await this._integrationService.getPlugs(
-      orgId,
-      integrationId
-    );
-
-    const currentPlug = loadAllPlugs.find((p) => p.identifier === providerName);
-
-    return getPlugs
-      .filter((plug) => {
-        return currentPlug?.plugs?.some(
-          (p: any) => p.methodName === plug.plugFunction
-        );
-      })
-      .map((plug) => {
-        const runPlug = currentPlug?.plugs?.find(
-          (p: any) => p.methodName === plug.plugFunction
-        )!;
-        return {
-          type: 'global',
-          plugId: plug.id,
-          delay: runPlug.runEveryMilliseconds,
-          totalRuns: runPlug.totalRuns,
-        };
-      });
   }
 
   async deletePost(orgId: string, group: string) {
@@ -1230,21 +1185,6 @@ export class PostsService {
     const postList = [];
     const batchId = uuidv4();
 
-    // an automation of another organization or platform is never attached,
-    // and one that was deleted since the editor loaded the post is removed
-    for (const post of body.posts) {
-      if (
-        post.automationId &&
-        !(await this._automationService.canAttach(
-          orgId,
-          post.automationId,
-          (post.settings as any)?.__type
-        ))
-      ) {
-        post.automationId = '';
-      }
-    }
-
     for (const post of body.posts) {
       // the posts to update can't belong to another organization, an id that
       // doesn't exist yet is a new post (the editor makes one for every post)
@@ -1296,14 +1236,6 @@ export class PostsService {
 
       if (!posts?.length) {
         return [] as any[];
-      }
-
-      // the platform sends the comments only to a subscribed channel, saving a
-      // post is also the moment to renew a subscription the platform dropped
-      if (post.automationId) {
-        this._automationService
-          .subscribeIntegration(orgId, post.integration.id)
-          .catch(() => {});
       }
 
       const existingIds = (post.value || []).map((p) => p.id).filter(Boolean);
@@ -1582,103 +1514,6 @@ export class PostsService {
     return newDate;
   }
 
-  async generatePostsDraft(orgId: string, body: CreateGeneratedPostsDto) {
-    const getAllIntegrations = (
-      await this._integrationService.getIntegrationsList(orgId)
-    ).filter((f) => !f.disabled && f.providerIdentifier !== 'reddit');
-
-    // const posts = chunk(body.posts, getAllIntegrations.length);
-    const allDates = dayjs()
-      .isoWeek(body.week)
-      .year(body.year)
-      .startOf('isoWeek');
-
-    const dates = [...new Array(7)].map((_, i) => {
-      return allDates.add(i, 'day').format('YYYY-MM-DD');
-    });
-
-    const findTime = (): string => {
-      const totalMinutes = Math.floor(Math.random() * 144) * 10;
-
-      // Convert total minutes to hours and minutes
-      const hours = Math.floor(totalMinutes / 60);
-      const minutes = totalMinutes % 60;
-
-      // Format hours and minutes to always be two digits
-      const formattedHours = hours.toString().padStart(2, '0');
-      const formattedMinutes = minutes.toString().padStart(2, '0');
-      const randomDate =
-        shuffle(dates)[0] + 'T' + `${formattedHours}:${formattedMinutes}:00`;
-
-      if (dayjs(randomDate).isBefore(dayjs())) {
-        return findTime();
-      }
-
-      return randomDate;
-    };
-
-    for (const integration of getAllIntegrations) {
-      for (const toPost of body.posts) {
-        const group = makeId(10);
-        const randomDate = findTime();
-
-        await this.createPost(
-          orgId,
-          {
-            type: 'draft',
-            date: randomDate,
-            order: '',
-            shortLink: false,
-            tags: [],
-            posts: [
-              {
-                group,
-                integration: {
-                  id: integration.id,
-                },
-                settings: {
-                  __type: integration.providerIdentifier as any,
-                  title: '',
-                  tags: [],
-                  subreddit: [],
-                },
-                value: [
-                  ...toPost.list.map((l) => ({
-                    id: '',
-                    content: l.post,
-                    delay: 0,
-                    image: [],
-                  })),
-                  {
-                    id: '',
-                    delay: 0,
-                    content: `Check out the full story here:\n${
-                      body.postId || body.url
-                    }`,
-                    image: [],
-                  },
-                ],
-              },
-            ],
-          },
-          'WEB'
-        );
-      }
-    }
-  }
-
-  findAllExistingCategories() {
-    return this._postRepository.findAllExistingCategories();
-  }
-
-  findAllExistingTopicsOfCategory(category: string) {
-    return this._postRepository.findAllExistingTopicsOfCategory(category);
-  }
-
-  findPopularPosts(category: string, topic?: string) {
-    return this._postRepository.findPopularPosts(category, topic);
-  }
-
   async findFreeDateTime(orgId: string, integrationId?: string) {
     const findTimes = await this._integrationService.findFreeDateTime(
       orgId,
@@ -1690,15 +1525,6 @@ export class PostsService {
       dayjs.utc().startOf('day'),
       0
     );
-  }
-
-  async createPopularPosts(post: {
-    category: string;
-    topic: string;
-    content: string;
-    hook: string;
-  }) {
-    return this._postRepository.createPopularPosts(post);
   }
 
   private async findFreeDateTimeRecursive(

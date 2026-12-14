@@ -23,7 +23,6 @@ export interface AddEditModalProps {
   integrations: Integrations[];
   allIntegrations?: Integrations[];
   selectedChannels?: string[];
-  set?: any;
   // Upload & Schedule: channels to select, each with its own text, media
   // and provider settings (an AI caption per channel)
   channelValues?: Array<{
@@ -33,7 +32,6 @@ export interface AddEditModalProps {
     settings: any;
   }>;
   focusedChannel?: string;
-  addEditSets?: (data: any) => void;
   reopenModal: () => void;
   mutate: () => void;
   padding?: string;
@@ -50,29 +48,19 @@ export interface AddEditModalProps {
 }
 
 export const AddEditModal: FC<AddEditModalProps> = (props) => {
-  const { setAllIntegrations, setDate, setIsCreateSet, setDummy } =
-    useLaunchStore(
-      useShallow((state) => ({
-        setAllIntegrations: state.setAllIntegrations,
-        setDate: state.setDate,
-        setIsCreateSet: state.setIsCreateSet,
-        setDummy: state.setDummy,
-      }))
-    );
+  const { setAllIntegrations, setDate, setDummy } = useLaunchStore(
+    useShallow((state) => ({
+      setAllIntegrations: state.setAllIntegrations,
+      setDate: state.setDate,
+      setDummy: state.setDummy,
+    }))
+  );
 
   const integrations = useLaunchStore((state) => state.integrations);
   useEffect(() => {
     setDummy(!!props.dummy);
     setDate(props.date || newDayjs());
     setAllIntegrations(props.allIntegrations || []);
-    setIsCreateSet(!!props.addEditSets);
-  }, []);
-
-  useEffect(() => {
-    document.querySelector('body')?.classList.add('hideChatbase');
-    return () => {
-      document.querySelector('body')?.classList.remove('hideChatbase');
-    };
   }, []);
 
   if (!integrations.length) {
@@ -97,19 +85,6 @@ export const AddEditModalInner: FC<AddEditModalProps> = (props) => {
     );
 
   useEffect(() => {
-    if (props?.set?.posts?.length) {
-      for (const post of props?.set?.posts) {
-        if (post.integration) {
-          const integration = integrations.find(
-            (i) => i.id === post.integration.id
-          );
-          if (integration) {
-            addOrRemoveSelectedIntegration(integration, post.settings);
-          }
-        }
-      }
-    }
-
     if (existingData.integration) {
       const integration = integrations.find(
         (i) => i.id === existingData.integration
@@ -286,6 +261,7 @@ export const AddEditModalInnerInner: FC<AddEditModalProps> = (props) => {
                     .map((line: string) => `<p>${line}</p>`)
                     .join(''),
             id: makeId(10),
+            delay: 0,
             media: p.image || [],
           }))
         : props.channelValues?.length
@@ -297,23 +273,11 @@ export const AddEditModalInnerInner: FC<AddEditModalProps> = (props) => {
               media: props.channelValues[0].media,
             },
           ]
-        : props.set?.posts?.length
-        ? props.set.posts[0].value.map((p: any) => ({
-            id: makeId(10),
-            content:
-              /<p[\s>]/i.test(p.content)
-                ? p.content
-                : p.content
-                    .split('\n')
-                    .map((line: string) => `<p>${line}</p>`)
-                    .join(''),
-            // @ts-ignore
-            media: p.media,
-          }))
         : [
             {
               content: '',
               id: makeId(10),
+              delay: 0,
               media: [],
             },
           ]
@@ -329,11 +293,6 @@ export const AddEditModalInnerInner: FC<AddEditModalProps> = (props) => {
   }
 
   return (
-    <>
-      <style>
-        {`#support-discord {display: none !important;}`}
-      </style>
-      <ManageModal {...props} />
-    </>
+    <ManageModal {...props} />
   );
 };

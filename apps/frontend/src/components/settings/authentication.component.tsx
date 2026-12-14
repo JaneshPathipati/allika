@@ -16,24 +16,7 @@ const AuthenticationComponent = () => {
       label: t('auth_method_local', 'Email and password'),
       showEmail: true,
     },
-    GITHUB: { label: t('auth_method_github', 'GitHub'), showEmail: true },
     GOOGLE: { label: t('auth_method_google', 'Google'), showEmail: true },
-    APPLE: { label: t('auth_method_apple', 'Apple'), showEmail: true },
-    FARCASTER: {
-      label: t('auth_method_farcaster', 'Farcaster'),
-      showEmail: false,
-      showId: true,
-    },
-    WALLET: {
-      label: t('auth_method_wallet', 'Wallet'),
-      showEmail: false,
-      showId: true,
-    },
-    GENERIC: {
-      label: t('auth_method_generic', 'Single sign-on'),
-      showEmail: false,
-      showId: true,
-    },
   };
 
   const method = user?.providerName && methods[user.providerName];

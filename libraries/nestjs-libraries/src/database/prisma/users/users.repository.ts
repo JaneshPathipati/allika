@@ -4,7 +4,7 @@ import {
 } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
 import { Injectable } from '@nestjs/common';
 import { createHash } from 'crypto';
-import { Provider, Role } from '@prisma/client';
+import { Provider } from '@prisma/client';
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
 import { UserDetailDto } from '@gitroom/nestjs-libraries/dtos/users/user.details.dto';
 import { EmailNotificationsDto } from '@gitroom/nestjs-libraries/dtos/users/email-notifications.dto';
@@ -72,37 +72,6 @@ export class UsersRepository {
     };
   }
 
-  getImpersonateUser(name: string) {
-    return this._user.model.user.findMany({
-      where: {
-        deletedAt: null,
-        OR: [
-          {
-            name: {
-              contains: name,
-            },
-          },
-          {
-            email: {
-              contains: name,
-            },
-          },
-          {
-            id: {
-              contains: name,
-            },
-          },
-        ],
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-      },
-      take: 10,
-    });
-  }
-
   getUserById(id: string) {
     return this._user.model.user.findFirst({
       where: {
@@ -140,25 +109,6 @@ export class UsersRepository {
       users.find((user) => user.email.toLowerCase() === email.toLowerCase()) ||
       null
     );
-  }
-
-  getUserWithActiveSubscriptionByEmail(email: string, excludeUserId: string) {
-    return this._user.model.user.findFirst({
-      where: {
-        email,
-        id: { not: excludeUserId },
-        deletedAt: null,
-        organizations: {
-          some: {
-            role: Role.SUPERADMIN,
-            organization: {
-              subscription: { is: { deletedAt: null } },
-            },
-          },
-        },
-      },
-      select: { id: true, email: true, providerName: true },
-    });
   }
 
   activateUser(id: string) {
@@ -241,17 +191,6 @@ export class UsersRepository {
     });
   }
 
-  changeAudienceSize(userId: string, audience: number) {
-    return this._user.model.user.update({
-      where: {
-        id: userId,
-      },
-      data: {
-        audience,
-      },
-    });
-  }
-
   async getPersonal(userId: string) {
     const user = await this._user.model.user.findUnique({
       where: {
@@ -302,7 +241,6 @@ export class UsersRepository {
       select: {
         sendSuccessEmails: true,
         sendFailureEmails: true,
-        sendStreakEmails: true,
         sendInfoEmails: true,
       },
     });
@@ -316,61 +254,7 @@ export class UsersRepository {
       data: {
         sendSuccessEmails: body.sendSuccessEmails,
         sendFailureEmails: body.sendFailureEmails,
-        sendStreakEmails: body.sendStreakEmails,
         sendInfoEmails: body.sendInfoEmails,
-      },
-    });
-  }
-
-  getReviewAsk(userId: string) {
-    return this._user.model.user.findUnique({
-      where: {
-        id: userId,
-        deletedAt: null,
-      },
-      select: {
-        createdAt: true,
-        reviewAskCount: true,
-        reviewAskedAt: true,
-        reviewClickedAt: true,
-        reviewOptOutAt: true,
-        reviewBannerClosedAt: true,
-      },
-    });
-  }
-
-  // Only one of the digests sent at the same time to a user of many
-  // organizations claims the ask
-  async claimReviewAsk(
-    userId: string,
-    lastAskedAt: Date | null,
-    reviewAskCount: number
-  ) {
-    const { count } = await this._user.model.user.updateMany({
-      where: {
-        id: userId,
-        reviewAskedAt: lastAskedAt,
-      },
-      data: {
-        reviewAskedAt: new Date(),
-        reviewAskCount,
-      },
-    });
-
-    return count > 0;
-  }
-
-  async setReviewAsk(
-    userId: string,
-    field: 'reviewClickedAt' | 'reviewOptOutAt' | 'reviewBannerClosedAt'
-  ) {
-    await this._user.model.user.updateMany({
-      where: {
-        id: userId,
-        [field]: null,
-      },
-      data: {
-        [field]: new Date(),
       },
     });
   }

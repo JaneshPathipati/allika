@@ -10,7 +10,7 @@ import {
 } from '@temporalio/workflow';
 import dayjs from 'dayjs';
 import { Integration } from '@prisma/client';
-import { capitalize, sortBy } from 'lodash';
+import { capitalize } from 'lodash';
 import { PostResponse } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import {
@@ -97,7 +97,6 @@ const {
   inAppNotification,
   changeState,
   updatePost,
-  sendWebhooks,
   isCommentable,
 } = proxyActivities<PostActivity>({
   startToCloseTimeout: '10 minute',
@@ -132,10 +131,6 @@ export async function postWorkflowV112({
   const {
     getIntegrationById,
     refreshTokenWithCause,
-    internalPlugs,
-    globalPlugs,
-    processInternalPlug,
-    processPlug,
   } = proxyTaskQueue(taskQueue);
 
   const { checkPostStatus } = proxyCheckTaskQueue(taskQueue);
@@ -592,137 +587,33 @@ export async function postWorkflowV112({
     }
   }
 
-  // send webhooks for the post
-  await sendWebhooks(
-    postsResults[0].postId,
-    post.organizationId,
-    post.integration.id
-  );
+  // A repeated post runs again in a new workflow once its interval is over
+  if (post.intervalInDays) {
+    await sleep(
+      Math.max(
+        0,
+        post.intervalInDays * 24 * 60 * 60 * 1000 -
+          (new Date().getTime() - startTime.getTime())
+      )
+    );
 
-  // load internal plugs like repost by other users
-  const internalPlugsList = await internalPlugs(
-    post.integration,
-    JSON.parse(post.settings)
-  );
-
-  // load global plugs, like repost a post if it gets to a certain number of likes
-  const globalPlugsList = (await globalPlugs(post.integration)).reduce(
-    (all, current) => {
-      for (let i = 1; i <= current.totalRuns; i++) {
-        all.push({
-          ...current,
-          delay: current.delay * i,
-        });
-      }
-
-      return all;
-    },
-    []
-  );
-
-  // Check if the post is repeatable
-  const repeatPost = !post.intervalInDays
-    ? []
-    : [
+    await startChild(postWorkflowV112, {
+      parentClosePolicy: 'ABANDON',
+      args: [
         {
-          type: 'repeat-post',
-          delay:
-            post.intervalInDays * 24 * 60 * 60 * 1000 -
-            (new Date().getTime() - startTime.getTime()),
+          taskQueue,
+          postId,
+          organizationId,
+          postNow: true,
         },
-      ];
-
-  // Sort all the actions by delay, so we can process them in order
-  const list = sortBy(
-    [...internalPlugsList, ...globalPlugsList, ...repeatPost],
-    'delay'
-  );
-
-  // process all the plugs in order, we are using while because in some cases we need to remove items from the list
-  while (list.length > 0) {
-    // get the next to process
-    const todo = list.shift();
-
-    // wait for the delay
-    await sleep(Math.max(0, Number(todo.delay ?? 0)));
-
-    // process internal plug
-    if (todo.type === 'internal-plug') {
-      for (const _ of iterate) {
-        try {
-          await processInternalPlug({ ...todo, post: postsResults[0].postId });
-        } catch (err) {
-          const handle = await handleActivityError(err, () =>
-            getIntegrationById(organizationId, todo.integration)
-          );
-
-          if (handle.type === 'stop' || handle.type === 'bad-body') {
-            break;
-          }
-
-          continue;
-        }
-        break;
-      }
-    }
-
-    // process global plug
-    if (todo.type === 'global') {
-      for (const _ of iterate) {
-        try {
-          const process = await processPlug({
-            ...todo,
-            postId: postsResults[0].postId,
-          });
-          if (process) {
-            const toDelete = list
-              .reduce((all, current, index) => {
-                if (current.plugId === todo.plugId) {
-                  all.push(index);
-                }
-
-                return all;
-              }, [])
-              .reverse();
-
-            for (const index of toDelete) {
-              list.splice(index, 1);
-            }
-          }
-        } catch (err) {
-          const handle = await handleActivityError(err);
-
-          if (handle.type === 'stop' || handle.type === 'bad-body') {
-            break;
-          }
-
-          continue;
-        }
-
-        break;
-      }
-    }
-
-    // process repeat post in a new workflow, this is important so the other plugs can keep running
-    if (todo.type === 'repeat-post') {
-      await startChild(postWorkflowV112, {
-        parentClosePolicy: 'ABANDON',
-        args: [
-          {
-            taskQueue,
-            postId,
-            organizationId,
-            postNow: true,
-          },
-        ],
-        workflowId: `post_${post.id}_${makeId(10)}`,
-        typedSearchAttributes: new TypedSearchAttributes([
-          {
-            key: postIdSearchParam,
-            value: postId,
-          },
-        ]),
-      });
-    }
+      ],
+      workflowId: `post_${post.id}_${makeId(10)}`,
+      typedSearchAttributes: new TypedSearchAttributes([
+        {
+          key: postIdSearchParam,
+          value: postId,
+        },
+      ]),
+    });
   }
 }

@@ -16,19 +16,15 @@ import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/n
 import dayjs from 'dayjs';
 import { timer } from '@gitroom/helpers/utils/timer';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
-import { automationsEnabled } from '@gitroom/helpers/utils/automations.enabled';
 import {
   NotEnoughScopes,
   RefreshToken,
 } from '@gitroom/nestjs-libraries/integrations/social.abstract';
 import { IntegrationTimeDto } from '@gitroom/nestjs-libraries/dtos/integrations/integration.time.dto';
 import { UploadFactory } from '@gitroom/nestjs-libraries/upload/upload.factory';
-import { PlugDto } from '@gitroom/nestjs-libraries/dtos/plugs/plug.dto';
-import { difference, uniq } from 'lodash';
+import { uniq } from 'lodash';
 import utc from 'dayjs/plugin/utc';
-import { AutopostRepository } from '@gitroom/nestjs-libraries/database/prisma/autopost/autopost.repository';
 import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
-import { TemporalService } from 'nestjs-temporal-core';
 import { randomBytes } from 'crypto';
 import { ApplicationFailure } from '@temporalio/common';
 import {
@@ -43,26 +39,12 @@ export class IntegrationService {
   private storage = UploadFactory.createStorage();
   constructor(
     private _integrationRepository: IntegrationRepository,
-    private _autopostsRepository: AutopostRepository,
     private _integrationManager: IntegrationManager,
     private _notificationService: NotificationService,
     @Inject(forwardRef(() => RefreshIntegrationService))
     private _refreshIntegrationService: RefreshIntegrationService,
-    private _temporalService: TemporalService,
     private _encryptionService: EncryptionService
   ) {}
-
-  async changeActiveCron(orgId: string) {
-    const data = await this._autopostsRepository.getAutoposts(orgId);
-
-    for (const item of data.filter((f) => f.active)) {
-      try {
-        await this._temporalService.terminateWorkflow(`autopost-${item.id}`);
-      } catch (err) {}
-    }
-
-    return true;
-  }
 
   getMentions(platform: string, q: string) {
     return this._integrationRepository.getMentions(platform, q);
@@ -89,10 +71,6 @@ export class IntegrationService {
       id,
       additionalSettings
     );
-  }
-
-  checkPreviousConnections(org: string, id: string) {
-    return this._integrationRepository.checkPreviousConnections(org, id);
   }
 
   async createOrUpdateIntegration(
@@ -158,66 +136,6 @@ export class IntegrationService {
     return this._integrationRepository.saveScopes(org, id, scopes);
   }
 
-  // Channels connected before their permissions were saved: the platform is
-  // asked what their token has, in the background and once a day at most per
-  // channel, so a channel that already has a permission is not asked to
-  // reconnect for it. Only when a feature needs them (automations).
-  async fillMissingScopes(
-    org: string,
-    integrations: Pick<
-      Integration,
-      'id' | 'scopes' | 'providerIdentifier' | 'disabled' | 'refreshNeeded'
-    >[]
-  ) {
-    if (!automationsEnabled()) {
-      return;
-    }
-
-    for (const integration of integrations) {
-      if (
-        integration.scopes ||
-        integration.disabled ||
-        integration.refreshNeeded ||
-        !this._integrationManager.getSocialIntegration(
-          integration.providerIdentifier
-        )?.grantedScopes
-      ) {
-        continue;
-      }
-
-      try {
-        if (
-          !(await ioRedis.set(
-            `fill_scopes:${integration.id}`,
-            '1',
-            'EX',
-            86400,
-            'NX'
-          ))
-        ) {
-          continue;
-        }
-
-        const full = await this._integrationRepository.getIntegrationById(
-          org,
-          integration.id
-        );
-        if (!full || full.scopes || full.deletedAt) {
-          continue;
-        }
-
-        const scopes = await this._integrationManager.getSocialIntegration(
-          full.providerIdentifier
-        ).grantedScopes!(full);
-        if (scopes?.length) {
-          await this._integrationRepository.fillScopes(org, full.id, scopes);
-        }
-      } catch (err) {
-        /** tried again tomorrow **/
-      }
-    }
-  }
-
   // The permissions a channel has: the ones it was connected with, or for
   // channels connected before they were saved, the required ones (a connect
   // without them fails)
@@ -270,15 +188,6 @@ export class IntegrationService {
         (!!integration.rootInternalId &&
           integration.internalId === integration.rootInternalId &&
           !provider.isPageId?.(integration.internalId)))
-    );
-  }
-
-  getIntegrationForOrder(id: string, order: string, user: string, org: string) {
-    return this._integrationRepository.getIntegrationForOrder(
-      id,
-      order,
-      user,
-      org
     );
   }
 
@@ -507,17 +416,7 @@ export class IntegrationService {
     return this._integrationRepository.disableChannel(org, id);
   }
 
-  async enableChannel(org: string, totalChannels: number, id: string) {
-    const integrations = (
-      await this._integrationRepository.getIntegrationsList(org)
-    ).filter((f) => !f.disabled);
-    if (
-      !!process.env.STRIPE_PUBLISHABLE_KEY &&
-      integrations.length >= totalChannels
-    ) {
-      throw new Error('You have reached the maximum number of channels');
-    }
-
+  async enableChannel(org: string, id: string) {
     return this._integrationRepository.enableChannel(org, id);
   }
 
@@ -1066,145 +965,6 @@ export class IntegrationService {
       );
     }
     return this._integrationRepository.updateCustomerName(orgId, id, name);
-  }
-
-  getPlugsByIntegrationId(org: string, integrationId: string) {
-    return this._integrationRepository.getPlugsByIntegrationId(
-      org,
-      integrationId
-    );
-  }
-
-  async processInternalPlug(
-    data: {
-      post: string;
-      originalIntegration: string;
-      integration: string;
-      plugName: string;
-      orgId: string;
-      delay: number;
-      information: any;
-    },
-    forceRefresh = false
-  ): Promise<any> {
-    const originalIntegration =
-      await this._integrationRepository.getIntegrationById(
-        data.orgId,
-        data.originalIntegration
-      );
-
-    const getIntegration = await this._integrationRepository.getIntegrationById(
-      data.orgId,
-      data.integration
-    );
-
-    if (!getIntegration || !originalIntegration) {
-      return;
-    }
-
-    const getAllInternalPlugs = this._integrationManager
-      .getInternalPlugs(getIntegration.providerIdentifier)
-      .internalPlugs.find((p: any) => p.identifier === data.plugName);
-
-    if (!getAllInternalPlugs) {
-      return;
-    }
-
-    const getSocialIntegration = this._integrationManager.getSocialIntegration(
-      getIntegration.providerIdentifier
-    );
-
-    // @ts-ignore
-    await getSocialIntegration?.[getAllInternalPlugs.methodName]?.(
-      getIntegration,
-      originalIntegration,
-      data.post,
-      data.information
-    );
-
-    return;
-  }
-
-  async processPlugs(data: {
-    plugId: string;
-    postId: string;
-    delay: number;
-    totalRuns: number;
-    currentRun: number;
-  }) {
-    const getPlugById = await this._integrationRepository.getPlug(data.plugId);
-    if (!getPlugById) {
-      return true;
-    }
-
-    const integration = this._integrationManager.getSocialIntegration(
-      getPlugById.integration.providerIdentifier
-    );
-
-    // @ts-ignore
-    const process = await integration[getPlugById.plugFunction](
-      getPlugById.integration,
-      data.postId,
-      JSON.parse(getPlugById.data).reduce((all: any, current: any) => {
-        all[current.name] = current.value;
-        return all;
-      }, {})
-    );
-
-    if (process) {
-      return true;
-    }
-
-    if (data.totalRuns === data.currentRun) {
-      return true;
-    }
-
-    return false;
-  }
-
-  async createOrUpdatePlug(
-    orgId: string,
-    integrationId: string,
-    body: PlugDto
-  ) {
-    const { activated } = await this._integrationRepository.createOrUpdatePlug(
-      orgId,
-      integrationId,
-      body
-    );
-
-    return {
-      activated,
-    };
-  }
-
-  async changePlugActivation(orgId: string, plugId: string, status: boolean) {
-    const { id, integrationId, plugFunction } =
-      await this._integrationRepository.changePlugActivation(
-        orgId,
-        plugId,
-        status
-      );
-
-    return { id };
-  }
-
-  async getPlugs(orgId: string, integrationId: string) {
-    return this._integrationRepository.getPlugs(orgId, integrationId);
-  }
-
-  async loadExisingData(
-    methodName: string,
-    integrationId: string,
-    id: string[]
-  ) {
-    const exisingData = await this._integrationRepository.loadExisingData(
-      methodName,
-      integrationId,
-      id
-    );
-    const loadOnlyIds = exisingData.map((p) => p.value);
-    return difference(id, loadOnlyIds);
   }
 
   // The tokens of a channel that came from a workflow. A workflow carries the

@@ -10,16 +10,13 @@ import { classValidatorResolver } from '@hookform/resolvers/class-validator';
 import { ApiKeyDto } from '@gitroom/nestjs-libraries/dtos/integrations/api.key.dto';
 import { useRouter } from 'next/navigation';
 import { TopTitle } from '@gitroom/frontend/components/launches/helpers/top.title.component';
-import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { object, string } from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { web3List } from '@gitroom/frontend/components/launches/web3/web3.list';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import clsx from 'clsx';
 import { PlatformIcon } from '@gitroom/frontend/components/ui/platform.icon.component';
 import copy from 'copy-to-clipboard';
-import { capitalize } from 'lodash';
 const resolver = classValidatorResolver(ApiKeyDto);
 
 export const useAddProvider = (update?: () => void, invite?: boolean) => {
@@ -275,225 +272,12 @@ export const CustomVariables: FC<{
     </div>
   );
 };
-const ExtensionNotFound: FC = () => {
-  const modals = useModals();
-  const t = useT();
-  return (
-    <div className="flex flex-col gap-[16px] pt-[8px]">
-      <p className="text-[14px] text-textColor/80">
-        {t(
-          'extension_not_available',
-          'The Postiz browser extension is not installed or disabled. You need to install and enable it before connecting this channel.'
-        )}
-      </p>
-      <div className="flex gap-[10px]">
-        <Button
-          type="button"
-          className="flex-1"
-          onClick={() => {
-            window.open(
-              'https://chromewebstore.google.com/detail/postiz/cidhffagahknaeodkplfbcpfeielnkjl?hl=en',
-              '_blank'
-            );
-            modals.closeCurrent();
-          }}
-        >
-          {t('install_extension', 'Install Extension')}
-        </Button>
-        <Button
-          type="button"
-          className="flex-1 !bg-transparent border border-tableBorder text-textColor"
-          onClick={() => modals.closeCurrent()}
-        >
-          {t('cancel', 'Cancel')}
-        </Button>
-      </div>
-    </div>
-  );
-};
-
-export const useExtensionConnect = () => {
-  const { extensionId } = useVariables();
-  const modal = useModals();
-  const toaster = useToaster();
-  const fetch = useFetch();
-  const t = useT();
-  return useCallback(
-    async (
-      identifier: string,
-      params: { onboarding?: boolean; refresh?: string }
-    ) => {
-      if (
-        !extensionId ||
-        typeof chrome === 'undefined' ||
-        !chrome?.runtime?.sendMessage
-      ) {
-        modal.openModal({
-          title: t('extension_not_available_title', 'Extension Not Found'),
-          withCloseButton: true,
-          children: <ExtensionNotFound />,
-        });
-        return;
-      }
-      try {
-        await new Promise<void>((resolve, reject) => {
-          chrome.runtime.sendMessage(
-            extensionId,
-            { type: 'PING' },
-            (response: any) => {
-              if (chrome.runtime.lastError || !response?.status) {
-                reject(new Error('Extension not reachable'));
-              } else {
-                resolve();
-              }
-            }
-          );
-        });
-      } catch {
-        toaster.show(
-          t(
-            'extension_not_installed',
-            'Postiz browser extension is not installed or not reachable.'
-          ),
-          'warning'
-        );
-        return;
-      }
-      try {
-        const cookieResponse = await new Promise<any>((resolve, reject) => {
-          chrome.runtime.sendMessage(
-            extensionId,
-            { type: 'GET_COOKIES', provider: identifier },
-            (response: any) => {
-              if (chrome.runtime.lastError) {
-                reject(new Error(chrome.runtime.lastError.message));
-              } else {
-                resolve(response);
-              }
-            }
-          );
-        });
-        if (!cookieResponse.success) {
-          toaster.show(
-            cookieResponse.error ||
-              t(
-                'extension_cookies_missing',
-                'Could not get cookies. Please log in to the platform first.'
-              ),
-            'warning'
-          );
-          return;
-        }
-        const response = await fetch(
-          `/integrations/social/${identifier}${
-            params.refresh
-              ? `?refresh=${params.refresh}`
-              : params.onboarding
-              ? '?onboarding=true'
-              : ''
-          }`
-        );
-        if (response.status === 402) {
-          return;
-        }
-        const { url } = await response.json();
-        modal.closeAll();
-        window.location.href = `/integrations/social/${identifier}?state=${url}&code=${Buffer.from(
-          JSON.stringify(cookieResponse.cookies)
-        ).toString('base64')}${params.onboarding ? '&onboarding=true' : ''}`;
-      } catch {
-        toaster.show(
-          t(
-            'extension_communication_error',
-            'Failed to communicate with the browser extension.'
-          ),
-          'warning'
-        );
-      }
-    },
-    [extensionId]
-  );
-};
-
-const ChromeExtensionWarning: FC<{
-  onConfirm: () => void;
-  onCancel: () => void;
-}> = ({ onConfirm, onCancel }) => {
-  const modals = useModals();
-  const t = useT();
-  return (
-    <div className="flex flex-col gap-[16px] pt-[8px]">
-      <p className="text-[14px] text-textColor/80">
-        {t(
-          'chrome_extension_warning_intro',
-          'This channel connects via the browser extension. Please be aware of the following:'
-        )}
-      </p>
-      <ul className="flex flex-col gap-[8px] list-disc ps-[20px] text-[14px] text-textColor/80">
-        <li>
-          {t(
-            'chrome_extension_warning_tos',
-            'Using a browser extension to interact with a platform may violate its terms of service and could result in your account being suspended or banned.'
-          )}
-        </li>
-        <li>
-          {t(
-            'chrome_extension_warning_unstable',
-            'This method is not as reliable as native integrations and may experience random disconnections.'
-          )}
-        </li>
-        <li>
-          {t(
-            'chrome_extension_warning_reconnect',
-            'You may need to reconnect periodically if the session expires.'
-          )}
-        </li>
-        <li>
-          We will store your cookies securely to facilitate the connection.
-        </li>
-        <li>
-          Postiz does not take responsibility for any issues arising or account
-          termination due to the use of this method.
-        </li>
-      </ul>
-      <div className="flex gap-[10px] mt-[8px]">
-        <Button
-          type="button"
-          className="flex-1"
-          onClick={() => {
-            modals.closeCurrent();
-            onConfirm();
-          }}
-        >
-          {t('i_understand_continue', 'I understand, continue')}
-        </Button>
-        <Button
-          type="button"
-          className="flex-1 !bg-transparent border border-tableBorder text-textColor"
-          onClick={() => {
-            modals.closeCurrent();
-            onCancel();
-          }}
-        >
-          {t('cancel', 'Cancel')}
-        </Button>
-      </div>
-    </div>
-  );
-};
-
 export const AddProviderComponent: FC<{
   social: Array<{
     identifier: string;
     name: string;
     toolTip?: string;
     isExternal: boolean;
-    isWeb3: boolean;
-    isChromeExtension?: boolean;
-    extensionCookies?: Array<{
-      name: string;
-      domain: string;
-    }>;
     customFields?: Array<{
       key: string;
       label: string;
@@ -512,7 +296,6 @@ export const AddProviderComponent: FC<{
   isMobile?: boolean;
 }> = (props) => {
   const { update, social, article, onboarding, isMobile } = props;
-  const extensionConnect = useExtensionConnect();
   const toaster = useToaster();
   const router = useRouter();
   const fetch = useFetch();
@@ -522,8 +305,6 @@ export const AddProviderComponent: FC<{
         invite: boolean,
         identifier: string,
         isExternal: boolean,
-        isWeb3: boolean,
-        isChromeExtension?: boolean,
         customFields?: Array<{
           key: string;
           label: string;
@@ -535,43 +316,6 @@ export const AddProviderComponent: FC<{
       ) =>
       async () => {
         const onboardingParam = onboarding ? 'onboarding=true' : '';
-        const openWeb3 = async () => {
-          const { component: Web3Providers } = web3List.find(
-            (item) => item.identifier === identifier
-          )!;
-          const response = await fetch(
-            `/integrations/social/${identifier}${
-              onboarding ? '?onboarding=true' : ''
-            }`
-          );
-          if (response.status === 402) {
-            return;
-          }
-          const { url } = await response.json();
-          modal.openModal({
-            title: `Add ${capitalize(identifier)}`,
-            withCloseButton: true,
-            ...(isMobile ? { removeLayout: true, fullScreen: true } : {}),
-            classNames: {
-              modal: 'bg-transparent text-textColor',
-            },
-            children: (
-              <div
-                {...(isMobile ? { className: 'h-full bg-black p-[20px]' } : {})}
-              >
-                <Web3Providers
-                  onComplete={(code, newState) => {
-                    window.location.href = `/integrations/social/${identifier}?code=${encodeURIComponent(code)}&state=${newState}${
-                      onboarding ? '&onboarding=true' : ''
-                    }`;
-                  }}
-                  nonce={url}
-                />
-              </div>
-            ),
-          });
-          return;
-        };
         const gotoIntegration = async (externalUrl?: string) => {
           // Mobile WebView: reuse the existing `externalUrl` param to
           // carry the `postiz://` deep link so the backend redirects
@@ -633,34 +377,6 @@ export const AddProviderComponent: FC<{
 
           window.location.href = url;
         };
-        if (isWeb3) {
-          openWeb3();
-          return;
-        }
-        if (isChromeExtension) {
-          const confirmed = await new Promise<boolean>((resolve) => {
-            modal.openModal({
-              title: t('chrome_extension_notice', 'Browser Extension Notice'),
-              withCloseButton: true,
-              onClose: () => resolve(false),
-              children: (
-                <ChromeExtensionWarning
-                  onConfirm={() => {
-                    resolve(true);
-                  }}
-                  onCancel={() => {
-                    resolve(false);
-                  }}
-                />
-              ),
-            });
-          });
-          if (!confirmed) {
-            return;
-          }
-          await extensionConnect(identifier, { onboarding });
-          return;
-        }
         if (isExternal) {
           modal.openModal({
             title: 'URL',
@@ -722,8 +438,6 @@ export const AddProviderComponent: FC<{
 
               return (
                 !item.isExternal &&
-                !item.isWeb3 &&
-                !item.isChromeExtension &&
                 !item.customFields
               );
             })
@@ -734,8 +448,6 @@ export const AddProviderComponent: FC<{
                   props.invite,
                   item.identifier,
                   item.isExternal,
-                  item.isWeb3,
-                  item.isChromeExtension,
                   item.customFields
                 )}
                 {...(!!item.toolTip

@@ -1,12 +1,8 @@
 'use client';
 
-import {
-  AddProviderButton,
-  CustomVariables,
-  useExtensionConnect,
-} from '@gitroom/frontend/components/launches/add.provider.component';
+import { AddProviderButton, CustomVariables } from '@gitroom/frontend/components/launches/add.provider.component';
 import { FC, useCallback, useEffect, useMemo, useState } from 'react';
-import { capitalize, groupBy, orderBy } from 'lodash';
+import { groupBy, orderBy } from 'lodash';
 import { CalendarWeekProvider } from '@gitroom/frontend/components/launches/calendar.context';
 import { Filters } from '@gitroom/frontend/components/launches/filters';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
@@ -22,19 +18,14 @@ import {
   PlatformIcon,
 } from '@gitroom/frontend/components/ui/platform.icon.component';
 import { useToaster } from '@gitroom/react/toaster/toaster';
-import { useFireEvents } from '@gitroom/helpers/utils/use.fire.events';
 import { Calendar } from './calendar';
 import { useDrag, useDrop } from 'react-dnd';
 import { DNDProvider } from '@gitroom/frontend/components/launches/helpers/dnd.provider';
-import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { UploadScheduleButton } from '@gitroom/frontend/components/upload-schedule/upload.schedule';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useIntegrationList } from '@gitroom/frontend/components/launches/helpers/use.integration.list';
 import useCookie from 'react-use-cookie';
 import { Onboarding } from '@gitroom/frontend/components/onboarding/onboarding';
-import { ChannelsAfterPayment } from '@gitroom/frontend/components/layout/check.payment';
-import { HubspotInstalled } from '@gitroom/frontend/components/launches/hubspot.installed';
-import { ReviewAskBanner } from '@gitroom/frontend/components/launches/review.ask.banner';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { Input } from '@gitroom/react/form/input';
 import { Button } from '@gitroom/react/form/button';
@@ -472,11 +463,9 @@ export const MenuComponent: FC<
 export const LaunchesComponent = () => {
   const fetch = useFetch();
   const user = useUser();
-  const { billingEnabled } = useVariables();
   const router = useRouter();
   const search = useSearchParams();
   const toast = useToaster();
-  const fireEvents = useFireEvents();
   const t = useT();
   const modal = useModals();
   const [reload, setReload] = useState(false);
@@ -559,13 +548,11 @@ export const LaunchesComponent = () => {
     },
     []
   );
-  const extensionConnect = useExtensionConnect();
   const refreshChannel = useCallback(
     (
         integration: Integration & {
           identifier: string;
           isCustomFields?: boolean;
-          isChromeExtension?: boolean;
           customFields?: any[];
         }
       ) =>
@@ -586,13 +573,6 @@ export const LaunchesComponent = () => {
                 variables={integration.customFields || []}
               />
             ),
-          });
-          return;
-        }
-
-        if (integration.isChromeExtension) {
-          await extensionConnect(integration.identifier, {
-            refresh: integration.internalId,
           });
           return;
         }
@@ -624,7 +604,6 @@ export const LaunchesComponent = () => {
       );
     }
     if (search.get('added')) {
-      fireEvents('channel_added');
       window?.opener?.postMessage(
         {
           msg: t('channel_added', 'Channel added'),
@@ -649,8 +628,6 @@ export const LaunchesComponent = () => {
   return (
     <DNDProvider>
       <Onboarding />
-      <ChannelsAfterPayment integrations={integrations} />
-      <HubspotInstalled />
       <CalendarWeekProvider integrations={sortedIntegrations}>
         {channelsOpen && (
           <div
@@ -764,9 +741,6 @@ export const LaunchesComponent = () => {
               ))}
             </div>
             <div className="mt-[5px] text-center flex flex-col mobile:hidden">
-              {billingEnabled && user?.isLifetime && (
-                <div>{capitalize(user?.tier?.current || '')} tier</div>
-              )}
               <div>
                 {process.env.NEXT_PUBLIC_VERSION
                   ? process.env.NEXT_PUBLIC_VERSION
@@ -808,7 +782,6 @@ export const LaunchesComponent = () => {
               </div>
             )}
           </div>
-          <ReviewAskBanner />
           <Filters />
           <div className="flex-1 flex">
             <Calendar />

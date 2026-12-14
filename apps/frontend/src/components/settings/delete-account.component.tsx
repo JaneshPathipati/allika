@@ -12,7 +12,6 @@ import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { TrashIcon } from '@gitroom/frontend/components/ui/icons';
 
 interface DeleteAccountInfo {
-  hasSubscription: boolean;
   hasAdditionalMembers: boolean;
 }
 
@@ -44,17 +43,7 @@ const DeleteAccountComponent: FC<{ isLink?: boolean }> = ({ isLink }) => {
   const deleteAccount = useCallback(async () => {
     const info = await mutate();
     const message =
-      info?.hasSubscription && info?.hasAdditionalMembers
-        ? t(
-            'delete_account_confirm_subscription_members',
-            'Your account, organizations, channels and posts will be deleted, your subscription will be cancelled and the additional team members will be removed from your organization. This action cannot be undone, are you sure?'
-          )
-        : info?.hasSubscription
-        ? t(
-            'delete_account_confirm_subscription',
-            'Your account, organizations, channels and posts will be deleted and your subscription will be cancelled. This action cannot be undone, are you sure?'
-          )
-        : info?.hasAdditionalMembers
+      info?.hasAdditionalMembers
         ? t(
             'delete_account_confirm_members',
             'Your account, organizations, channels and posts will be deleted and the additional team members will be removed from your organization. This action cannot be undone, are you sure?'

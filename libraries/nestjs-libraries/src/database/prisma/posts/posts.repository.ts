@@ -2,7 +2,6 @@ import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/pris
 import { Injectable } from '@nestjs/common';
 import { Post as PostBody } from '@gitroom/nestjs-libraries/dtos/posts/create.post.dto';
 import {
-  APPROVED_SUBMIT_FOR_ORDER,
   CreationMethod,
   Integration,
   Post,
@@ -34,7 +33,6 @@ dayjs.extend(utc);
 export class PostsRepository {
   constructor(
     private _post: PrismaRepository<'post'>,
-    private _popularPosts: PrismaRepository<'popularPosts'>,
     private _comments: PrismaRepository<'comments'>,
     private _tags: PrismaRepository<'tags'>,
     private _tagsPosts: PrismaRepository<'tagsPosts'>,
@@ -961,7 +959,6 @@ export class PostsRepository {
         group,
         batchId: existingBatchId || batchId,
         intervalInDays: inter ? +inter : null,
-        approvedSubmitForOrder: APPROVED_SUBMIT_FOR_ORDER.NO,
         ...(type === 'create' ? { creationMethod } : {}),
         ...(state === 'update'
           ? {}
@@ -985,15 +982,7 @@ export class PostsRepository {
             id: value.id || uuidv4(),
           },
           create: { ...updateData('create') },
-          update: {
-            ...updateData('update'),
-            lastMessage: {
-              disconnect: true,
-            },
-            submittedForOrder: {
-              disconnect: true,
-            },
-          },
+          update: updateData('update'),
         })
       );
 
@@ -1089,39 +1078,6 @@ export class PostsRepository {
     return { previousPost, posts };
   }
 
-  async submit(id: string, order: string, buyerOrganizationId: string) {
-    return this._post.model.post.update({
-      where: {
-        id,
-      },
-      data: {
-        submittedForOrderId: order,
-        approvedSubmitForOrder: 'WAITING_CONFIRMATION',
-        submittedForOrganizationId: buyerOrganizationId,
-      },
-      select: {
-        id: true,
-        description: true,
-        submittedForOrder: {
-          select: {
-            messageGroupId: true,
-          },
-        },
-      },
-    });
-  }
-
-  updateMessage(id: string, messageId: string) {
-    return this._post.model.post.update({
-      where: {
-        id,
-      },
-      data: {
-        lastMessageId: messageId,
-      },
-    });
-  }
-
   async getPostById(id: string, org?: string) {
     const post = await this._post.model.post.findUnique({
       where: {
@@ -1130,22 +1086,6 @@ export class PostsRepository {
       },
       include: {
         integration: true,
-        submittedForOrder: {
-          include: {
-            posts: {
-              where: {
-                state: 'PUBLISHED',
-              },
-            },
-            ordersItems: true,
-            seller: {
-              select: {
-                id: true,
-                account: true,
-              },
-            },
-          },
-        },
       },
     });
 
@@ -1201,56 +1141,6 @@ export class PostsRepository {
           },
           orderBy: { createdAt: 'desc' as const },
         },
-      },
-    });
-  }
-
-  findAllExistingCategories() {
-    return this._popularPosts.model.popularPosts.findMany({
-      select: {
-        category: true,
-      },
-      distinct: ['category'],
-    });
-  }
-
-  findAllExistingTopicsOfCategory(category: string) {
-    return this._popularPosts.model.popularPosts.findMany({
-      where: {
-        category,
-      },
-      select: {
-        topic: true,
-      },
-      distinct: ['topic'],
-    });
-  }
-
-  findPopularPosts(category: string, topic?: string) {
-    return this._popularPosts.model.popularPosts.findMany({
-      where: {
-        category,
-        ...(topic ? { topic } : {}),
-      },
-      select: {
-        content: true,
-        hook: true,
-      },
-    });
-  }
-
-  createPopularPosts(post: {
-    category: string;
-    topic: string;
-    content: string;
-    hook: string;
-  }) {
-    return this._popularPosts.model.popularPosts.create({
-      data: {
-        category: 'category',
-        topic: 'topic',
-        content: 'content',
-        hook: 'hook',
       },
     });
   }

@@ -39,9 +39,6 @@ function LayoutContextInner(params: { children: ReactNode }) {
         response?.headers?.get('auth') || response?.headers?.get('Auth');
       const showOrg =
         response?.headers?.get('showorg') || response?.headers?.get('Showorg');
-      const impersonate =
-        response?.headers?.get('impersonate') ||
-        response?.headers?.get('Impersonate');
       const logout =
         response?.headers?.get('logout') || response?.headers?.get('Logout');
       if (headerAuth) {
@@ -50,13 +47,9 @@ function LayoutContextInner(params: { children: ReactNode }) {
       if (showOrg) {
         setCookie('showorg', showOrg, 365);
       }
-      if (impersonate) {
-        setCookie('impersonate', impersonate, 365);
-      }
       if (logout && !isSecured) {
         setCookie('auth', '', -10);
         setCookie('showorg', '', -10);
-        setCookie('impersonate', '', -10);
         window.location.href = '/';
         return true;
       }
@@ -78,11 +71,9 @@ function LayoutContextInner(params: { children: ReactNode }) {
       }
 
       if (response?.headers?.get('reload')) {
-        // a stale org or impersonation was refused, the backend can't clear
-        // cookies set here
+        // a stale org was refused, the backend can't clear cookies set here
         if (response.status === 403 && !isSecured) {
           setCookie('showorg', '', -10);
-          setCookie('impersonate', '', -10);
         }
         window.location.reload();
         return true;
@@ -92,7 +83,6 @@ function LayoutContextInner(params: { children: ReactNode }) {
         if (!isSecured) {
           setCookie('auth', '', -10);
           setCookie('showorg', '', -10);
-          setCookie('impersonate', '', -10);
         }
         window.location.href = '/';
       }

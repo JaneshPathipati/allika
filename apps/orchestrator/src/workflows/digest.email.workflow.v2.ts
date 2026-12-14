@@ -8,7 +8,7 @@ import {
 import { Email, emailSignal } from '@gitroom/orchestrator/signals/email.signal';
 import { EmailActivity } from '@gitroom/orchestrator/activities/email.activity';
 
-const { getUserOrgs, sendEmailAsync, claimReviewAskEmail } =
+const { getUserOrgs, sendEmailAsync } =
   proxyActivities<EmailActivity>({
     startToCloseTimeout: '10 minute',
     taskQueue: 'main',
@@ -55,15 +55,12 @@ export async function digestEmailWorkflowV2({
 
       if (toSend.length === 0) continue;
 
-      // Follows its own schedule, whatever the items of the email are
-      const reviewAsk = await claimReviewAskEmail(user.user.id);
-
       await sendEmailAsync(
         user.user.email,
         toSend.length === 1
           ? toSend[0].title
           : `[Postiz] Your latest notifications`,
-        toSend.map((p) => p.message).join('<br/>') + reviewAsk,
+        toSend.map((p) => p.message).join('<br/>'),
         'bottom'
       );
     }

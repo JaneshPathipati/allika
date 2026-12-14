@@ -4,12 +4,10 @@ import { OrganizationRepository } from '@gitroom/nestjs-libraries/database/prism
 import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
 import { AddTeamMemberDto } from '@gitroom/nestjs-libraries/dtos/settings/add.team.member.dto';
 import { AdminAddTeamMemberDto } from '@gitroom/nestjs-libraries/dtos/settings/admin.add.team.member.dto';
-import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
 import dayjs from 'dayjs';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { Organization, ShortLinkPreference, User } from '@prisma/client';
-import { AutopostService } from '@gitroom/nestjs-libraries/database/prisma/autopost/autopost.service';
 
 @Injectable()
 export class OrganizationService {
@@ -34,10 +32,6 @@ export class OrganizationService {
     return this._organizationRepository.getCount();
   }
 
-  async createMaxUser(id: string, name: string, saasName: string, email: string) {
-    return this._organizationRepository.createMaxUser(id, name, saasName, email);
-  }
-
   addUserToOrg(
     userId: string,
     id: string,
@@ -51,73 +45,12 @@ export class OrganizationService {
     return this._organizationRepository.getOrgById(id);
   }
 
-  getOrgByIdWithSubscription(id: string) {
-    return this._organizationRepository.getOrgByIdWithSubscription(id);
-  }
-
-  getAccountOverview(orgId: string) {
-    return this._organizationRepository.getAccountOverview(orgId);
-  }
-
-  getOrgByApiKey(api: string) {
-    return this._organizationRepository.getOrgByApiKey(api);
-  }
-
-  async canUseSuperAdminApi(orgId: string) {
-    const [superAdmin, privilegedOther] = await Promise.all([
-      this._organizationRepository.getSuperAdminUser(orgId),
-      this._organizationRepository.getPrivilegedNonSuperAdminUser(orgId),
-    ]);
-
-    return !!superAdmin && !privilegedOther;
-  }
-
-  // Admins see the API key, except in an organization of a platform super
-  // admin: once no other admin is left that key becomes the super-admin API
-  // (every organization), and an admin who copied it would keep it after
-  // leaving
-  async canSeeApiKey(
-    orgId: string,
-    isSuperAdmin: boolean,
-    role: 'USER' | 'ADMIN' | 'SUPERADMIN'
-  ) {
-    if (role !== 'SUPERADMIN' && role !== 'ADMIN') {
-      return false;
-    }
-
-    if (isSuperAdmin || role === 'SUPERADMIN') {
-      return true;
-    }
-
-    return !(await this._organizationRepository.getSuperAdminUser(orgId));
-  }
-
-  getUserOrg(id: string) {
-    return this._organizationRepository.getUserOrg(id);
-  }
-
   getOrgsByUserId(userId: string) {
     return this._organizationRepository.getOrgsByUserId(userId);
   }
 
-  updateApiKey(orgId: string) {
-    return this._organizationRepository.updateApiKey(orgId);
-  }
-
   getTeam(orgId: string) {
     return this._organizationRepository.getTeam(orgId);
-  }
-
-  async setStreak(organizationId: string, type: 'start' | 'end') {
-    return this._organizationRepository.setStreak(organizationId, type);
-  }
-
-  async getLastPublishDate(organizationId: string) {
-    return this._organizationRepository.getLastPublishDate(organizationId);
-  }
-
-  getOrgByCustomerId(customerId: string) {
-    return this._organizationRepository.getOrgByCustomerId(customerId);
   }
 
   async inviteTeamMember(org: Organization, user: User, body: AddTeamMemberDto) {
@@ -152,18 +85,6 @@ export class OrganizationService {
   }
 
   async addTeamMemberByEmail(org: Organization, body: AdminAddTeamMemberDto) {
-    const tier =
-      // @ts-ignore
-      org?.subscription?.subscriptionTier ||
-      (!process.env.STRIPE_PUBLISHABLE_KEY ? 'ULTIMATE' : 'FREE');
-
-    if (!pricing[tier].team_members) {
-      throw new HttpException(
-        'The organization plan does not include team members',
-        400
-      );
-    }
-
     const users = await this._organizationRepository.getUsersByEmail(
       body.email
     );
@@ -274,13 +195,6 @@ export class OrganizationService {
     }
 
     return this._organizationRepository.deleteTeamMember(org.id, userId);
-  }
-
-  disableOrEnableNonSuperAdminUsers(orgId: string, disable: boolean) {
-    return this._organizationRepository.disableOrEnableNonSuperAdminUsers(
-      orgId,
-      disable
-    );
   }
 
   getShortlinkPreference(orgId: string) {

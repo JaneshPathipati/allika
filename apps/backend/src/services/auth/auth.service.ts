@@ -9,12 +9,8 @@ import { AuthProviderManager } from '@gitroom/backend/services/auth/providers/pr
 import dayjs from 'dayjs';
 import { ForgotReturnPasswordDto } from '@gitroom/nestjs-libraries/dtos/auth/forgot-return.password.dto';
 import { EmailService } from '@gitroom/nestjs-libraries/services/email.service';
-import { NewsletterService } from '@gitroom/nestjs-libraries/newsletter/newsletter.service';
-import { AttributionService } from '@gitroom/nestjs-libraries/services/attribution/attribution.service';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
-import { TrackService } from '@gitroom/nestjs-libraries/track/track.service';
-import { TrackEnum } from '@gitroom/nestjs-libraries/user/track.enum';
 
 @Injectable()
 export class AuthService {
@@ -22,15 +18,10 @@ export class AuthService {
     private _userService: UsersService,
     private _organizationService: OrganizationService,
     private _emailService: EmailService,
-    private _providerManager: AuthProviderManager,
-    private _attributionService: AttributionService,
-    private _trackService: TrackService
+    private _providerManager: AuthProviderManager
   ) {}
   async canRegister(provider: string) {
-    if (
-      process.env.DISABLE_REGISTRATION !== 'true' ||
-      provider === Provider.GENERIC
-    ) {
+    if (process.env.DISABLE_REGISTRATION !== 'true') {
       return true;
     }
 
@@ -42,8 +33,7 @@ export class AuthService {
     body: CreateOrgUserDto | LoginUserDto,
     ip: string,
     userAgent: string,
-    addToOrg?: boolean | { orgId: string; role: 'USER' | 'ADMIN'; id: string },
-    pixel?: ReturnType<TrackService['identify']>
+    addToOrg?: boolean | { orgId: string; role: 'USER' | 'ADMIN'; id: string }
   ) {
     if (provider === Provider.LOCAL) {
       if (process.env.DISALLOW_PLUS && body.email.includes('+')) {
@@ -67,12 +57,6 @@ export class AuthService {
           ip,
           userAgent
         );
-
-        this._attributionService
-          .lead(create.users[0].user, body.attribution)
-          .catch((err) => {});
-
-        this.trackRegistration(create.users[0].user, ip, userAgent, pixel);
 
         const addedOrg =
           addToOrg && typeof addToOrg !== 'boolean'
@@ -125,8 +109,7 @@ export class AuthService {
       provider,
       body as CreateOrgUserDto,
       ip,
-      userAgent,
-      pixel
+      userAgent
     );
 
     const addedOrg =
@@ -173,8 +156,7 @@ export class AuthService {
     provider: Provider,
     body: CreateOrgUserDto,
     ip: string,
-    userAgent: string,
-    pixel?: ReturnType<TrackService['identify']>
+    userAgent: string
   ) {
     const providerInstance = this._providerManager.getProvider(provider);
     const providerToken = await this.loadProviderToken(
@@ -206,23 +188,10 @@ export class AuthService {
         password: '',
         provider,
         providerId: providerUser.id,
-        datafast_visitor_id: body.datafast_visitor_id,
       },
       ip,
       userAgent
     );
-
-    this._track('register', providerUser.email, body.datafast_visitor_id).catch(
-      (err) => {}
-    );
-
-    this._attributionService
-      .lead(create.users[0].user, body.attribution)
-      .catch((err) => {});
-
-    this.trackRegistration(create.users[0].user, ip, userAgent, pixel);
-
-    await NewsletterService.register(providerUser.email);
 
     try {
       if (providerInstance?.postRegistration) {
@@ -248,56 +217,6 @@ export class AuthService {
     }
 
     return token;
-  }
-
-  private async _track(
-    name: string,
-    email: string,
-    datafast_visitor_id: string
-  ) {
-    if (email && datafast_visitor_id && process.env.DATAFAST_API_KEY) {
-      try {
-        await fetch('https://datafa.st/api/v1/goals', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${process.env.DATAFAST_API_KEY}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            datafast_visitor_id: datafast_visitor_id,
-            name: name,
-            metadata: {
-              email,
-            },
-          }),
-        });
-      } catch (err) {}
-    }
-  }
-
-  // The web app's sign-up goes to the ads platforms from here, where the user
-  // (and the email every platform matches with) exists, with the event id the
-  // browser pixels get in the response
-  private trackRegistration(
-    user: User,
-    ip: string,
-    userAgent: string,
-    pixel?: ReturnType<TrackService['identify']>
-  ) {
-    if (!pixel) {
-      return;
-    }
-
-    this._trackService
-      .track({
-        eventId: pixel.uniqueId,
-        event: TrackEnum.CompleteRegistration,
-        ip,
-        userAgent,
-        user,
-        identifiers: pixel.identifiers,
-      })
-      .catch((err) => {});
   }
 
   async forgot(email: string) {
@@ -353,7 +272,7 @@ export class AuthService {
     return this._userService.updatePassword(user.id, body.password);
   }
 
-  async activate(code: string, tracking: string) {
+  async activate(code: string) {
     const user = AuthChecker.verifyJWT(code) as {
       id: string;
       activated: boolean;
@@ -366,8 +285,6 @@ export class AuthService {
       }
       await this._userService.activateUser(user.id);
       user.activated = true;
-      this._track('register', user.email, tracking).catch((err) => {});
-      await NewsletterService.register(user.email);
       return this.jwt(user as any);
     }
 

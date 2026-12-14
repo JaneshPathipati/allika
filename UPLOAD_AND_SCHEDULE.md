@@ -4,7 +4,7 @@ Upload finished content once, describe it in a short brief, and the AI writes
 text for every selected channel, within each platform's limits. The text then
 opens in Postiz's normal editor for preview and scheduling.
 
-## What is in this version (phase 1)
+## What is in this version
 
 - **Upload & Schedule button** replaces "Create Post" (and the AI post
   generator) in the Channels panel.
@@ -25,8 +25,11 @@ opens in Postiz's normal editor for preview and scheduling.
 - **Learning data:** every AI draft, instruction, regeneration and final
   hand edit is stored (`CaptionDraft`, `CaptionSignal`), ready for the
   learning job in phase 3.
-- **Sidebar:** Agent, Automations, Media and Affiliate are hidden. Their pages
-  still exist; set `hide` back to `false` in `top.menu.tsx` to show them.
+- **Calendar slots:** clicking an empty time in the calendar opens Upload &
+  Schedule with that time already chosen (`useOpenUploadSchedule(date)`).
+  Without a date it picks the next free slot.
+- **Sidebar:** Calendar, Analytics and Settings (team members). The Postiz
+  features Allika doesn't use were deleted, see the README.
 
 ## Setup
 
