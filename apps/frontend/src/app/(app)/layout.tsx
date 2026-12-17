@@ -22,7 +22,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
     <html>
       <head>
-        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="icon" href="/allika.svg" type="image/svg+xml" />
       </head>
       <ChangeDirClient />
       <body
@@ -44,6 +44,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           disableXAnalytics={!!process.env.DISABLE_X_ANALYTICS}
           sentryDsn={process.env.NEXT_PUBLIC_SENTRY_DSN!}
           language={language}
+          googleLoginEnabled={
+            !!process.env.YOUTUBE_CLIENT_ID && !!process.env.YOUTUBE_CLIENT_SECRET
+          }
           recaptchaSiteKey={process.env.RECAPTCHA_SITE_KEY || ''}
           mediaProcessing={
             process.env.STORAGE_PROVIDER === 'cloudflare' &&

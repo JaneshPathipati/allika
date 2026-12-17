@@ -10,6 +10,7 @@ import { classValidatorResolver } from '@hookform/resolvers/class-validator';
 import { LoginUserDto } from '@gitroom/nestjs-libraries/dtos/auth/login.user.dto';
 import { GoogleProvider } from '@gitroom/frontend/components/auth/providers/google.provider';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { useVariables } from '@gitroom/react/helpers/variable.context';
 type Inputs = {
   email: string;
   password: string;
@@ -18,6 +19,7 @@ type Inputs = {
 };
 export function Login() {
   const t = useT();
+  const { googleLoginEnabled } = useVariables();
   const [loading, setLoading] = useState(false);
   const [notActivated, setNotActivated] = useState(false);
   const resolver = useMemo(() => {
@@ -62,10 +64,16 @@ export function Login() {
               {t('sign_in', 'Sign In')}
             </h1>
           </div>
-          <div className="text-[14px] mt-[32px] mb-[12px]">
-            {t('continue_with', 'Continue With')}
-          </div>
+          {googleLoginEnabled ? (
+            <div className="text-[14px] mt-[32px] mb-[12px]">
+              {t('continue_with', 'Continue With')}
+            </div>
+          ) : (
+            <div className="mt-[32px]" />
+          )}
           <div className="flex flex-col">
+            {googleLoginEnabled && (
+            <>
             <div className="gap-[8px] flex">
               <GoogleProvider />
             </div>
@@ -77,6 +85,8 @@ export function Login() {
                 <div className="px-[16px]">{t('or', 'or')}</div>
               </div>
             </div>
+            </>
+            )}
             <div className="flex flex-col gap-[12px]">
               <div className="text-textColor">
                 <Input

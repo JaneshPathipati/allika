@@ -13,6 +13,7 @@ import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
 import clsx from 'clsx';
 import { GoogleProvider } from '@gitroom/frontend/components/auth/providers/google.provider';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { useVariables } from '@gitroom/react/helpers/variable.context';
 type Inputs = {
   email: string;
   password: string;
@@ -74,6 +75,7 @@ export function RegisterAfter({
   provider: string;
 }) {
   const t = useT();
+  const { googleLoginEnabled } = useVariables();
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const isAfterProvider = useMemo(() => {
@@ -128,16 +130,20 @@ export function RegisterAfter({
               {t('sign_up', 'Sign Up')}
             </h1>
           </div>
-          <div className="text-[14px] mt-[32px] mb-[12px]">
-            {t('continue_with', 'Continue With')}
-          </div>
+          {googleLoginEnabled ? (
+            <div className="text-[14px] mt-[32px] mb-[12px]">
+              {t('continue_with', 'Continue With')}
+            </div>
+          ) : (
+            <div className="mt-[32px]" />
+          )}
           <div className="flex flex-col text-[14px]">
-            {!isAfterProvider && (
+            {!isAfterProvider && googleLoginEnabled && (
               <div className="gap-[8px] flex">
                 <GoogleProvider />
               </div>
             )}
-            {!isAfterProvider && (
+            {!isAfterProvider && googleLoginEnabled && (
               <div className="h-[20px] mb-[24px] mt-[24px] relative">
                 <div className="absolute w-full h-[1px] bg-fifth top-[50%] -translate-y-[50%]" />
                 <div
@@ -184,7 +190,7 @@ export function RegisterAfter({
                 )}
                 &nbsp;
                 <a
-                  href={`https://postiz.com/terms`}
+                  href="https://janeshpathipati.github.io/allika/terms.html"
                   className="underline hover:font-bold"
                   rel="nofollow"
                 >
@@ -193,7 +199,7 @@ export function RegisterAfter({
                 &nbsp;
                 {t('and', 'and')}&nbsp;
                 <a
-                  href={`https://postiz.com/privacy`}
+                  href="https://janeshpathipati.github.io/allika/privacy.html"
                   rel="nofollow"
                   className="underline hover:font-bold"
                 >
