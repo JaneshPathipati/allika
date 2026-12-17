@@ -218,3 +218,45 @@ tiles, averages, windows and summary were checked with temporary published
 posts and snapshots inserted into the local database and deleted afterwards.
 The platform reads themselves (`checkPostAnalytics` + label mapping) run
 for real once a post is published.
+
+## 2026-12-17 · Phase 6 · Early signals before 15 posts
+
+phases.md says a platform's findings show only at 15+ posts; the Insights
+mockup shows an "early signal" card with 6 posts and a switch reading "Not
+used by AI yet (needs 15 posts)". I followed the mockup: findings appear from
+5 posts with numbers, marked "Early signal: only N posts so far", and their
+switch stays locked until 15. Only then can a finding reach the AI.
+
+## 2026-12-17 · Phase 6 · Which findings are computed
+
+Three kinds, from the user's own latest numbers over the last 180 days, per
+platform: a question in the first line vs comments; hashtags used on 2+ posts
+vs the platform's average engagement rate; text length (under 100, 100–300,
+over 300 characters) vs engagement rate. A finding shows only when both sides
+have 3+ posts and the difference is at least 20%. Rates need 10+ views.
+Switching a finding on creates an active AI rule (source "insight", linked by
+`AiRule.insightKey`, shown as "From Insights" in Settings → AI rules);
+switching it off turns that rule off. Sentences are built on the page from
+the numbers, so they go through translation.
+
+## 2026-12-17 · Phase 6 · Best time heatmap
+
+Days × morning (6–11), noon (11–14), afternoon (14–17), evening (17–21) and
+night (21–6, counted with the day before), in the viewer's browser timezone
+(IST by default), coloured by average views. A platform shows from 3 posts
+with views. The two strongest cells with 2+ posts are named with their usual
+time; from 15 posts they become the calendar's suggested slots (Phase 7).
+
+## 2026-12-17 · Phase 6 · AI caption memory and Channels
+
+Caption memory lists the PostExamples of Phase 4 (published Upload &
+Schedule captions), best engagement first, top 6, each with a switch
+(`PostExample.disabled`); a switched-off caption is never given to the
+writer. The Channels tab holds Postiz's per-channel analytics unchanged;
+the sidebar's Analytics item became Insights and /analytics redirects to
+/insights?tab=channels.
+
+## 2026-12-17 · Phase 6 · Testing
+
+Checked with temporary posts and snapshots in the local database (18
+Instagram posts), deleted afterwards; the real account shows the empty state.

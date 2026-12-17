@@ -6,6 +6,7 @@ import dayjs from 'dayjs';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { PlatformIcon } from '@gitroom/frontend/components/ui/platform.icon.component';
 import {
   CompareDetail,
   CompareRow,
@@ -35,18 +36,6 @@ const percent = (value: number | null | undefined, digits = 1) =>
 
 // "Instagram (Facebook Business)" → "Instagram" where space is short
 const shortName = (name?: string | null) => (name || '').split(' (')[0];
-
-const PlatformIcon: FC<{ provider: string; size?: number }> = ({
-  provider,
-  size = 22,
-}) => (
-  <img
-    src={`/icons/platforms/${provider}.png`}
-    alt=""
-    className="rounded-full shrink-0"
-    style={{ width: size, height: size }}
-  />
-);
 
 // Change against the user's usual numbers: green up, red down
 const Change: FC<{ value: number | null }> = ({ value }) => {
@@ -407,7 +396,7 @@ const MetricsTable: FC<{ rows: CompareRow[] }> = ({ rows }) => {
             <tr key={row.postId} className="border-t border-newTableBorder">
               <td className="p-[12px]">
                 <div className="flex items-center gap-[10px]">
-                  <PlatformIcon provider={row.provider} />
+                  <PlatformIcon identifier={row.provider} size={22} />
                   <div className="flex flex-col min-w-0">
                     {row.url ? (
                       <a

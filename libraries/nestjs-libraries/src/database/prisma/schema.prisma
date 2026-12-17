@@ -452,6 +452,8 @@ model AiRule {
   confidence     Float        @default(1)
   // the rule that replaced this one
   supersededById String?
+  // set for a rule switched on from an Insights finding, e.g. "instagram:question"
+  insightKey     String?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   deletedAt      DateTime?
@@ -482,6 +484,8 @@ model PostExample {
   finalText      String
   // results 7 days after publishing, filled by the metrics snapshot
   metrics7d      Json?
+  // switched off in Insights → AI caption memory: not given to the writer
+  disabled       Boolean      @default(false)
   publishedAt    DateTime
   createdAt      DateTime     @default(now())
   organization   Organization @relation(fields: [organizationId], references: [id])

@@ -25,6 +25,7 @@ import { CaptionMemoryService } from '@gitroom/nestjs-libraries/database/prisma/
 import { PostMetricsRepository } from '@gitroom/nestjs-libraries/database/prisma/post-metrics/post.metrics.repository';
 import { PostMetricsService } from '@gitroom/nestjs-libraries/database/prisma/post-metrics/post.metrics.service';
 import { CompareService } from '@gitroom/nestjs-libraries/database/prisma/post-metrics/compare.service';
+import { InsightsService } from '@gitroom/nestjs-libraries/database/prisma/post-metrics/insights.service';
 import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
 
 @Global()
@@ -52,6 +53,7 @@ import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integration
     PostMetricsRepository,
     PostMetricsService,
     CompareService,
+    InsightsService,
     MediaService,
     MediaRepository,
     IntegrationManager,

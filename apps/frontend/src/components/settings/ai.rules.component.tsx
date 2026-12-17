@@ -180,6 +180,8 @@ const RuleMeta: FC<{ rule: Rule; platforms: Record<string, string> }> = ({
       <Chip>
         {rule.source === 'learned'
           ? t('learned', 'Learned')
+          : rule.source === 'insight'
+          ? t('from_insights', 'From Insights')
           : t('typed', 'Typed')}
       </Chip>
       <Chip>

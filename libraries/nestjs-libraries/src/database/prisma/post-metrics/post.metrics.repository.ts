@@ -130,4 +130,33 @@ export class PostMetricsRepository {
       select: { id: true },
     });
   }
+
+  // Insights: every post's latest numbers, with what it said and when
+  async latestWithPosts(org: string, since: Date, take: number) {
+    const snapshots = await this._snapshot.model.postMetricSnapshot.findMany({
+      where: { organizationId: org, ageBucket: 'latest' },
+      select: metricSelect,
+      orderBy: { capturedAt: 'desc' },
+      take,
+    });
+    if (!snapshots.length) {
+      return [];
+    }
+    const posts = await this._post.model.post.findMany({
+      where: {
+        id: { in: snapshots.map((p) => p.postId) },
+        organizationId: org,
+        deletedAt: null,
+        OR: [
+          { publishedAt: { gte: since } },
+          { publishedAt: null, publishDate: { gte: since } },
+        ],
+      },
+      select: { id: true, content: true, publishDate: true, publishedAt: true },
+    });
+    const byId = new Map(posts.map((p) => [p.id, p]));
+    return snapshots
+      .filter((p) => byId.has(p.postId))
+      .map((p) => ({ ...p, post: byId.get(p.postId)! }));
+  }
 }

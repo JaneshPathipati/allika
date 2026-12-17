@@ -35,7 +35,7 @@ export class CaptionMemoryRepository {
   // the most recent examples on a platform; the service ranks them
   getExamples(org: string, provider: string) {
     return this._example.model.postExample.findMany({
-      where: { organizationId: org, provider },
+      where: { organizationId: org, provider, disabled: false },
       select: {
         finalText: true,
         niche: true,
@@ -277,6 +277,82 @@ export class CaptionMemoryRepository {
         distance: true,
         createdAt: true,
         draft: { select: { provider: true } },
+      },
+    });
+  }
+
+  // Insights → AI caption memory
+  listExamples(org: string) {
+    return this._example.model.postExample.findMany({
+      where: { organizationId: org },
+      select: {
+        id: true,
+        postId: true,
+        provider: true,
+        niche: true,
+        finalText: true,
+        disabled: true,
+        publishedAt: true,
+      },
+      orderBy: { publishedAt: 'desc' },
+      take: 300,
+    });
+  }
+
+  async setExampleEnabled(org: string, id: string, enabled: boolean) {
+    const { count } = await this._example.model.postExample.updateMany({
+      where: { id, organizationId: org },
+      data: { disabled: !enabled },
+    });
+    return count > 0;
+  }
+
+  // the niche each post was written for (Upload & Schedule brief)
+  async nichesForPosts(org: string, postIds: string[]) {
+    const drafts = await this._draft.model.captionDraft.findMany({
+      where: { postId: { in: postIds }, generation: { organizationId: org } },
+      select: { postId: true, generation: { select: { niche: true } } },
+    });
+    return new Map(
+      drafts.map((p) => [p.postId!, (p.generation.niche || '').trim() || null])
+    );
+  }
+
+  getInsightRules(org: string) {
+    return this._rule.model.aiRule.findMany({
+      where: { organizationId: org, deletedAt: null, insightKey: { not: null } },
+      select: { id: true, insightKey: true, status: true },
+    });
+  }
+
+  // a finding switched on in Insights becomes (or turns back on) a rule
+  async setInsightRule(
+    org: string,
+    values: { insightKey: string; provider: string; text: string },
+    on: boolean
+  ) {
+    const existing = await this._rule.model.aiRule.findFirst({
+      where: { organizationId: org, insightKey: values.insightKey, deletedAt: null },
+      select: { id: true },
+    });
+    if (existing) {
+      await this._rule.model.aiRule.update({
+        where: { id: existing.id },
+        data: { status: on ? 'active' : 'off', ...(on ? { text: values.text } : {}) },
+      });
+      return;
+    }
+    if (!on) {
+      return;
+    }
+    await this._rule.model.aiRule.create({
+      data: {
+        organizationId: org,
+        text: values.text,
+        provider: values.provider,
+        source: 'insight',
+        status: 'active',
+        insightKey: values.insightKey,
       },
     });
   }

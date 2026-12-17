@@ -178,6 +178,33 @@ export class CaptionMemoryService {
     return this._memoryRepository.setExampleMetrics(postId, metrics);
   }
 
+  listExamples(org: string) {
+    return this._memoryRepository.listExamples(org);
+  }
+
+  async setExampleEnabled(org: string, id: string, enabled: boolean) {
+    if (!(await this._memoryRepository.setExampleEnabled(org, id, enabled))) {
+      throw new NotFoundException('Example not found');
+    }
+    return { saved: true };
+  }
+
+  nichesForPosts(org: string, postIds: string[]) {
+    return this._memoryRepository.nichesForPosts(org, postIds);
+  }
+
+  getInsightRules(org: string) {
+    return this._memoryRepository.getInsightRules(org);
+  }
+
+  setInsightRule(
+    org: string,
+    values: { insightKey: string; provider: string; text: string },
+    on: boolean
+  ) {
+    return this._memoryRepository.setInsightRule(org, values, on);
+  }
+
   organizationsToLearn() {
     return this._memoryRepository.organizationsToLearn();
   }
