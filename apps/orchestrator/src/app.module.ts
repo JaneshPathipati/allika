@@ -5,6 +5,7 @@ import { DatabaseModule } from '@gitroom/nestjs-libraries/database/prisma/databa
 import { EmailActivity } from '@gitroom/orchestrator/activities/email.activity';
 import { IntegrationsActivity } from '@gitroom/orchestrator/activities/integrations.activity';
 import { MediaActivity } from '@gitroom/orchestrator/activities/media.activity';
+import { CaptionActivity } from '@gitroom/orchestrator/activities/caption.activity';
 import { HealthController } from '@gitroom/orchestrator/health.controller';
 
 const activities = [
@@ -12,6 +13,7 @@ const activities = [
   EmailActivity,
   IntegrationsActivity,
   MediaActivity,
+  CaptionActivity,
 ];
 @Module({
   imports: [

@@ -20,6 +20,8 @@ import { DeepgramService } from '@gitroom/nestjs-libraries/deepgram/deepgram.ser
 import { ShortLinkService } from '@gitroom/nestjs-libraries/short-linking/short.link.service';
 import { CaptionRepository } from '@gitroom/nestjs-libraries/database/prisma/captions/caption.repository';
 import { CaptionService } from '@gitroom/nestjs-libraries/database/prisma/captions/caption.service';
+import { CaptionMemoryRepository } from '@gitroom/nestjs-libraries/database/prisma/captions/caption.memory.repository';
+import { CaptionMemoryService } from '@gitroom/nestjs-libraries/database/prisma/captions/caption.memory.service';
 import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
 
 @Global()
@@ -42,6 +44,8 @@ import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integration
     PostsRepository,
     CaptionRepository,
     CaptionService,
+    CaptionMemoryRepository,
+    CaptionMemoryService,
     MediaService,
     MediaRepository,
     IntegrationManager,

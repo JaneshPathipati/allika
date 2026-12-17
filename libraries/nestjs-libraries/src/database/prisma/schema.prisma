@@ -9,6 +9,8 @@ datasource db {
 }
 
 model Organization {
+  brandProfile       BrandProfile?
+  postExamples       PostExample[]
   id                 String              @id @default(uuid())
   name               String
   description        String?
@@ -420,6 +422,8 @@ model CaptionSignal {
   before         String?
   after          String?
   instruction    String?
+  // for "final": how much of the AI's text the user changed, 0..1
+  distance       Float?
   processed      Boolean      @default(false)
   createdAt      DateTime     @default(now())
   draft          CaptionDraft @relation(fields: [draftId], references: [id])
@@ -441,10 +445,45 @@ model AiRule {
   // active | suggested | off
   status         String       @default("active")
   evidence       Int          @default(1)
+  // the niche a learned rule was seen in, null = every niche
+  niche          String?
+  // 0..1, how sure the learning job is; falls when the user undoes the rule
+  confidence     Float        @default(1)
+  // the rule that replaced this one
+  supersededById String?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   deletedAt      DateTime?
   organization   Organization @relation(fields: [organizationId], references: [id])
 
   @@index([organizationId, status, deletedAt])
+}
+
+// What the writer always knows about the workspace's brand
+model BrandProfile {
+  id             String       @id @default(uuid())
+  organizationId String       @unique
+  // products, audience, languages, bannedWords, links, handles
+  profile        Json
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id])
+}
+
+// A published post's final text, given to the writer as an example
+model PostExample {
+  id             String       @id @default(uuid())
+  organizationId String
+  postId         String       @unique
+  integrationId  String
+  provider       String
+  niche          String?
+  finalText      String
+  // results 7 days after publishing, filled by the metrics snapshot
+  metrics7d      Json?
+  publishedAt    DateTime
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId, provider, publishedAt])
 }

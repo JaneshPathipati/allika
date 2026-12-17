@@ -67,6 +67,9 @@ export type Rule = {
   field: string | null;
   status: string;
   source: string;
+  evidence?: number;
+  confidence?: number;
+  niche?: string | null;
 };
 
 // What the file is: read from the file itself in the browser

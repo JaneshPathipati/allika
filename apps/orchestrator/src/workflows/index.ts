@@ -6,3 +6,5 @@ export * from './send.email.workflow';
 export * from './refresh.token.workflow';
 export * from './process.media.workflow';
 export * from './encrypt.tokens.workflow';
+export * from './caption.learning.workflow';
+export * from './caption.learning.nightly.workflow';

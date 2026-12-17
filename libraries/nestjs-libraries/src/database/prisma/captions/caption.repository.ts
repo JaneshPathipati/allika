@@ -60,7 +60,13 @@ export class CaptionRepository {
   getActiveRules(org: string) {
     return this._rule.model.aiRule.findMany({
       where: { organizationId: org, status: 'active', deletedAt: null },
-      select: { id: true, text: true, provider: true, field: true },
+      select: {
+        id: true,
+        text: true,
+        provider: true,
+        field: true,
+        source: true,
+      },
       orderBy: { createdAt: 'asc' },
     });
   }
@@ -133,14 +139,15 @@ export class CaptionRepository {
       posts: { draftId: string; postId: string }[];
     }
   ) {
-    const { count } =
-      await this._generation.model.captionGeneration.updateMany({
+    const { count } = await this._generation.model.captionGeneration.updateMany(
+      {
         where: { id, organizationId: org, deletedAt: null },
         data: {
           postingMode: values.postingMode,
           needsApproval: values.needsApproval,
         },
-      });
+      }
+    );
     if (!count) {
       return false;
     }
@@ -170,7 +177,12 @@ export class CaptionRepository {
     org: string,
     draftId: string,
     kind: 'edit' | 'instruction' | 'regenerate' | 'final',
-    values: { before?: string; after?: string; instruction?: string }
+    values: {
+      before?: string;
+      after?: string;
+      instruction?: string;
+      distance?: number;
+    }
   ) {
     return this._signal.model.captionSignal.create({
       data: {
@@ -180,6 +192,7 @@ export class CaptionRepository {
         before: values.before ?? null,
         after: values.after ?? null,
         instruction: values.instruction ?? null,
+        distance: values.distance ?? null,
       },
       select: { id: true },
     });
@@ -196,6 +209,8 @@ export class CaptionRepository {
         source: true,
         status: true,
         evidence: true,
+        confidence: true,
+        niche: true,
         createdAt: true,
       },
       orderBy: { createdAt: 'desc' },

@@ -164,3 +164,47 @@ export class AiRuleStatusDto {
   @IsDefined()
   status: 'active' | 'suggested' | 'off';
 }
+
+// Settings → AI rules: change a rule's words or scope
+export class UpdateAiRuleDto extends AiRuleDto {}
+
+// Settings → Brand profile: what the writer always knows
+export class BrandProfileDto {
+  @IsString()
+  @IsOptional()
+  @MaxLength(2000)
+  products?: string;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(1000)
+  audience?: string;
+
+  @IsArray()
+  @IsOptional()
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  @MaxLength(40, { each: true })
+  languages?: string[];
+
+  @IsArray()
+  @IsOptional()
+  @ArrayMaxSize(100)
+  @IsString({ each: true })
+  @MaxLength(60, { each: true })
+  bannedWords?: string[];
+
+  @IsArray()
+  @IsOptional()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  @MaxLength(300, { each: true })
+  links?: string[];
+
+  @IsArray()
+  @IsOptional()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  @MaxLength(100, { each: true })
+  handles?: string[];
+}

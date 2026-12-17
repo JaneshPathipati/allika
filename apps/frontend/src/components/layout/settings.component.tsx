@@ -26,6 +26,8 @@ import Link from 'next/link';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { SVGLine } from '@gitroom/frontend/components/launches/launches.component';
 import { GlobalSettings } from '@gitroom/frontend/components/settings/global.settings';
+import { AiRulesComponent } from '@gitroom/frontend/components/settings/ai.rules.component';
+import { BrandProfileComponent } from '@gitroom/frontend/components/settings/brand.profile.component';
 export const SettingsPopup: FC<{
   getRef?: Ref<any>;
 }> = (props) => {
@@ -78,7 +80,15 @@ export const SettingsPopup: FC<{
   const t = useT();
   const list = useMemo(() => {
     const arr = [];
-    arr.push({ tab: 'global_settings', label: t('global_settings', 'Global Settings') });
+    arr.push({
+      tab: 'global_settings',
+      label: t('global_settings', 'Global Settings'),
+    });
+    arr.push({ tab: 'ai_rules', label: t('ai_rules', 'AI rules') });
+    arr.push({
+      tab: 'brand_profile',
+      label: t('brand_profile', 'Brand profile'),
+    });
     if (isGeneral && user?.role !== 'USER') {
       arr.push({ tab: 'teams', label: t('teams', 'Teams') });
     }
@@ -147,6 +157,8 @@ export const SettingsPopup: FC<{
                   <GlobalSettings />
                 </div>
               )}
+              {tab === 'ai_rules' && <AiRulesComponent />}
+              {tab === 'brand_profile' && <BrandProfileComponent />}
               {tab === 'teams' && isGeneral && user?.role !== 'USER' && (
                 <div>
                   <TeamsComponent />

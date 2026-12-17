@@ -112,3 +112,48 @@ frames are approximate; the page says so.
 Only Instagram is connected on the build machine. The other nine previews
 were checked by rendering the Instagram draft through every provider's
 preview with a temporary local change that was not committed.
+
+## 2026-12-17 · Phase 4 · How learned rules are scoped and promoted
+
+Claude explains each edit (a "final" text that differs from the draft, or a
+"Tell AI" instruction) as 0–3 rules, each scoped to one platform or all, and
+to one field or any. It then compares each rule with the existing rules of
+the same scope and picks add, strengthen (evidence +1), rewrite (a learned
+rule only; typed rules keep the user's words) or retire. A learned rule
+starts as "suggested" and appears in Settings → AI rules with Accept and
+Dismiss. It becomes active on Accept, or by itself when it has been seen in 3
+posts (evidence 3), as caption-engine.md's open questions answer ("yes, or 3
+repeats"). So the third similar edit turns a suggestion into an active rule.
+Dismiss deletes the rule (soft delete).
+
+## 2026-12-17 · Phase 4 · Decay through contradiction
+
+When Claude says a new rule contradicts a learned rule ("retire"), the old
+rule loses 0.4 confidence and the new one is added as suggested. At under
+0.5 the old rule is switched off and points to its replacement
+(`supersededById`). Typed rules are never weakened by the learning job.
+
+## 2026-12-17 · Phase 4 · Examples before metrics exist
+
+PostExample rows are made from published posts written with Upload &
+Schedule (linked through CaptionDraft.postId), with the text as published.
+The writer gets up to 3: same niche first, then the best 7-day engagement
+(`metrics7d.engagementRate`, filled in Phase 5), then the newest. Until
+Phase 5 they are ranked by niche and date.
+
+## 2026-12-17 · Phase 4 · When the learning job runs
+
+After every schedule (signal-with-start on `captionLearningWorkflow`, one
+per workspace, so edits that arrive during a run get another round) and
+nightly at 02:00 IST (`captionLearningNightlyWorkflow`, started with the
+other infinite workflows when RUN_CRON is set). Settings → AI rules also
+has "Learn from my edits now". Both are new workflows; no existing workflow
+or activity changed.
+
+## 2026-12-17 · Phase 4 · Edit distance
+
+Every scheduled draft logs a "final" signal with a word-level edit distance
+(0 = untouched, 1 = all new) over title, text and hashtags, even when nothing
+changed. `GET /captions/edit-distance` returns the weekly average per
+platform. The chart for it belongs to Insights (Phase 6); this phase only
+records and serves it.
