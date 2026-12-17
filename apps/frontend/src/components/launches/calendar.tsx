@@ -1392,7 +1392,7 @@ export const CalendarItem: FC<{
               {state === 'DRAFT' ? t('draft', 'Draft') + ': ' : ''}
             </div>
           ) : (
-            <PostStatusChip state={state} />
+            <PostStatusChip state={state} postId={post.id} />
           )}
             <div className="w-full relative">
               <div className="absolute top-0 start-0 w-full text-ellipsis break-words line-clamp-1 text-start">

@@ -570,3 +570,36 @@ model HashtagStat {
   @@unique([organizationId, hashtag, platform, niche])
   @@index([organizationId, platform])
 }
+
+enum ApprovalStatus {
+  DRAFT
+  IN_REVIEW
+  CHANGES_REQUESTED
+  APPROVED
+}
+
+// The review of one piece of content before it is published. Its posts stay
+// DRAFT (no publish workflow) until it is approved.
+model PostApproval {
+  id             String         @id @default(uuid())
+  organizationId String
+  // the posts' batchId, shared by every channel of the content; the post
+  // group for posts saved before batches existed
+  group          String
+  status         ApprovalStatus @default(IN_REVIEW)
+  requestedById  String?
+  // who it is assigned to; anyone in the team can review when empty
+  reviewerId     String?
+  decidedById    String?
+  decidedAt      DateTime?
+  changeNote     String?
+  // when the team was told it missed its time unapproved, told once
+  heldNotifiedAt DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  deletedAt      DateTime?
+
+  @@unique([organizationId, group])
+  @@index([organizationId, status, deletedAt])
+  @@index([reviewerId])
+}

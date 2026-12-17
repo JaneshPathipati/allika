@@ -19,6 +19,7 @@ import { CaptionsController } from '@gitroom/backend/api/routes/captions.control
 import { CompareController } from '@gitroom/backend/api/routes/compare.controller';
 import { InsightsController } from '@gitroom/backend/api/routes/insights.controller';
 import { PlanningController } from '@gitroom/backend/api/routes/planning.controller';
+import { ApprovalsController } from '@gitroom/backend/api/routes/approvals.controller';
 import { MonitorController } from '@gitroom/backend/api/routes/monitor.controller';
 import { NoAuthIntegrationsController } from '@gitroom/backend/api/routes/no.auth.integrations.controller';
 import { AuthProviderManager } from '@gitroom/backend/services/auth/providers/providers.manager';
@@ -36,6 +37,7 @@ const authenticatedController = [
   CompareController,
   InsightsController,
   PlanningController,
+  ApprovalsController,
 ];
 @Module({
   imports: [UploadModule],

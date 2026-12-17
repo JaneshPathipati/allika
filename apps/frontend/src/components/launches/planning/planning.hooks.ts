@@ -97,3 +97,20 @@ export const useBestTimes = () => {
     revalidateOnFocus: false,
   });
 };
+
+// the approval step of every post whose content is in approval, by post id
+export const useApprovalStatuses = () => {
+  const fetch = useFetch();
+  const load = useCallback(async () => {
+    const res = await fetch('/approvals');
+    if (!res.ok) {
+      return {} as Record<string, string>;
+    }
+    const list: { status: string; posts: { id: string }[] }[] =
+      await res.json();
+    return Object.fromEntries(
+      list.flatMap((p) => p.posts.map((post) => [post.id, p.status]))
+    ) as Record<string, string>;
+  }, []);
+  return useSWR('calendar-approval-statuses', load);
+};

@@ -8,6 +8,7 @@ import { useCalendar } from '@gitroom/frontend/components/launches/calendar.cont
 import { useOpenUploadSchedule } from '@gitroom/frontend/components/upload-schedule/upload.schedule';
 import {
   calendarRange,
+  useApprovalStatuses,
   useBestTimes,
   useWarnings,
 } from '@gitroom/frontend/components/launches/planning/planning.hooks';
@@ -180,13 +181,15 @@ const statusStyles: Record<string, string> = {
   DRAFT: 'bg-newTableBorder text-textColor',
 };
 
-// A post's status on its calendar card. `review` is the approval step of
-// its content while it waits for one (Approvals)
-export const PostStatusChip: FC<{ state: string; review?: string | null }> = ({
+// A post's status on its calendar card: the approval step of its content
+// while it is in approval (Approvals), otherwise its publishing state
+export const PostStatusChip: FC<{ state: string; postId: string }> = ({
   state,
-  review,
+  postId,
 }) => {
   const t = useT();
+  const { data: approvals } = useApprovalStatuses();
+  const review = approvals?.[postId];
   // a published or failed post is past its approval
   const status =
     review && state !== 'PUBLISHED' && state !== 'ERROR' ? review : state;

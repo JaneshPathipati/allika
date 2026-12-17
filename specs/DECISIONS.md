@@ -340,3 +340,12 @@ Step 2 (AI text) gets a folded "What the AI researched" panel: hashtag ideas
 with scores (the reason on hover), hooks, timely angles and what to avoid,
 and the sources used. Not in the mockup; added so the user can see why the
 writer chose its hashtags.
+
+## 2026-12-17 · Phase 9 (Approvals)
+
+- **What "Draft" means on the board.** Content sent for approval can be taken back by its author ("Move back to draft") and sent again ("Send for review"). Its posts stay drafts in both stages; only Approve schedules them. Why: simplest stage that fits the four mockup columns without a second "submit" flow.
+- **How content is identified.** An approval belongs to the posts' `batchId` (shared by every channel of one upload), found from any one of its posts (`POST /approvals {postId}`), because the post `group` is not kept when posts are saved.
+- **Upload & Schedule.** With "Send for approval before posting" ticked, posts are saved as drafts and sent for approval in the same step; nothing can publish before approval.
+- **Edits.** Editing approved content, or content with changes requested, sends it back to "In review" and its posts back to drafts.
+- **Late posts.** A post still waiting when its time passes is held (it is a draft, so nothing publishes); the team gets one in-app notification. A new hourly orchestrator workflow (`approvalsHeldWorkflow`) checks all workspaces; the board also checks when opened. Approving a post whose time already passed does not schedule it; the reviewer is told to pick a new time.
+- **Reviewer.** Optional "Assign to" any team member; empty means anyone can review. The board shows "All" by default with "Assigned to me" as a filter.

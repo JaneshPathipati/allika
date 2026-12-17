@@ -350,7 +350,9 @@ export const UploadSchedulePage: FC = () => {
       const res = await fetch('/posts', {
         method: 'POST',
         body: JSON.stringify({
-          type: 'schedule',
+          // waiting for approval: saved as drafts, nothing is published
+          // until a reviewer approves (Approvals)
+          type: timing.needsApproval ? 'draft' : 'schedule',
           shortLink: false,
           tags: [],
           date: apiDate(earliest),
@@ -364,6 +366,24 @@ export const UploadSchedulePage: FC = () => {
       const created: { postId: string; integration: string }[] = await res
         .json()
         .catch(() => []);
+
+      if (timing.needsApproval) {
+        // any of the saved posts names the content (they share a batch)
+        const sent = created[0]?.postId
+          ? await fetch('/approvals', {
+              method: 'POST',
+              body: JSON.stringify({ postId: created[0].postId }),
+            })
+          : null;
+        if (!sent?.ok) {
+          throw new Error(
+            t(
+              'approval_not_sent',
+              'Saved as drafts, but could not send them for approval'
+            )
+          );
+        }
+      }
 
       // what the user scheduled, kept beside the AI's drafts for learning
       await Promise.all(
@@ -398,9 +418,15 @@ export const UploadSchedulePage: FC = () => {
       }
 
       toaster.show(
-        t('scheduled_n_posts', 'Scheduled {{count}} posts', {
-          count: drafts.length,
-        }),
+        timing.needsApproval
+          ? t(
+              'sent_n_posts_for_approval',
+              'Sent {{count}} posts for approval',
+              { count: drafts.length }
+            )
+          : t('scheduled_n_posts', 'Scheduled {{count}} posts', {
+              count: drafts.length,
+            }),
         'success'
       );
       goToCalendar(earliest);

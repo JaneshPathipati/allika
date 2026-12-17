@@ -30,6 +30,8 @@ import { PlanningRepository } from '@gitroom/nestjs-libraries/database/prisma/pl
 import { PlanningService } from '@gitroom/nestjs-libraries/database/prisma/planning/planning.service';
 import { ResearchRepository } from '@gitroom/nestjs-libraries/database/prisma/research/research.repository';
 import { ResearchService } from '@gitroom/nestjs-libraries/database/prisma/research/research.service';
+import { ApprovalRepository } from '@gitroom/nestjs-libraries/database/prisma/approvals/approval.repository';
+import { ApprovalService } from '@gitroom/nestjs-libraries/database/prisma/approvals/approval.service';
 import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
 
 @Global()
@@ -62,6 +64,8 @@ import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integration
     PlanningService,
     ResearchRepository,
     ResearchService,
+    ApprovalRepository,
+    ApprovalService,
     MediaService,
     MediaRepository,
     IntegrationManager,
