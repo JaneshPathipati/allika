@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Preview – web and phone side by side</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0e0e0e}
+a{color:#fc69ff}a:hover{color:#ffffff}
+.new{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;background:#fc69ff;color:#0e0e0e;border-radius:4px;padding:2px 5px;vertical-align:middle}
+.bd{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;flex:none}
+.fs{height:34px;border-radius:8px;background:#313030;color:#fff;text-decoration:none;font-size:12px;font-weight:600;padding:0 12px;display:flex;align-items:center;gap:6px}
+.fs:hover{background:#612bd3;color:#fff}
+</style>
+</helmet>
+<div style="min-height: 1520px; box-sizing: border-box; padding: 8px; display: flex; flex-wrap: wrap; gap: 8px; font-family: 'Plus Jakarta Sans', sans-serif; color: #ffffff; background: #0e0e0e">
+  <dc-import name="Nav" active="quick" hint-size="88px,944px"></dc-import>
+  <div style="flex: 999 1 560px; min-width: 0; background: #1a1919; border-radius: 12px; display: flex; flex-direction: column">
+    <header style="padding: 18px 24px; border-bottom: 1px solid #272626; display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+      <h1 style="margin: 0; font-size: 22px; font-weight: 600">Preview on every platform <span class="new">NEW</span></h1>
+      <div style="flex: 1"></div>
+      <div style="display: flex; background: #313030; border-radius: 8px; padding: 3px; font-size: 13px">
+        <a href="PreviewDesktop.dc.html" style="padding: 7px 14px; border-radius: 6px; color: #ffffff; text-decoration: none">Laptop</a>
+        <a href="PreviewMobile.dc.html" style="padding: 7px 14px; border-radius: 6px; color: #ffffff; text-decoration: none">Phone</a>
+        <span style="padding: 7px 14px; border-radius: 6px; background: #612bd3; font-weight: 600">Side by side</span>
+      </div>
+    </header>
+    <div style="padding: 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+      <sc-for list="{{ items }}" as="p" hint-placeholder-count="5">
+        <section style="background: #242323; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 10px"><span class="bd" style="{{ p.badge }}">{{ p.abbr }}</span><h2 style="margin: 0; font-size: 15px; font-weight: 600; flex: 1">{{ p.name }}</h2><a class="fs" href="PreviewFocus.dc.html">⤢ Full screen</a></div>
+          <div style="display: flex; gap: 14px; align-items: flex-end">
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px">
+              <div style="width: 100%; box-sizing: border-box; background: #2a2a2a; border-radius: 10px 10px 0 0; padding: 8px 8px 0">
+                <div style="height: 16px; background: #3a3a3a; border-radius: 5px 5px 0 0"></div>
+                <div style="height: 230px; overflow: hidden; background: {{ p.webBg }}; color: #111; font-size: 10px; line-height: 1.45; display: flex; justify-content: center; gap: 10px; padding: 10px; box-sizing: border-box">
+                  <sc-if value="{{ p.reel }}" hint-placeholder-val="{{ true }}">
+                    <div style="width: 110px; height: 200px; border-radius: 8px; background: #2b2160; color: #fff; display: flex; align-items: center; justify-content: center; flex: none">▶</div>
+                    <div style="width: 130px; display: flex; flex-direction: column; gap: 4px"><b>{{ p.handle }}</b><div style="white-space: pre-line">{{ p.text }}</div></div>
+                  </sc-if>
+                  <sc-if value="{{ p.feed }}" hint-placeholder-val="{{ false }}">
+                    <div style="width: 230px; background: #fff; border: 1px solid #e3e3e3; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 5px"><b>{{ p.handle }}</b><div style="white-space: pre-line">{{ p.text }}</div><div style="height: 90px; background: #111; display: flex; justify-content: center"><div style="width: 50px; background: #2b2160"></div></div></div>
+                  </sc-if>
+                </div>
+              </div>
+              <div style="width: 108%; height: 9px; background: #3a3a3a; border-radius: 0 0 8px 8px"></div>
+              <span style="font-size: 11px; color: #999999">Web</span>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+              <div style="width: 140px; height: 284px; box-sizing: border-box; border: 6px solid #2f2f2f; border-radius: 24px; overflow: hidden; position: relative; font-size: 9px; line-height: 1.4; background: {{ p.phoneBg }}">
+                <sc-if value="{{ p.reel }}" hint-placeholder-val="{{ true }}">
+                  <div style="position: absolute; inset: 0; background: #2b2160; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; padding: 8px 26px 10px 8px; gap: 3px"><b>{{ p.handle }}</b><div>{{ p.phoneText }}</div></div>
+                </sc-if>
+                <sc-if value="{{ p.feed }}" hint-placeholder-val="{{ false }}">
+                  <div style="margin-top: 16px; background: #fff; color: #111; padding: 6px; display: flex; flex-direction: column; gap: 4px"><b>{{ p.handle }}</b><div>{{ p.phoneText }}</div><div style="height: 130px; background: #2b2160"></div></div>
+                </sc-if>
+              </div>
+              <span style="font-size: 11px; color: #999999">Phone</span>
+            </div>
+          </div>
+          <div style="{{ p.checkStyle }}">{{ p.check }}</div>
+        </section>
+      </sc-for>
+    </div>
+    <footer style="margin-top: auto; padding: 16px 24px; border-top: 1px solid #272626; display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+      <a href="AiCaptions.dc.html" style="height: 44px; border-radius: 8px; background: #313030; color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; padding: 0 18px; display: flex; align-items: center">← Edit text</a>
+      <span style="flex: 1"></span>
+      <a href="Main.dc.html" style="height: 44px; border-radius: 8px; background: #612bd3; color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; padding: 0 22px; display: flex; align-items: center">Schedule</a>
+    </footer>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1520}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ok = 'font-size: 12px; color: #5fe0b4; background: #132a22; border: 1px solid #1f4a3a; border-radius: 8px; padding: 7px 10px';
+    const warn = 'font-size: 12px; color: #f2c08a; background: #2a1f14; border: 1px solid #5a3a1a; border-radius: 8px; padding: 7px 10px';
+    const items = [
+      { abbr: 'IG', color: '#c13584', name: 'Instagram Reel', handle: 'mybrand.in', reel: true, webBg: '#fafafa', phoneBg: '#000',
+        text: 'Stop wasting money on expensive serums 🙅‍♀️\nOily skin? Yeh 3 tips try karo 👇\n1. Niacinamide 10% serum…', phoneText: 'Stop wasting money on expensive serums… more',
+        check: 'Hook fits before "more" on both', checkStyle: ok },
+      { abbr: 'YT', color: '#cc1f1f', name: 'YouTube Short', handle: 'My Brand', reel: true, webBg: '#ffffff', phoneBg: '#000',
+        text: '3 Budget Skincare Tips for Oily Skin (Under ₹500) #shorts', phoneText: '3 Budget Skincare Tips for Oily Skin (Under ₹500)',
+        check: 'Title shows in full on both', checkStyle: ok },
+      { abbr: 'in', color: '#0a66c2', name: 'LinkedIn', handle: 'My Brand Pvt Ltd', reel: false, webBg: '#f4f2ee', phoneBg: '#f4f2ee',
+        text: "Good skincare shouldn't depend on budget. Our latest short covers 3 simple… see more", phoneText: "Good skincare shouldn't depend on budget… more",
+        check: 'Web: vertical video gets black side bars', checkStyle: warn },
+      { abbr: 'f', color: '#1877f2', name: 'Facebook Reel', handle: 'My Brand Page', reel: true, webBg: '#f0f2f5', phoneBg: '#000',
+        text: 'Oily skin + tight budget? 🙌 Here are 3 tips that actually work…', phoneText: 'Oily skin + tight budget? 🙌 See more',
+        check: 'Looks good on both', checkStyle: ok },
+      { abbr: 'X', color: '#000000', name: 'X', handle: 'My Brand @mybrand', reel: false, webBg: '#ffffff', phoneBg: '#ffffff',
+        text: "Oily skin doesn't need an expensive serum. 3 things that work:\n→ Niacinamide 10%\n→ Gel moisturiser\n→ Clay mask 2×/week", phoneText: "Oily skin doesn't need an expensive serum. 3 things that work…",
+        check: '244 / 280 characters', checkStyle: warn }
+    ].map((p) => ({ ...p, feed: !p.reel, badge: 'background: ' + p.color + (p.abbr === 'X' ? '; border: 1px solid #454444' : '') }));
+    return { items };
+  }
+}
+</script>
+</body>
+</html>

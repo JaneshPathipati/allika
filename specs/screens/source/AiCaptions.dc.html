@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Upload and Schedule – AI text per platform</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0e0e0e}
+a{color:#fc69ff}a:hover{color:#ffffff}
+.new{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;background:#fc69ff;color:#0e0e0e;border-radius:4px;padding:2px 5px;vertical-align:middle}
+.av{width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex:none}
+.card{background:#242323;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:1.5}
+.ed{width:100%;box-sizing:border-box;background:#1a1919;border:1px solid #454444;border-radius:8px;padding:10px 12px;color:#fff;font:400 13px/1.5 'Plus Jakarta Sans',sans-serif;resize:vertical}
+.ed:focus{outline:2px solid #612bd3;border-color:#612bd3}
+.sub{font-size:12px;color:#999999;display:flex;gap:8px;align-items:center}
+.tag{background:#2b2160;color:#cbbcff;border-radius:999px;padding:3px 10px;font-size:12px}
+.ask{display:flex;gap:8px;background:#1e1d1d;border:1px solid #6b2a52;border-radius:10px;padding:6px}
+.ask input{flex:1;min-width:0;background:transparent;border:0;color:#fff;font:400 13px 'Plus Jakarta Sans',sans-serif;padding:6px}
+.go{height:34px;border:0;border-radius:8px;background:#d82d7e;color:#fff;font:600 12px 'Plus Jakarta Sans',sans-serif;padding:0 12px}
+.rule{font-size:11px;background:#3a1630;color:#ffb3d9;border-radius:6px;padding:3px 8px}
+.rem{font-size:12px;color:#cccccc;display:flex;gap:8px;align-items:center}
+</style>
+</helmet>
+<div style="min-height: 1560px; box-sizing: border-box; padding: 8px; display: flex; flex-wrap: wrap; gap: 8px; font-family: 'Plus Jakarta Sans', sans-serif; color: #ffffff; background: #0e0e0e">
+  <dc-import name="Nav" active="quick" hint-size="88px,944px"></dc-import>
+  <div style="flex: 999 1 560px; min-width: 0; background: #1a1919; border-radius: 12px; display: flex; flex-direction: column">
+    <header style="padding: 18px 24px; border-bottom: 1px solid #272626; display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+      <h1 style="margin: 0; font-size: 22px; font-weight: 600">Upload &amp; Schedule <span class="new">NEW</span></h1>
+      <div style="flex: 1"></div>
+      <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px">
+        <li style="background: #313030; color: #999999; border-radius: 999px; padding: 6px 14px">1 Upload &amp; brief ✓</li>
+        <li style="background: #612bd3; border-radius: 999px; padding: 6px 14px; font-weight: 600">2 AI text</li>
+        <li style="background: #313030; color: #999999; border-radius: 999px; padding: 6px 14px">3 Preview</li>
+        <li style="background: #313030; color: #999999; border-radius: 999px; padding: 6px 14px">4 Schedule</li>
+      </ol>
+    </header>
+    <div style="padding: 16px 24px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border-bottom: 1px solid #272626; font-size: 13px">
+      <div style="width: 44px; height: 72px; border-radius: 6px; background: #2b2160; flex: none"></div>
+      <div style="flex: 1 1 300px"><div style="font-weight: 600">skincare-tips-reel.mp4</div><div style="color: #999999">Brief: 3 budget skincare tips for oily skin under ₹500 · Beauty · Hinglish · Friendly</div></div>
+      <a href="QuickSchedule.dc.html" style="height: 40px; border-radius: 8px; background: #313030; color: #fff; text-decoration: none; font-weight: 500; padding: 0 14px; display: flex; align-items: center">Edit brief</a>
+    </div>
+    <section style="margin: 16px 24px 0; background: #241a22; border: 1px solid #6b2a52; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><b style="font-size: 14px">Instructions for all platforms</b><span style="font-size: 12px; color: #cccccc">Tell the AI how you want every text written, then regenerate</span></div>
+      <div class="ask"><input aria-label="Instruction for all platforms" value="Don't mention exact prices except in the YouTube title. Keep emojis to 2 per caption."><button class="go">Regenerate all</button></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><span style="font-size: 12px; color: #999999">Saved rules:</span><span class="rule">Always write in Hinglish ×</span><span class="rule">Never say "cheap" ×</span><span class="rule">Mention @mybrand.in once ×</span></div>
+    </section>
+    <div style="padding: 16px 24px 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+      <article class="card">
+        <div style="display: flex; align-items: center; gap: 10px"><span class="av" style="background: #c13584">IG</span><b style="flex: 1">Instagram Reel</b><span style="color: #5fe0b4; font-size: 12px">412 / 2,200</span></div>
+        <label class="sub" for="ig">Caption · click to edit directly</label>
+        <textarea id="ig" class="ed" rows="7">Stop wasting money on expensive serums 🙅‍♀️
+Oily skin? Yeh 3 tips try karo 👇
+1. Niacinamide 10% serum
+2. Gel moisturiser, not cream
+3. Clay mask twice a week
+Kaunsa tip pehle try karoge? Comment karo!
+Follow for part 2 ✨</textarea>
+        <div class="sub">Hashtags → first comment · 5 / 5 max · click × to remove, + to add</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="tag">#skincareindia ×</span><span class="tag">#oilyskin ×</span><span class="tag">#budgetskincare ×</span><span class="tag">#niacinamide ×</span><span class="tag">#mybrandskin ×</span></div>
+        <div class="ask"><input aria-label="Tell AI how to change the Instagram caption" placeholder="Tell AI how to change this, e.g. &#39;start with a question&#39;"><button class="go">Apply</button></div>
+        <label class="rem"><input type="checkbox" style="accent-color: #612bd3">Save as a rule for future Instagram captions</label>
+      </article>
+      <article class="card">
+        <div style="display: flex; align-items: center; gap: 10px"><span class="av" style="background: #cc1f1f">YT</span><b style="flex: 1">YouTube Short</b><span style="color: #5fe0b4; font-size: 12px">All fields fit</span></div>
+        <label class="sub" for="ytt">Title · 58 / 100</label>
+        <input id="ytt" class="ed" style="font-weight: 600" value="3 Budget Skincare Tips for Oily Skin (Under ₹500) #shorts">
+        <label class="sub" for="ytd">Description · 512 / 5,000</label>
+        <textarea id="ytd" class="ed" rows="5">Q: Oily skin ke liye expensive products chahiye? Nahi!
+Is short mein 3 affordable tips: niacinamide serum, gel moisturiser aur clay mask.
+Part 1 of the budget skincare series.
+Subscribe for part 2 🔔
+#skincareindia #oilyskin #budgetskincare</textarea>
+        <div class="ask"><input aria-label="Tell AI how to change the YouTube description" value="Start the description with a question and always end with Subscribe for part 2"><button class="go">Apply</button></div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><span class="sub">Rules for YouTube descriptions:</span><span class="rule">Start with a question ×</span><span class="rule">End with "Subscribe for part 2" ×</span></div>
+        <label class="rem"><input type="checkbox" checked style="accent-color: #612bd3">Saved as a rule for future YouTube descriptions</label>
+      </article>
+      <article class="card">
+        <div style="display: flex; align-items: center; gap: 10px"><span class="av" style="background: #0a66c2">in</span><b style="flex: 1">LinkedIn · My Brand Pvt Ltd</b><span style="color: #5fe0b4; font-size: 12px">568 / 3,000</span></div>
+        <label class="sub" for="li">Post text · click to edit directly</label>
+        <textarea id="li" class="ed" rows="5">Good skincare shouldn't depend on budget.
+Our latest short covers 3 simple, affordable steps for oily skin.
+We're building this series to make skincare advice practical for students and first-jobbers.
+Which topic should we cover next? Share in the comments.</textarea>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="tag">#Skincare ×</span><span class="tag">#D2CBrands ×</span><span class="tag">#ContentMarketing ×</span></div>
+        <div class="ask"><input aria-label="Tell AI how to change the LinkedIn post" placeholder="Tell AI how to change this, e.g. &#39;add a short founder story&#39;"><button class="go">Apply</button></div>
+        <label class="rem"><input type="checkbox" style="accent-color: #612bd3">Save as a rule for future LinkedIn posts</label>
+      </article>
+      <article class="card">
+        <div style="display: flex; align-items: center; gap: 10px"><span class="av" style="background: #1877f2">f</span><b style="flex: 1">Facebook Reel · My Brand Page</b><span style="color: #5fe0b4; font-size: 12px">231 / 8,000</span></div>
+        <label class="sub" for="fb">Caption · click to edit directly</label>
+        <textarea id="fb" class="ed" rows="3">Oily skin + tight budget? 🙌 Here are 3 tips that actually work. Save this for later and tag a friend who needs it!</textarea>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="tag">#skincare ×</span><span class="tag">#oilyskin ×</span></div>
+        <div class="ask"><input aria-label="Tell AI how to change the Facebook caption" placeholder="Tell AI how to change this"><button class="go">Apply</button></div>
+        <label class="rem"><input type="checkbox" style="accent-color: #612bd3">Save as a rule for future Facebook captions</label>
+      </article>
+      <article class="card">
+        <div style="display: flex; align-items: center; gap: 10px"><span class="av" style="background: #000; border: 1px solid #454444">X</span><b style="flex: 1">X · @mybrand</b><span style="color: #f2c45a; font-size: 12px">244 / 280</span></div>
+        <label class="sub" for="x">Post · click to edit directly</label>
+        <textarea id="x" class="ed" rows="5">Oily skin doesn't need an expensive serum. 3 things that work:
+→ Niacinamide 10%
+→ Gel moisturiser
+→ Clay mask 2×/week
+Part 2 drops Friday. #skincare</textarea>
+        <div class="ask"><input aria-label="Tell AI how to change the X post" placeholder="Tell AI how to change this, e.g. &#39;make it a 3-post thread&#39;"><button class="go">Apply</button></div>
+        <label class="rem"><input type="checkbox" style="accent-color: #612bd3">Save as a rule for future X posts</label>
+      </article>
+      <article class="card" style="background: #1e1d1d; border: 1px solid #313030">
+        <b style="font-size: 15px">When to post <span class="new">NEW</span></b>
+        <label style="display: flex; gap: 10px; align-items: center"><input type="radio" name="when" style="accent-color: #612bd3">Same time for all · Thu 17 Dec, 7:00 PM</label>
+        <label style="display: flex; gap: 10px; align-items: center"><input type="radio" name="when" checked style="accent-color: #612bd3">Each platform at its best time</label>
+        <div style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; padding-left: 26px">
+          <div style="display: flex"><span style="flex: 1">Instagram</span><span>Thu 7:30 PM</span></div>
+          <div style="display: flex"><span style="flex: 1">YouTube</span><span>Thu 10:30 AM</span></div>
+          <div style="display: flex"><span style="flex: 1">LinkedIn</span><span>Wed 12:30 PM</span></div>
+          <div style="display: flex"><span style="flex: 1">Facebook</span><span>Thu 8:00 PM</span></div>
+          <div style="display: flex"><span style="flex: 1">X</span><span>Thu 6:00 PM</span></div>
+        </div>
+        <label style="display: flex; gap: 10px; align-items: center"><input type="checkbox" checked style="accent-color: #612bd3">Send for approval before posting</label>
+      </article>
+    </div>
+    <footer style="margin-top: auto; padding: 16px 24px; border-top: 1px solid #272626; display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+      <a href="QuickSchedule.dc.html" style="height: 44px; border-radius: 8px; background: #313030; color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; padding: 0 18px; display: flex; align-items: center">← Back</a>
+      <span style="flex: 1"></span>
+      <a href="PreviewDesktop.dc.html" style="height: 44px; border-radius: 8px; background: #313030; color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; padding: 0 18px; display: flex; align-items: center">Preview all →</a>
+      <a href="Main.dc.html" style="height: 44px; border-radius: 8px; background: #612bd3; color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; padding: 0 22px; display: flex; align-items: center">Schedule</a>
+    </footer>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1560}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

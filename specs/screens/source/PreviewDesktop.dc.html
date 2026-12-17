@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Preview – laptop view, all platforms</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0e0e0e}
+a{color:#fc69ff}a:hover{color:#ffffff}
+.new{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;background:#fc69ff;color:#0e0e0e;border-radius:4px;padding:2px 5px;vertical-align:middle}
+.lap{display:flex;flex-direction:column;align-items:center}
+.scr{width:100%;box-sizing:border-box;background:#2a2a2a;border-radius:12px 12px 0 0;padding:10px 10px 0}
+.bar{height:22px;background:#3a3a3a;border-radius:6px 6px 0 0;display:flex;align-items:center;gap:5px;padding:0 8px}
+.dot{width:7px;height:7px;border-radius:50%;background:#6b6b6b}
+.view{background:#ffffff;color:#0e0e0e;height:300px;overflow:hidden;font-size:11px;line-height:1.45;display:flex}
+.base{width:112%;height:12px;background:#3a3a3a;border-radius:0 0 10px 10px}
+.warn{font-size:12px;color:#f2c08a;background:#2a1f14;border:1px solid #5a3a1a;border-radius:8px;padding:7px 10px}
+.okm{font-size:12px;color:#5fe0b4;background:#132a22;border:1px solid #1f4a3a;border-radius:8px;padding:7px 10px}
+.vid{background:#2b2160;display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px}
+</style>
+</helmet>
+<div style="min-height: 1200px; box-sizing: border-box; padding: 8px; display: flex; flex-wrap: wrap; gap: 8px; font-family: 'Plus Jakarta Sans', sans-serif; color: #ffffff; background: #0e0e0e">
+  <dc-import name="Nav" active="quick" hint-size="88px,944px"></dc-import>
+  <div style="flex: 999 1 560px; min-width: 0; background: #1a1919; border-radius: 12px; display: flex; flex-direction: column">
+    <header style="padding: 18px 24px; border-bottom: 1px solid #272626; display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+      <h1 style="margin: 0; font-size: 22px; font-weight: 600">Preview on every platform <span class="new">NEW</span></h1>
+      <div style="flex: 1"></div>
+      <div style="display: flex; background: #313030; border-radius: 8px; padding: 3px; font-size: 13px">
+        <span style="padding: 7px 14px; border-radius: 6px; background: #612bd3; font-weight: 600">Laptop</span>
+        <a href="PreviewMobile.dc.html" style="padding: 7px 14px; border-radius: 6px; color: #ffffff; text-decoration: none">Phone</a>
+        <a href="PreviewSideBySide.dc.html" style="padding: 7px 14px; border-radius: 6px; color: #ffffff; text-decoration: none">Side by side</a>
+      </div>
+      <span style="background: #313030; border-radius: 8px; padding: 9px 12px; font-size: 13px">Light / Dark feed ▾</span>
+    </header>
+    <div style="padding: 24px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 24px">
+
+      <section style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 14px; font-weight: 600; flex: 1">Instagram · web</h2><a href="PreviewFocus.dc.html" style="font-size: 12px; font-weight: 600; background: #313030; color: #ffffff; text-decoration: none; border-radius: 8px; padding: 7px 10px">⤢ Full screen</a></div>
+        <div class="lap"><div class="scr"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+          <div class="view" style="justify-content: center; background: #fafafa"><div style="width: 62%; background: #fff; border-left: 1px solid #eee; border-right: 1px solid #eee; display: flex; flex-direction: column">
+            <div style="padding: 6px 8px; font-weight: 700">mybrand.in</div>
+            <div class="vid" style="height: 168px">▶ Reel 9:16</div>
+            <div style="padding: 6px 8px"><b>mybrand.in</b> Stop wasting money on expensive serums 🙅‍♀️ Oily skin? Yeh 3 tips… <span style="color: #8e8e8e">more</span></div>
+          </div></div></div><div class="base"></div></div>
+        <div class="okm">Hook fits before "more" (first 125 characters)</div>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 14px; font-weight: 600; flex: 1">YouTube · Shorts on desktop</h2><a href="PreviewFocus.dc.html" style="font-size: 12px; font-weight: 600; background: #313030; color: #ffffff; text-decoration: none; border-radius: 8px; padding: 7px 10px">⤢ Full screen</a></div>
+        <div class="lap"><div class="scr"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+          <div class="view" style="justify-content: center; gap: 10px; padding: 10px; background: #fff">
+            <div class="vid" style="width: 140px; height: 280px; border-radius: 10px">▶ Short</div>
+            <div style="width: 110px; display: flex; flex-direction: column; gap: 6px; justify-content: flex-end; padding-bottom: 10px">
+              <b style="font-size: 12px">3 Budget Skincare Tips for Oily Skin (Under ₹500)</b>
+              <span style="color: #606060">My Brand · Subscribe</span>
+            </div>
+          </div></div><div class="base"></div></div>
+        <div class="okm">Title shows in full (58 characters)</div>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 14px; font-weight: 600; flex: 1">LinkedIn · feed</h2><a href="PreviewFocus.dc.html" style="font-size: 12px; font-weight: 600; background: #313030; color: #ffffff; text-decoration: none; border-radius: 8px; padding: 7px 10px">⤢ Full screen</a></div>
+        <div class="lap"><div class="scr"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+          <div class="view" style="justify-content: center; background: #f4f2ee"><div style="width: 70%; background: #fff; margin-top: 8px; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px">
+            <div style="display: flex; gap: 6px; align-items: center"><span style="width: 22px; height: 22px; border-radius: 4px; background: #0a66c2"></span><div><b>My Brand Pvt Ltd</b><div style="color: #666">2,410 followers</div></div></div>
+            <div>Good skincare shouldn't depend on budget. Our latest short covers 3 simple, affordable steps… <span style="color: #666">see more</span></div>
+            <div class="vid" style="height: 150px; background: #111"><div style="width: 48px; height: 100%; background: #2b2160; display: flex; align-items: center; justify-content: center">▶</div></div>
+          </div></div></div><div class="base"></div></div>
+        <div class="warn">Vertical video shows with black side bars. Use a 1:1 copy?</div>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 14px; font-weight: 600; flex: 1">Facebook · Page feed</h2><a href="PreviewFocus.dc.html" style="font-size: 12px; font-weight: 600; background: #313030; color: #ffffff; text-decoration: none; border-radius: 8px; padding: 7px 10px">⤢ Full screen</a></div>
+        <div class="lap"><div class="scr"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+          <div class="view" style="justify-content: center; background: #f0f2f5"><div style="width: 66%; background: #fff; margin-top: 8px; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px">
+            <div style="display: flex; gap: 6px; align-items: center"><span style="width: 22px; height: 22px; border-radius: 50%; background: #1877f2"></span><b>My Brand Page</b></div>
+            <div>Oily skin + tight budget? 🙌 Here are 3 tips under ₹500 that actually work…</div>
+            <div class="vid" style="height: 170px">▶ Reel</div>
+          </div></div></div><div class="base"></div></div>
+        <div class="okm">Looks good</div>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 14px; font-weight: 600; flex: 1">X · timeline</h2><a href="PreviewFocus.dc.html" style="font-size: 12px; font-weight: 600; background: #313030; color: #ffffff; text-decoration: none; border-radius: 8px; padding: 7px 10px">⤢ Full screen</a></div>
+        <div class="lap"><div class="scr"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+          <div class="view" style="justify-content: center; background: #fff"><div style="width: 72%; border-left: 1px solid #eee; border-right: 1px solid #eee; padding: 8px; display: flex; gap: 6px">
+            <span style="width: 22px; height: 22px; border-radius: 50%; background: #000; flex: none"></span>
+            <div style="display: flex; flex-direction: column; gap: 6px"><div><b>My Brand</b> <span style="color: #536471">@mybrand · now</span></div>
+              <div style="white-space: pre-line">Oily skin doesn't need a ₹3,000 serum. 3 things that work under ₹500:
+→ Niacinamide 10%
+→ Gel moisturiser
+→ Clay mask 2×/week</div>
+              <div class="vid" style="height: 120px; border-radius: 10px">▶ Video</div></div>
+          </div></div></div><div class="base"></div></div>
+        <div class="warn">268 / 280 characters: no room for a link</div>
+      </section>
+
+      <section style="background: #242323; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; align-self: start">
+        <h2 style="margin: 0; font-size: 15px; font-weight: 600">Checks before scheduling</h2>
+        <div>✓ All captions within limits</div>
+        <div>✓ Instagram: 5 / 5 hashtags, in first comment</div>
+        <div style="color: #f2c08a">! LinkedIn: vertical video</div>
+        <div style="color: #f2c08a">! X: close to 280 characters</div>
+        <div style="color: #999999; font-size: 12px">Click any preview to edit that platform's text. Builds on Postiz's existing per-platform previews.</div>
+      </section>
+    </div>
+    <footer style="margin-top: auto; padding: 16px 24px; border-top: 1px solid #272626; display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+      <a href="AiCaptions.dc.html" style="height: 44px; border-radius: 8px; background: #313030; color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; padding: 0 18px; display: flex; align-items: center">← Edit text</a>
+      <span style="flex: 1"></span>
+      <a href="Main.dc.html" style="height: 44px; border-radius: 8px; background: #612bd3; color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; padding: 0 22px; display: flex; align-items: center">Add to calendar</a>
+    </footer>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

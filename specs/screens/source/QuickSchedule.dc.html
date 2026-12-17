@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quick Schedule – upload and brief</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0e0e0e}
+a{color:#fc69ff}a:hover{color:#ffffff}
+.new{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;background:#fc69ff;color:#0e0e0e;border-radius:4px;padding:2px 5px;vertical-align:middle}
+.av{width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex:none}
+.lbl{font-size:13px;font-weight:600;display:block;margin-bottom:6px}
+.fld{width:100%;box-sizing:border-box;background:#242323;border:1px solid #313030;border-radius:8px;color:#fff;font:400 14px 'Plus Jakarta Sans',sans-serif;padding:10px 12px}
+.pill{font-size:13px;border-radius:999px;padding:7px 14px;background:#313030;color:#ddd}
+.pill.on{background:#612bd3;color:#fff}
+</style>
+</helmet>
+<div style="min-height: 960px; box-sizing: border-box; padding: 8px; display: flex; flex-wrap: wrap; gap: 8px; font-family: 'Plus Jakarta Sans', sans-serif; color: #ffffff; background: #0e0e0e">
+  <dc-import name="Nav" active="quick" hint-size="88px,944px"></dc-import>
+  <div style="flex: 999 1 560px; min-width: 0; background: #1a1919; border-radius: 12px; display: flex; flex-direction: column">
+    <header style="padding: 18px 24px; border-bottom: 1px solid #272626; display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+      <h1 style="margin: 0; font-size: 22px; font-weight: 600">Upload &amp; Schedule <span class="new">NEW</span></h1>
+      <div style="flex: 1"></div>
+      <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px">
+        <li style="background: #612bd3; border-radius: 999px; padding: 6px 14px; font-weight: 600">1 Upload &amp; brief</li>
+        <li style="background: #313030; color: #999999; border-radius: 999px; padding: 6px 14px">2 AI text</li>
+        <li style="background: #313030; color: #999999; border-radius: 999px; padding: 6px 14px">3 Preview</li>
+        <li style="background: #313030; color: #999999; border-radius: 999px; padding: 6px 14px">4 Schedule</li>
+      </ol>
+    </header>
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; padding: 24px; flex: 1">
+      <section style="flex: 1 1 380px; display: flex; flex-direction: column; gap: 16px">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 600">Your ready-made content</h2>
+        <div style="border: 1.5px dashed #454444; border-radius: 12px; padding: 18px; display: flex; gap: 16px; align-items: center">
+          <div style="width: 120px; height: 200px; border-radius: 10px; background: #2b2160; display: flex; align-items: center; justify-content: center; flex: none">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; min-width: 0">
+            <div style="font-weight: 600; font-size: 15px">skincare-tips-reel.mp4</div>
+            <div style="color: #999999">0:42 · 1080×1920 · 9:16 · 38 MB</div>
+            <div style="color: #5fe0b4">✓ Audio transcribed (Hinglish, 112 words) <span class="new">NEW</span></div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px">
+              <button style="height: 36px; border: 0; border-radius: 8px; background: #313030; color: #fff; font: 500 13px 'Plus Jakarta Sans', sans-serif; padding: 0 12px">Replace</button>
+              <button style="height: 36px; border: 0; border-radius: 8px; background: #313030; color: #fff; font: 500 13px 'Plus Jakarta Sans', sans-serif; padding: 0 12px">Pick cover frame</button>
+            </div>
+          </div>
+        </div>
+        <div style="color: #999999; font-size: 13px">Drop a video, reel, image or carousel here · or choose from Media library</div>
+        <div style="background: #242323; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+          <div style="font-weight: 600">Format check per platform <span class="new">NEW</span></div>
+          <div style="display: flex; gap: 8px"><span style="color: #5fe0b4">✓</span>Instagram Reel, YouTube Short, Facebook Reel — 9:16 fits</div>
+          <div style="display: flex; gap: 8px"><span style="color: #f2c45a">!</span>LinkedIn, X — vertical video shows smaller in feed. <a href="#">Auto-make a 1:1 copy</a></div>
+          <div style="display: flex; gap: 8px"><span style="color: #5fe0b4">✓</span>Length 0:42 is under every platform's limit</div>
+        </div>
+      </section>
+      <section style="flex: 1.3 1 440px; display: flex; flex-direction: column; gap: 16px">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 600">Tell the AI about it <span class="new">NEW</span></h2>
+        <div><label class="lbl" for="brief">What is this post about?</label>
+          <textarea id="brief" class="fld" rows="3" style="resize: none">3 budget skincare tips for oily skin under ₹500. Part 1 of a series. Main hook: "Stop wasting money on expensive serums".</textarea></div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+          <div><label class="lbl" for="niche">Niche</label><select id="niche" class="fld"><option>Beauty &amp; skincare</option></select></div>
+          <div><label class="lbl" for="aud">Audience</label><input id="aud" class="fld" value="College students, 18–24"></div>
+          <div><label class="lbl" for="lang">Language</label><select id="lang" class="fld"><option>Hinglish</option></select></div>
+          <div><label class="lbl" for="cta">Call to action</label><input id="cta" class="fld" value="Follow for part 2"></div>
+        </div>
+        <div><span class="lbl">Tone</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px"><span class="pill on">Friendly</span><span class="pill">Professional</span><span class="pill">Funny</span><span class="pill">Bold</span><span class="pill">Use my brand voice</span></div></div>
+        <div><label class="lbl" for="kw">Must include (optional)</label><input id="kw" class="fld" value="#mybrandskin, niacinamide"></div>
+        <div><span class="lbl">Post to</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px">
+            <span class="av" style="background: #c13584; box-shadow: 0 0 0 2px #1a1919, 0 0 0 4px #fc69ff">IG</span>
+            <span class="av" style="background: #cc1f1f; box-shadow: 0 0 0 2px #1a1919, 0 0 0 4px #fc69ff">YT</span>
+            <span class="av" style="background: #0a66c2; box-shadow: 0 0 0 2px #1a1919, 0 0 0 4px #fc69ff">in</span>
+            <span class="av" style="background: #1877f2; box-shadow: 0 0 0 2px #1a1919, 0 0 0 4px #fc69ff">f</span>
+            <span class="av" style="background: #000; border: 1px solid #454444; box-shadow: 0 0 0 2px #1a1919, 0 0 0 4px #fc69ff">X</span>
+            <span style="font-size: 12px; color: #999999; align-self: center">5 selected (Postiz's channel picker)</span>
+          </div></div>
+        <label style="display: flex; gap: 10px; align-items: center; font-size: 13px"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #612bd3">Put Instagram hashtags in the first comment</label>
+      </section>
+    </div>
+    <footer style="padding: 16px 24px; border-top: 1px solid #272626; display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+      <span style="font-size: 13px; color: #999999; flex: 1">AI uses: your brief + video transcript + each platform's limits</span>
+      <button style="height: 44px; border: 0; border-radius: 8px; background: #313030; color: #fff; font: 600 14px 'Plus Jakarta Sans', sans-serif; padding: 0 18px">Save as Draft</button>
+      <a href="AiCaptions.dc.html" style="height: 44px; border-radius: 8px; background: #d82d7e; color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; padding: 0 22px; display: flex; align-items: center; gap: 8px">Generate for 5 platforms →</a>
+    </footer>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

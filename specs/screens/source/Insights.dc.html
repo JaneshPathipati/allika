@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Insights – learning from results</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0e0e0e}
+a{color:#fc69ff}a:hover{color:#ffffff}
+.new{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;background:#fc69ff;color:#0e0e0e;border-radius:4px;padding:2px 5px;vertical-align:middle}
+.ins{background:#242323;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.5}
+.tog{display:flex;align-items:center;gap:8px;font-size:12px;color:#cccccc}
+.sw{width:30px;height:16px;border-radius:8px;background:#612bd3;position:relative;flex:none}
+.sw:after{content:'';position:absolute;right:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff}
+.sw.off{background:#454444}.sw.off:after{right:auto;left:2px}
+.pl{font-size:11px;font-weight:600;border-radius:4px;padding:2px 7px;align-self:flex-start}
+</style>
+</helmet>
+<div style="min-height: 1000px; box-sizing: border-box; padding: 8px; display: flex; flex-wrap: wrap; gap: 8px; font-family: 'Plus Jakarta Sans', sans-serif; color: #ffffff; background: #0e0e0e">
+  <dc-import name="Nav" active="insights" hint-size="88px,944px"></dc-import>
+  <div style="flex: 999 1 560px; min-width: 0; background: #1a1919; border-radius: 12px; display: flex; flex-direction: column">
+    <header style="padding: 18px 24px; border-bottom: 1px solid #272626; display: flex; flex-wrap: wrap; align-items: center; gap: 14px">
+      <h1 style="margin: 0; font-size: 22px; font-weight: 600">Insights <span class="new">NEW</span></h1>
+      <span style="font-size: 12px; color: #999999">What works for you, learned from your own posts · sample data</span>
+      <div style="flex: 1"></div>
+      <span style="background: #313030; border-radius: 8px; padding: 9px 12px; font-size: 13px">Niche: Beauty &amp; skincare ▾</span>
+    </header>
+    <div style="padding: 16px 24px; border-bottom: 1px solid #272626; display: flex; flex-wrap: wrap; gap: 18px; align-items: center; font-size: 12px">
+      <b style="font-size: 13px">Learning from 42 posts</b>
+      <span>Instagram 18 ✓</span><span>YouTube 11</span><span>LinkedIn 6</span><span>Facebook 4</span><span>X 3</span>
+      <span style="color: #f2c45a">Advice shows once a platform has 15+ posts. YouTube needs 4 more.</span>
+    </div>
+    <div style="padding: 20px 24px; display: flex; flex-wrap: wrap; gap: 20px">
+      <section style="flex: 1.2 1 460px; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 600">What's working</h2>
+        <article class="ins"><span class="pl" style="background: #4a1736; color: #ffb3d9">Instagram</span>
+          <b>A question in the first line gets 1.8× more comments</b>
+          <div style="color: #999999">Based on 18 Reels. 7 started with a question.</div>
+          <div class="tog"><span class="sw"></span>AI uses this when writing captions</div></article>
+        <article class="ins"><span class="pl" style="background: #4a1736; color: #ffb3d9">Instagram</span>
+          <b>Best hashtags for your niche</b>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px"><span style="background: #2b2160; color: #cbbcff; border-radius: 999px; padding: 3px 10px; font-size: 12px">#skincareindia 2.3×</span><span style="background: #2b2160; color: #cbbcff; border-radius: 999px; padding: 3px 10px; font-size: 12px">#oilyskin 1.9×</span><span style="background: #2b2160; color: #cbbcff; border-radius: 999px; padding: 3px 10px; font-size: 12px">#budgetskincare 1.6×</span><span style="background: #313030; color: #999999; border-radius: 999px; padding: 3px 10px; font-size: 12px">#skincare 0.7× (too broad)</span></div>
+          <div class="tog"><span class="sw"></span>AI prefers these hashtags</div></article>
+        <article class="ins"><span class="pl" style="background: #10304f; color: #9fcbff">LinkedIn</span>
+          <b>Posts under 600 characters get 2.1× more engagement</b>
+          <div style="color: #999999">Early signal: only 6 posts so far.</div>
+          <div class="tog"><span class="sw off"></span>Not used by AI yet (needs 15 posts)</div></article>
+        <article class="ins"><span class="pl" style="background: #4a1414; color: #ffaaaa">YouTube</span>
+          <b>Titles with a ₹ price get 34% more views</b>
+          <div class="tog"><span class="sw"></span>AI uses this when writing titles</div></article>
+      </section>
+      <section style="flex: 1 1 400px; display: flex; flex-direction: column; gap: 16px">
+        <div class="ins">
+          <h2 style="margin: 0; font-size: 15px; font-weight: 600">Best time to post · Instagram</h2>
+          <div style="display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); gap: 4px; font-size: 11px; color: #999999">
+            <span></span><span style="text-align: center">Mon</span><span style="text-align: center">Tue</span><span style="text-align: center">Wed</span><span style="text-align: center">Thu</span><span style="text-align: center">Fri</span><span style="text-align: center">Sat</span><span style="text-align: center">Sun</span>
+            <sc-for list="{{ rows }}" as="row" hint-placeholder-count="5">
+              <span style="align-self: center">{{ row.label }}</span>
+              <sc-for list="{{ row.cells }}" as="c" hint-placeholder-count="7">
+                <span style="{{ c.style }}"></span>
+              </sc-for>
+            </sc-for>
+          </div>
+          <div style="font-size: 12px; color: #cccccc">Darker = more reach. Thu &amp; Sat evenings are your strongest slots. These feed the calendar's suggested slots.</div>
+        </div>
+        <div class="ins">
+          <h2 style="margin: 0; font-size: 15px; font-weight: 600">AI caption memory</h2>
+          <div style="color: #999999; font-size: 12px">Your top captions are shown to the AI as examples of your style.</div>
+          <div style="background: #1a1919; border-radius: 8px; padding: 10px; display: flex; gap: 10px; align-items: flex-start"><span style="color: #5fe0b4; font-weight: 700">1</span><div style="flex: 1">"Sunscreen ke bina bahar mat jao ☀️ Yeh ₹299 wala…" <div style="color: #999999; font-size: 12px">Instagram · 41K views</div></div><span class="sw"></span></div>
+          <div style="background: #1a1919; border-radius: 8px; padding: 10px; display: flex; gap: 10px; align-items: flex-start"><span style="color: #5fe0b4; font-weight: 700">2</span><div style="flex: 1">"Your skin doesn't need 10 steps. It needs 3." <div style="color: #999999; font-size: 12px">LinkedIn · 9.2% engagement</div></div><span class="sw"></span></div>
+          <div style="background: #1a1919; border-radius: 8px; padding: 10px; display: flex; gap: 10px; align-items: flex-start"><span style="color: #5fe0b4; font-weight: 700">3</span><div style="flex: 1">"Toner = waste of money? Let's check 👀" <div style="color: #999999; font-size: 12px">YouTube · 18K views</div></div><span class="sw off"></span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const heat = [
+      ['Morning', [1, 1, 2, 1, 1, 2, 2]],
+      ['Noon', [2, 2, 1, 2, 2, 3, 2]],
+      ['Afternoon', [1, 2, 2, 2, 1, 3, 3]],
+      ['Evening', [3, 3, 3, 4, 3, 4, 3]],
+      ['Night', [2, 2, 2, 3, 2, 3, 2]]
+    ];
+    const shades = ['#2a2a2a', '#3b2a6b', '#4d33a3', '#612bd3', '#fc69ff'];
+    const rows = heat.map(([label, vals]) => ({
+      label,
+      cells: vals.map((v) => ({ style: 'height: 26px; border-radius: 4px; background: ' + shades[v] }))
+    }));
+    return { rows };
+  }
+}
+</script>
+</body>
+</html>

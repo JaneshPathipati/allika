@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Smart calendar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0e0e0e}
+a{color:#fc69ff}a:hover{color:#ffffff}
+.new{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;background:#fc69ff;color:#0e0e0e;border-radius:4px;padding:2px 5px;vertical-align:middle}
+.av{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex:none}
+.post{background:#242323;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:5px;font-size:11px;line-height:1.35}
+.st{font-size:10px;font-weight:600;border-radius:4px;padding:1px 6px;align-self:flex-start}
+.cell{border-top:1px solid #252525;border-left:1px solid #252525;padding:6px;display:flex;flex-direction:column;gap:6px;min-height:118px}
+</style>
+</helmet>
+<div style="min-height: 960px; box-sizing: border-box; padding: 8px; display: flex; flex-wrap: wrap; gap: 8px; font-family: 'Plus Jakarta Sans', sans-serif; color: #ffffff; background: #0e0e0e">
+  <dc-import name="Nav" active="calendar" hint-size="88px,944px"></dc-import>
+  <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 1px; background: #212121; border-radius: 12px; overflow: hidden">
+    <header style="background: #1a1919; min-height: 72px; padding: 12px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+      <h1 style="margin: 0; font-size: 22px; font-weight: 600; flex: 1">Calendar</h1>
+      <span style="font-size: 13px; color: #999999">Workspace: My Brand</span>
+      <span style="font-size: 13px; color: #999999">IST (UTC+5:30)</span>
+    </header>
+    <div style="display: flex; flex-wrap: wrap; gap: 1px; flex: 1">
+      <aside style="flex: 1 1 250px; max-width: 280px; background: #1a1919; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-size: 18px; font-weight: 500">Channels</h2>
+        <a href="QuickSchedule.dc.html" style="height: 48px; border-radius: 8px; background: #612bd3; color: #fff; text-decoration: none; font-weight: 600; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path></svg>Upload &amp; Schedule</a>
+        <div style="font-size: 12px; color: #999999; line-height: 1.5">Replaces Postiz's "Create Post": you upload finished content, the AI writes the text, you schedule.</div>
+        <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 6px; font-size: 13px">
+          <div style="display: flex; align-items: center; gap: 10px"><span class="av" style="background: #c13584">IG</span>@mybrand.in</div>
+          <div style="display: flex; align-items: center; gap: 10px"><span class="av" style="background: #cc1f1f">YT</span>My Brand</div>
+          <div style="display: flex; align-items: center; gap: 10px"><span class="av" style="background: #0a66c2">in</span>My Brand Pvt Ltd</div>
+          <div style="display: flex; align-items: center; gap: 10px"><span class="av" style="background: #1877f2">f</span>My Brand Page</div>
+          <div style="display: flex; align-items: center; gap: 10px"><span class="av" style="background: #000; border: 1px solid #454444">X</span>@mybrand</div>
+        </div>
+        <div style="border-top: 1px solid #272626; padding-top: 14px; display: flex; flex-direction: column; gap: 10px">
+          <div style="font-size: 14px; font-weight: 600">This week's goals <span class="new">NEW</span></div>
+          <div style="font-size: 12px; display: flex; flex-direction: column; gap: 4px"><div style="display: flex"><span style="flex: 1">Instagram Reels</span><span style="color: #999999">3 / 4</span></div><div style="height: 6px; background: #313030; border-radius: 3px"><div style="width: 75%; height: 6px; background: #612bd3; border-radius: 3px"></div></div></div>
+          <div style="font-size: 12px; display: flex; flex-direction: column; gap: 4px"><div style="display: flex"><span style="flex: 1">YouTube Shorts</span><span style="color: #999999">1 / 3</span></div><div style="height: 6px; background: #313030; border-radius: 3px"><div style="width: 33%; height: 6px; background: #612bd3; border-radius: 3px"></div></div></div>
+          <div style="font-size: 12px; display: flex; flex-direction: column; gap: 4px"><div style="display: flex"><span style="flex: 1">LinkedIn posts</span><span style="color: #999999">0 / 2</span></div><div style="height: 6px; background: #313030; border-radius: 3px"><div style="width: 2%; height: 6px; background: #e76624; border-radius: 3px"></div></div></div>
+          <div style="font-size: 12px; display: flex; flex-direction: column; gap: 4px"><div style="display: flex"><span style="flex: 1">X posts</span><span style="color: #999999">5 / 7</span></div><div style="height: 6px; background: #313030; border-radius: 3px"><div style="width: 71%; height: 6px; background: #612bd3; border-radius: 3px"></div></div></div>
+        </div>
+        <div style="border-top: 1px solid #272626; padding-top: 14px; display: flex; flex-direction: column; gap: 8px; font-size: 12px">
+          <div style="font-size: 14px; font-weight: 600">Content categories <span class="new">NEW</span></div>
+          <div style="display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 2px; background: #338ced"></span>Tutorial</div>
+          <div style="display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 2px; background: #00a888"></span>Behind the scenes</div>
+          <div style="display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 2px; background: #d28e05"></span>Promo</div>
+        </div>
+      </aside>
+      <main style="flex: 999 1 560px; min-width: 0; background: #1a1919; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px">
+          <div style="display: flex; background: #313030; border-radius: 8px; padding: 3px">
+            <span style="padding: 6px 12px; border-radius: 6px">Day</span><span style="padding: 6px 12px; border-radius: 6px; background: #612bd3">Week</span><span style="padding: 6px 12px; border-radius: 6px">Month</span>
+          </div>
+          <span style="font-weight: 600; font-size: 15px; padding: 0 8px">14 – 20 Dec 2026</span>
+          <span style="background: #313030; border-radius: 8px; padding: 7px 12px">Today</span>
+          <div style="flex: 1"></div>
+          <span style="background: #313030; border-radius: 8px; padding: 7px 12px; display: flex; gap: 8px; align-items: center"><span style="width: 26px; height: 14px; border-radius: 7px; background: #612bd3; display: inline-block"></span>Show best times <span class="new">NEW</span></span>
+          <span style="background: #313030; border-radius: 8px; padding: 7px 12px">Status: All ▾ <span class="new">NEW</span></span>
+          <span style="background: #313030; border-radius: 8px; padding: 7px 12px">Customers ▾</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px">
+          <div style="flex: 1 1 300px; background: #2a1f14; border: 1px solid #5a3a1a; border-radius: 8px; padding: 9px 12px; color: #f2c08a">Gap: no LinkedIn post since 9 Dec (5 days). <a href="QuickSchedule.dc.html">Schedule one</a> <span class="new">NEW</span></div>
+          <div style="flex: 1 1 300px; background: #2a1f14; border: 1px solid #5a3a1a; border-radius: 8px; padding: 9px 12px; color: #f2c08a">Crowded: 3 Instagram posts within 2 hours on Thu. Spread them out? <span class="new">NEW</span></div>
+        </div>
+        <div style="display: grid; grid-template-columns: 76px repeat(7, minmax(0, 1fr)); border-right: 1px solid #252525; border-bottom: 1px solid #252525; font-size: 12px">
+          <div style="padding: 8px; color: #999999"></div>
+          <div style="padding: 8px; text-align: center; color: #999999">Mon 14</div><div style="padding: 8px; text-align: center; color: #999999">Tue 15</div><div style="padding: 8px; text-align: center; color: #999999">Wed 16</div><div style="padding: 8px; text-align: center; color: #999999">Thu 17</div><div style="padding: 8px; text-align: center; color: #999999">Fri 18</div><div style="padding: 8px; text-align: center; color: #999999">Sat 19</div><div style="padding: 8px; text-align: center; color: #999999">Sun 20</div>
+
+          <div class="cell" style="color: #999999">Morning</div>
+          <div class="cell"><div class="post" style="border-left: 3px solid #338ced"><div style="display: flex; gap: 3px"><span class="av" style="width: 18px; height: 18px; font-size: 8px; background: #c13584">IG</span><span class="av" style="width: 18px; height: 18px; font-size: 8px; background: #cc1f1f">YT</span></div>9:30 AM · 3 budget skincare tips<span class="st" style="background: #16372d; color: #5fe0b4">Published</span></div></div>
+          <div class="cell"></div>
+          <div class="cell"><div class="post" style="border-left: 3px solid #00a888"><div style="display: flex; gap: 3px"><span class="av" style="width: 18px; height: 18px; font-size: 8px; background: #0a66c2">in</span></div>10:00 AM · Studio tour<span class="st" style="background: #3a2e10; color: #f2c45a">In review</span></div></div>
+          <div class="cell"></div>
+          <div class="cell"></div>
+          <div class="cell"><div style="border: 1px dashed #fc69ff; border-radius: 8px; padding: 8px; font-size: 11px; color: #fc69ff">Best time · YT 10:30 AM<br>Shorts views +26%</div></div>
+          <div class="cell"></div>
+
+          <div class="cell" style="color: #999999">Afternoon</div>
+          <div class="cell"></div>
+          <div class="cell"><div class="post" style="border-left: 3px solid #d28e05"><div style="display: flex; gap: 3px"><span class="av" style="width: 18px; height: 18px; font-size: 8px; background: #000">X</span><span class="av" style="width: 18px; height: 18px; font-size: 8px; background: #1877f2">f</span></div>1:00 PM · Winter sale teaser<span class="st" style="background: #2b2160; color: #b9a3ff">Scheduled</span></div></div>
+          <div class="cell"><div style="border: 1px dashed #fc69ff; border-radius: 8px; padding: 8px; font-size: 11px; color: #fc69ff">Best time · in 12:30 PM<br>Engagement +41%</div></div>
+          <div class="cell"></div>
+          <div class="cell"><div class="post" style="border-left: 3px solid #338ced"><div style="display: flex; gap: 3px"><span class="av" style="width: 18px; height: 18px; font-size: 8px; background: #c13584">IG</span></div>2:00 PM · Serum review<span class="st" style="background: #3d1a1a; color: #ff9b9b">Changes requested</span></div></div>
+          <div class="cell"></div>
+          <div class="cell"></div>
+
+          <div class="cell" style="color: #999999">Evening</div>
+          <div class="cell"><div style="border: 1px dashed #fc69ff; border-radius: 8px; padding: 8px; font-size: 11px; color: #fc69ff">Best time · IG 7:30 PM<br>Reach +38%</div></div>
+          <div class="cell"></div>
+          <div class="cell"><div class="post" style="border-left: 3px solid #338ced"><div style="display: flex; gap: 3px"><span class="av" style="width: 18px; height: 18px; font-size: 8px; background: #c13584">IG</span><span class="av" style="width: 18px; height: 18px; font-size: 8px; background: #1877f2">f</span></div>7:00 PM · Night routine reel<span class="st" style="background: #16372d; color: #5fe0b4">Approved</span></div></div>
+          <div class="cell"><div class="post" style="border-left: 3px solid #338ced"><div style="display: flex; gap: 3px"><span class="av" style="width: 18px; height: 18px; font-size: 8px; background: #c13584">IG</span></div>6:00 PM · Toner myths<span class="st" style="background: #2b2160; color: #b9a3ff">Scheduled</span></div><div class="post" style="border-left: 3px solid #d28e05"><div style="display: flex; gap: 3px"><span class="av" style="width: 18px; height: 18px; font-size: 8px; background: #c13584">IG</span></div>7:30 PM · Sale reminder<span class="st" style="background: #313030; color: #cccccc">Draft</span></div></div>
+          <div class="cell"></div>
+          <div class="cell"><div class="post" style="border-left: 3px solid #00a888"><div style="display: flex; gap: 3px"><span class="av" style="width: 18px; height: 18px; font-size: 8px; background: #c13584">IG</span><span class="av" style="width: 18px; height: 18px; font-size: 8px; background: #cc1f1f">YT</span><span class="av" style="width: 18px; height: 18px; font-size: 8px; background: #000">X</span></div>6:30 PM · Weekend vlog cut<span class="st" style="background: #2b2160; color: #b9a3ff">Scheduled</span></div></div>
+          <div class="cell"></div>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; font-size: 11px; color: #999999">
+          <span>Pink dashed box = suggested slot from your past results <span class="new">NEW</span></span>
+          <span>Status chip on each post = approval workflow <span class="new">NEW</span></span>
+          <span>Coloured left edge = content category <span class="new">NEW</span></span>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

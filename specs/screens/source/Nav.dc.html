@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sidebar navigation</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.nav-a{color:#999999;text-decoration:none}
+.nav-a:hover{color:#ffffff;background:#201f1f}
+</style>
+</helmet>
+<nav aria-label="Main" style="width: 88px; min-height: 944px; box-sizing: border-box; background: #1a1919; border-radius: 12px; padding: 16px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-family: 'Plus Jakarta Sans', sans-serif; color: #ffffff">
+  <div style="width: 40px; height: 40px; border-radius: 10px; background: #612bd3; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; margin-bottom: 18px">P</div>
+  <sc-for list="{{ items }}" as="item" hint-placeholder-count="8">
+    <a class="nav-a" href="{{ item.href }}" style="{{ item.style }}">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ item.d }}"></path></svg>
+      <span style="font-size: 10px; font-weight: 600; line-height: 1.2; text-align: center">{{ item.label }}</span>
+      <sc-if value="{{ item.isNew }}" hint-placeholder-val="{{ false }}">
+        <span style="position: absolute; top: 6px; right: 10px; width: 7px; height: 7px; border-radius: 50%; background: #fc69ff"></span>
+      </sc-if>
+    </a>
+  </sc-for>
+  <div style="flex: 1"></div>
+  <div style="width: 36px; height: 36px; border-radius: 50%; background: #313030; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600">AK</div>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["calendar","quick","approvals","compare","insights"],"default":"calendar"},"$preview":{"width":88,"height":944}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const active = this.props.active ?? 'calendar';
+    const base = 'position: relative; width: 72px; min-height: 60px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px 2px; box-sizing: border-box;';
+    const items = [
+      { id: 'calendar', label: 'Calendar', href: 'Main.dc.html', d: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4' },
+      { id: 'quick', label: 'Upload & Schedule', href: 'QuickSchedule.dc.html', d: 'M12 16V4M7 9l5-5 5 5M4 20h16', isNew: true },
+      { id: 'approvals', label: 'Approvals', href: 'Approvals.dc.html', d: 'M4 12l5 5L20 6', isNew: true },
+      { id: 'compare', label: 'Compare', href: 'Compare.dc.html', d: 'M4 7h16M4 7l4-4M20 17H4M20 17l-4 4', isNew: true },
+      { id: 'insights', label: 'Insights', href: 'Insights.dc.html', d: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5V16h8v-2.5A6 6 0 0 0 12 3z', isNew: true }
+    ].map((it) => ({
+      ...it,
+      isNew: !!it.isNew,
+      style: base + (it.id === active ? ' background: #612bd3; color: #ffffff;' : '')
+    }));
+    return { items };
+  }
+}
+</script>
+</body>
+</html>

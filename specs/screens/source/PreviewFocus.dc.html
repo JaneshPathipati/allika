@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Preview – one platform, full screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0e0e0e}
+a{color:#fc69ff}a:hover{color:#ffffff}
+.new{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;background:#fc69ff;color:#0e0e0e;border-radius:4px;padding:2px 5px;vertical-align:middle}
+.tb{height:40px;border:0;border-radius:8px;font:600 13px 'Plus Jakarta Sans',sans-serif;padding:0 14px;display:flex;align-items:center;gap:8px;cursor:pointer}
+.bd{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff}
+.go{height:34px;border:0;border-radius:8px;background:#d82d7e;color:#fff;font:600 12px 'Plus Jakarta Sans',sans-serif;padding:0 12px}
+</style>
+</helmet>
+<div style="min-height: 1000px; box-sizing: border-box; padding: 8px; display: flex; flex-wrap: wrap; gap: 8px; font-family: 'Plus Jakarta Sans', sans-serif; color: #ffffff; background: #0e0e0e">
+  <dc-import name="Nav" active="quick" hint-size="88px,944px"></dc-import>
+  <div style="flex: 999 1 560px; min-width: 0; background: #1a1919; border-radius: 12px; display: flex; flex-direction: column">
+    <header style="padding: 16px 24px; border-bottom: 1px solid #272626; display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+      <a href="PreviewDesktop.dc.html" style="height: 40px; border-radius: 8px; background: #313030; color: #fff; text-decoration: none; font-weight: 600; font-size: 13px; padding: 0 14px; display: flex; align-items: center">← All platforms</a>
+      <h1 style="margin: 0; font-size: 20px; font-weight: 600">{{ p.name }} · {{ deviceLabel }} <span class="new">NEW</span></h1>
+      <div style="flex: 1"></div>
+      <div style="display: flex; background: #313030; border-radius: 8px; padding: 3px">
+        <button class="tb" style="{{ phoneBtn }}" onClick="{{ setPhone }}">Phone</button>
+        <button class="tb" style="{{ webBtn }}" onClick="{{ setWeb }}">Web</button>
+      </div>
+    </header>
+    <nav aria-label="Platforms" style="padding: 12px 24px; border-bottom: 1px solid #272626; display: flex; flex-wrap: wrap; gap: 8px">
+      <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5">
+        <button class="tb" style="{{ t.style }}" onClick="{{ t.pick }}"><span class="bd" style="{{ t.badge }}">{{ t.short }}</span>{{ t.name }}</button>
+      </sc-for>
+    </nav>
+    <div style="display: flex; flex-wrap: wrap; flex: 1">
+      <main style="flex: 999 1 600px; min-width: 0; background: #121212; display: flex; align-items: center; justify-content: center; padding: 28px">
+
+        <sc-if value="{{ isPhone }}" hint-placeholder-val="{{ true }}">
+          <div style="width: 380px; height: 780px; box-sizing: border-box; border: 10px solid #2f2f2f; border-radius: 48px; overflow: hidden; position: relative; font-size: 14px; line-height: 1.45; background: {{ p.phoneBg }}">
+            <span style="position: absolute; top: 8px; left: 50%; margin-left: -45px; width: 90px; height: 22px; border-radius: 12px; background: #2f2f2f; z-index: 2"></span>
+            <sc-if value="{{ p.reel }}" hint-placeholder-val="{{ true }}">
+              <div style="position: absolute; inset: 0; background: #2b2160; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; padding: 16px 64px 26px 16px; gap: 8px">
+                <div style="position: absolute; top: 50%; left: 50%; margin: -32px 0 0 -32px; width: 64px; height: 64px; border-radius: 50%; background: rgba(255,255,255,.18); display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></div>
+                <b>{{ p.handle }}</b>
+                <div>{{ p.short }} <span style="opacity: .7">{{ p.more }}</span></div>
+              </div>
+              <div style="position: absolute; right: 12px; bottom: 120px; display: flex; flex-direction: column; gap: 18px"><span style="width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.25)"></span><span style="width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.25)"></span><span style="width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.25)"></span></div>
+            </sc-if>
+            <sc-if value="{{ p.feed }}" hint-placeholder-val="{{ false }}">
+              <div style="margin-top: 44px; background: #fff; color: #1d1d1d; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+                <div style="display: flex; gap: 10px; align-items: center"><span style="width: 36px; height: 36px; border-radius: 50%; background: {{ p.color }}"></span><div><b>{{ p.handle }}</b><div style="color: #666; font-size: 12px">now</div></div></div>
+                <div style="white-space: pre-line">{{ p.short }} <span style="color: #666">{{ p.more }}</span></div>
+                <div style="height: 380px; border-radius: 10px; background: #2b2160; display: flex; align-items: center; justify-content: center; color: #fff">▶ 9:16 video</div>
+              </div>
+            </sc-if>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isWeb }}" hint-placeholder-val="{{ false }}">
+          <div style="width: 100%; max-width: 940px; display: flex; flex-direction: column; align-items: center">
+            <div style="width: 100%; box-sizing: border-box; background: #2a2a2a; border-radius: 16px 16px 0 0; padding: 14px 14px 0">
+              <div style="height: 30px; background: #3a3a3a; border-radius: 8px 8px 0 0; display: flex; align-items: center; gap: 7px; padding: 0 12px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #6b6b6b"></span><span style="width: 10px; height: 10px; border-radius: 50%; background: #6b6b6b"></span><span style="width: 10px; height: 10px; border-radius: 50%; background: #6b6b6b"></span><span style="margin-left: 14px; flex: 1; height: 18px; border-radius: 9px; background: #4a4a4a"></span></div>
+              <div style="height: 560px; overflow: hidden; background: {{ p.webBg }}; color: #111; font-size: 14px; line-height: 1.5; display: flex; justify-content: center; align-items: flex-start; gap: 24px; padding: 24px; box-sizing: border-box">
+                <sc-if value="{{ p.reel }}" hint-placeholder-val="{{ true }}">
+                  <div style="width: 290px; height: 512px; border-radius: 12px; background: #2b2160; color: #fff; display: flex; align-items: center; justify-content: center; flex: none">▶ {{ p.format }}</div>
+                  <div style="width: 320px; display: flex; flex-direction: column; gap: 10px"><b>{{ p.handle }}</b><div style="white-space: pre-line">{{ p.full }}</div></div>
+                </sc-if>
+                <sc-if value="{{ p.feed }}" hint-placeholder-val="{{ false }}">
+                  <div style="width: 560px; background: #fff; border: 1px solid #e3e3e3; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+                    <div style="display: flex; gap: 10px; align-items: center"><span style="width: 40px; height: 40px; border-radius: 50%; background: {{ p.color }}"></span><b>{{ p.handle }}</b></div>
+                    <div style="white-space: pre-line">{{ p.short }} <span style="color: #666">{{ p.more }}</span></div>
+                    <div style="height: 300px; border-radius: 8px; background: #111; display: flex; justify-content: center"><div style="width: 170px; background: #2b2160; color: #fff; display: flex; align-items: center; justify-content: center">▶ 9:16</div></div>
+                  </div>
+                </sc-if>
+              </div>
+            </div>
+            <div style="width: 106%; height: 16px; background: #3a3a3a; border-radius: 0 0 14px 14px"></div>
+          </div>
+        </sc-if>
+      </main>
+      <aside style="flex: 1 1 320px; max-width: 360px; padding: 20px; display: flex; flex-direction: column; gap: 14px; font-size: 13px; border-left: 1px solid #272626">
+        <h2 style="margin: 0; font-size: 15px; font-weight: 600">Fix it right here</h2>
+        <label for="cap" style="font-size: 12px; color: #999999">{{ p.name }} text · edit directly</label>
+        <textarea id="cap" rows="9" style="background: #242323; border: 1px solid #454444; border-radius: 8px; color: #fff; font: 400 13px/1.5 'Plus Jakarta Sans', sans-serif; padding: 10px; resize: vertical" value="{{ capText }}" onChange="{{ onCap }}"></textarea>
+        <div style="display: flex; gap: 8px; background: #1e1d1d; border: 1px solid #6b2a52; border-radius: 10px; padding: 6px"><input aria-label="Tell AI how to change this text" placeholder="Tell AI how to change this…" style="flex: 1; min-width: 0; background: transparent; border: 0; color: #fff; font: 400 13px 'Plus Jakarta Sans', sans-serif; padding: 6px"><button class="go">Apply</button></div>
+        <h3 style="margin: 6px 0 0; font-size: 14px; font-weight: 600">Checks</h3>
+        <sc-for list="{{ p.checks }}" as="c" hint-placeholder-count="3">
+          <div style="{{ c.style }}">{{ c.text }}</div>
+        </sc-for>
+      </aside>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { pid: 'ig', device: 'phone' };
+  }
+  renderVals() {
+    const ok = 'font-size: 12px; color: #5fe0b4; background: #132a22; border: 1px solid #1f4a3a; border-radius: 8px; padding: 8px 10px';
+    const warn = 'font-size: 12px; color: #f2c08a; background: #2a1f14; border: 1px solid #5a3a1a; border-radius: 8px; padding: 8px 10px';
+    const P = [
+      { id: 'ig', name: 'Instagram Reel', short: 'IG', color: '#c13584', handle: 'mybrand.in', reel: true, more: 'more', format: 'Reel 9:16', webBg: '#fafafa', phoneBg: '#000',
+        short_: 'Stop wasting money on expensive serums 🙅‍♀️ Oily skin? Yeh 3 tips…',
+        full: 'Stop wasting money on expensive serums 🙅‍♀️\nOily skin? Yeh 3 tips try karo 👇\n1. Niacinamide 10% serum\n2. Gel moisturiser, not cream\n3. Clay mask twice a week\nKaunsa tip pehle try karoge? Comment karo!\nFollow for part 2 ✨',
+        checks: [[ok, 'Hook visible before "more"'], [warn, 'Caption covers the bottom 20% of the video on phones'], [ok, '5 / 5 hashtags, in first comment']] },
+      { id: 'yt', name: 'YouTube Short', short: 'YT', color: '#cc1f1f', handle: '@mybrand · Subscribe', reel: true, more: '', format: 'Short 9:16', webBg: '#ffffff', phoneBg: '#000',
+        short_: '3 Budget Skincare Tips for Oily Skin (Under ₹500) #shorts',
+        full: '3 Budget Skincare Tips for Oily Skin (Under ₹500) #shorts\n\nQ: Oily skin ke liye expensive products chahiye? Nahi!\nIs short mein 3 affordable tips…\nSubscribe for part 2 🔔',
+        checks: [[ok, 'Title fits in 2 lines on phones'], [ok, 'Description follows your saved rules']] },
+      { id: 'li', name: 'LinkedIn', short: 'in', color: '#0a66c2', handle: 'My Brand Pvt Ltd', reel: false, more: '…see more', format: '', webBg: '#f4f2ee', phoneBg: '#f4f2ee',
+        short_: "Good skincare shouldn't depend on budget.\nOur latest short covers 3 simple, affordable steps for oily skin.",
+        full: "Good skincare shouldn't depend on budget.\nOur latest short covers 3 simple, affordable steps for oily skin.\nWe're building this series to make skincare advice practical for students and first-jobbers.\nWhich topic should we cover next?",
+        checks: [[ok, 'First 2 lines show before "see more"'], [warn, 'On web, vertical video gets black side bars']] },
+      { id: 'fb', name: 'Facebook Reel', short: 'f', color: '#1877f2', handle: 'My Brand Page · Follow', reel: true, more: 'See more', format: 'Reel 9:16', webBg: '#f0f2f5', phoneBg: '#000',
+        short_: 'Oily skin + tight budget? 🙌 Here are 3 tips that actually work…',
+        full: 'Oily skin + tight budget? 🙌 Here are 3 tips that actually work. Save this for later and tag a friend who needs it!',
+        checks: [[ok, 'Looks good on phone and web']] },
+      { id: 'x', name: 'X', short: 'X', color: '#000000', handle: 'My Brand @mybrand', reel: false, more: '', format: '', webBg: '#ffffff', phoneBg: '#ffffff',
+        short_: "Oily skin doesn't need an expensive serum. 3 things that work:\n→ Niacinamide 10%\n→ Gel moisturiser\n→ Clay mask 2×/week\nPart 2 drops Friday. #skincare",
+        full: "Oily skin doesn't need an expensive serum. 3 things that work:\n→ Niacinamide 10%\n→ Gel moisturiser\n→ Clay mask 2×/week\nPart 2 drops Friday. #skincare",
+        checks: [[warn, '244 / 280 characters: little room for a link']] }
+    ];
+    const cur = P.find((x) => x.id === this.state.pid) || P[0];
+    const typed = (this.state.edits || {})[cur.id];
+    const p = { ...cur, full: typed ?? cur.full, short: typed ?? cur.short_, feed: !cur.reel, checks: cur.checks.map(([style, text]) => ({ style, text })) };
+    const on = 'background: #612bd3; color: #fff;';
+    const off = 'background: transparent; color: #cccccc;';
+    const tabs = P.map((x) => ({
+      name: x.name, short: x.short,
+      badge: 'background: ' + x.color + (x.id === 'x' ? '; border: 1px solid #454444' : ''),
+      style: x.id === cur.id ? on : 'background: #313030; color: #cccccc;',
+      pick: () => this.setState({ pid: x.id })
+    }));
+    const isPhone = this.state.device === 'phone';
+    const edits = this.state.edits || {};
+    return {
+      p, tabs, isPhone, isWeb: !isPhone,
+      capText: edits[cur.id] ?? cur.full,
+      onCap: (e) => this.setState({ edits: { ...edits, [cur.id]: e.target.value } }),
+      deviceLabel: isPhone ? 'Phone' : 'Web',
+      phoneBtn: isPhone ? on : off, webBtn: isPhone ? off : on,
+      setPhone: () => this.setState({ device: 'phone' }),
+      setWeb: () => this.setState({ device: 'web' })
+    };
+  }
+}
+</script>
+</body>
+</html>

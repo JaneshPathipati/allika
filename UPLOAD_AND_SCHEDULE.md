@@ -71,7 +71,4 @@ opens in Postiz's normal editor for preview and scheduling.
 
 ## Next phases
 
-1. AI rules page in Settings (the API is ready).
-2. Learning job: turn stored edits into suggested rules (a new Temporal workflow).
-3. Laptop / phone / side-by-side / full-screen previews for every platform.
-4. Research agent (hashtags and trends), compare page, insights, approvals.
+See `specs/phases.md`.

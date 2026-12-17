@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Approvals</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0e0e0e}
+a{color:#fc69ff}a:hover{color:#ffffff}
+.new{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;background:#fc69ff;color:#0e0e0e;border-radius:4px;padding:2px 5px;vertical-align:middle}
+.av{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:#fff;flex:none}
+.colm{flex:1 1 190px;background:#1e1d1d;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card{background:#2a2929;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:1.4}
+.meta{display:flex;align-items:center;gap:4px;color:#999999;font-size:11px}
+.ch{font-size:13px;font-weight:600;display:flex;gap:8px;align-items:center}
+.cnt{background:#313030;border-radius:999px;padding:1px 8px;font-size:11px;color:#cccccc}
+</style>
+</helmet>
+<div style="min-height: 960px; box-sizing: border-box; padding: 8px; display: flex; flex-wrap: wrap; gap: 8px; font-family: 'Plus Jakarta Sans', sans-serif; color: #ffffff; background: #0e0e0e">
+  <dc-import name="Nav" active="approvals" hint-size="88px,944px"></dc-import>
+  <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 1px; background: #212121; border-radius: 12px; overflow: hidden">
+    <header style="background: #1a1919; padding: 18px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px">
+      <h1 style="margin: 0; font-size: 22px; font-weight: 600">Approvals <span class="new">NEW</span></h1>
+      <span style="font-size: 12px; color: #f2c45a; background: #3a2e10; border-radius: 6px; padding: 4px 8px">Optional: only if a team or clients approve posts</span>
+      <div style="flex: 1"></div>
+      <span style="background: #313030; border-radius: 8px; padding: 9px 12px; font-size: 13px">Assigned to me ▾</span>
+    </header>
+    <div style="display: flex; flex-wrap: wrap; gap: 1px; flex: 1">
+      <main style="flex: 999 1 640px; min-width: 0; background: #1a1919; padding: 20px; display: flex; flex-wrap: wrap; gap: 12px; align-content: flex-start">
+        <section class="colm"><div class="ch">Draft <span class="cnt">2</span></div>
+          <div class="card"><b>Sale reminder</b><div class="meta"><span class="av" style="background: #c13584">IG</span>Thu 7:30 PM</div><div class="meta">by Riya</div></div>
+          <div class="card"><b>Part 2: dry skin tips</b><div class="meta"><span class="av" style="background: #c13584">IG</span><span class="av" style="background: #cc1f1f">YT</span>Not scheduled</div><div class="meta">by Riya</div></div>
+        </section>
+        <section class="colm"><div class="ch">In review <span class="cnt">2</span></div>
+          <div class="card" style="box-shadow: 0 0 0 2px #fc69ff"><b>3 budget skincare tips</b><div class="meta"><span class="av" style="background: #c13584">IG</span><span class="av" style="background: #cc1f1f">YT</span><span class="av" style="background: #0a66c2">in</span><span class="av" style="background: #1877f2">f</span><span class="av" style="background: #000">X</span></div><div class="meta">Thu 7:30 PM · 2 comments</div><div class="meta" style="color: #f2c45a">Needs approval within 1 day 6 h</div></div>
+          <div class="card"><b>Studio tour</b><div class="meta"><span class="av" style="background: #0a66c2">in</span>Wed 10:00 AM</div><div class="meta">Waiting for Aman</div></div>
+        </section>
+        <section class="colm"><div class="ch">Changes requested <span class="cnt">1</span></div>
+          <div class="card"><b>Serum review</b><div class="meta"><span class="av" style="background: #c13584">IG</span>Sat 2:00 PM</div><div style="color: #ff9b9b">"Remove the price claim in line 2"</div></div>
+        </section>
+        <section class="colm"><div class="ch">Approved → scheduled <span class="cnt">3</span></div>
+          <div class="card"><b>Night routine reel</b><div class="meta"><span class="av" style="background: #c13584">IG</span><span class="av" style="background: #1877f2">f</span>Wed 7:00 PM</div><div class="meta" style="color: #5fe0b4">Approved by Aman</div></div>
+          <div class="card"><b>Weekend vlog cut</b><div class="meta"><span class="av" style="background: #c13584">IG</span><span class="av" style="background: #cc1f1f">YT</span><span class="av" style="background: #000">X</span>Sat 6:30 PM</div><div class="meta" style="color: #5fe0b4">Approved by Aman</div></div>
+          <div class="card"><b>Toner myths</b><div class="meta"><span class="av" style="background: #c13584">IG</span>Thu 6:00 PM</div><div class="meta" style="color: #5fe0b4">Approved by client</div></div>
+        </section>
+        <div style="flex: 1 1 100%; font-size: 12px; color: #999999; line-height: 1.6">Rules: only approved posts get published. If a post isn't approved by its time, it's held and you get a notification. Editing an approved post sends it back to review.</div>
+      </main>
+      <aside style="flex: 1 1 340px; max-width: 400px; background: #1a1919; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 600">Review: 3 budget skincare tips</h2>
+        <div style="display: flex; gap: 6px; font-size: 12px; flex-wrap: wrap"><span style="background: #612bd3; border-radius: 6px; padding: 5px 10px">Instagram</span><span style="background: #313030; border-radius: 6px; padding: 5px 10px">YouTube</span><span style="background: #313030; border-radius: 6px; padding: 5px 10px">LinkedIn</span><span style="background: #313030; border-radius: 6px; padding: 5px 10px">+2</span></div>
+        <div style="display: flex; gap: 12px">
+          <div style="width: 96px; height: 170px; border-radius: 10px; background: #2b2160; flex: none; display: flex; align-items: center; justify-content: center; font-size: 12px">▶ Reel</div>
+          <div style="font-size: 12px; line-height: 1.5">Stop wasting money on expensive serums. Oily skin? Yeh 3 tips <mark style="background: #5a3a1a; color: #f2c08a">under ₹500</mark> try karo… <a href="PreviewMobile.dc.html">Open full preview</a></div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px; font-size: 12px; line-height: 1.5">
+          <div style="background: #242323; border-radius: 8px; padding: 10px"><b>Aman</b> <span style="color: #999999">· 10 min ago</span><div>On "under ₹500": can we say "budget-friendly" instead? Prices change.</div></div>
+          <div style="background: #242323; border-radius: 8px; padding: 10px; margin-left: 18px"><b>Riya</b> <span style="color: #999999">· 2 min ago</span><div>Kept ₹500 in YouTube title only, changed IG caption.</div></div>
+          <label for="cm" style="font-weight: 600">Add a comment</label>
+          <textarea id="cm" rows="2" style="background: #242323; border: 1px solid #313030; border-radius: 8px; color: #fff; font: 400 13px 'Plus Jakarta Sans', sans-serif; padding: 10px; resize: none">Looks good to me.</textarea>
+        </div>
+        <div style="display: flex; gap: 10px; margin-top: auto">
+          <button style="flex: 1; height: 44px; border: 0; border-radius: 8px; background: #313030; color: #fff; font: 600 14px 'Plus Jakarta Sans', sans-serif">Request changes</button>
+          <button style="flex: 1; height: 44px; border: 0; border-radius: 8px; background: #612bd3; color: #fff; font: 600 14px 'Plus Jakarta Sans', sans-serif">Approve</button>
+        </div>
+        <div style="font-size: 11px; color: #999999">Comments reuse Postiz's existing preview-comments system</div>
+      </aside>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
