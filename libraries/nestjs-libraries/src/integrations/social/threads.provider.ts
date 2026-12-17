@@ -1,5 +1,6 @@
 import {
   CaptionGuidelines,
+  PostMetricLabels,
   AnalyticsData,
   AuthTokenDetails,
   PendingCheckResponse,
@@ -40,6 +41,14 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
   maxLength() {
     return 500;
   }
+
+  // which postAnalytics labels hold the metrics Compare and Insights use
+  postMetricLabels: PostMetricLabels = {
+    views: ['Views'],
+    likes: ['Likes'],
+    comments: ['Replies'],
+    shares: ['Reposts'],
+  };
 
   captionGuidelines(): CaptionGuidelines {
     return {

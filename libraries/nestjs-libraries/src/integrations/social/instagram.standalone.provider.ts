@@ -1,5 +1,6 @@
 import {
   CaptionGuidelines,
+  PostMetricLabels,
   AuthTokenDetails,
   PostDetails,
   PostResponse,
@@ -39,6 +40,16 @@ export class InstagramStandaloneProvider
   maxLength() {
     return 2200;
   }
+
+  // which postAnalytics labels hold the metrics Compare and Insights use
+  postMetricLabels: PostMetricLabels = {
+    views: ['Views'],
+    likes: ['Likes'],
+    comments: ['Comments'],
+    shares: ['Shares'],
+    saves: ['Saves'],
+    follows: ['Follows'],
+  };
 
   captionGuidelines(): CaptionGuidelines {
     return {

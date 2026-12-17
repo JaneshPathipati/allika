@@ -5,6 +5,7 @@ import {
   PostDetails,
   PostResponse,
   CaptionGuidelines,
+  PostMetricLabels,
   SocialProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { Integration } from '@prisma/client';
@@ -63,6 +64,12 @@ export class PinterestProvider
   maxLength() {
     return 500;
   }
+
+  // which postAnalytics labels hold the metrics Compare and Insights use
+  postMetricLabels: PostMetricLabels = {
+    views: ['Impressions'],
+    saves: ['Saves'],
+  };
 
   captionGuidelines(): CaptionGuidelines {
     return {

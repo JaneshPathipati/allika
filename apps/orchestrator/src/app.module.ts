@@ -6,6 +6,7 @@ import { EmailActivity } from '@gitroom/orchestrator/activities/email.activity';
 import { IntegrationsActivity } from '@gitroom/orchestrator/activities/integrations.activity';
 import { MediaActivity } from '@gitroom/orchestrator/activities/media.activity';
 import { CaptionActivity } from '@gitroom/orchestrator/activities/caption.activity';
+import { PostMetricsActivity } from '@gitroom/orchestrator/activities/post.metrics.activity';
 import { HealthController } from '@gitroom/orchestrator/health.controller';
 
 const activities = [
@@ -14,6 +15,7 @@ const activities = [
   IntegrationsActivity,
   MediaActivity,
   CaptionActivity,
+  PostMetricsActivity,
 ];
 @Module({
   imports: [

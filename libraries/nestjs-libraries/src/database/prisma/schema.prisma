@@ -9,26 +9,27 @@ datasource db {
 }
 
 model Organization {
-  brandProfile       BrandProfile?
-  postExamples       PostExample[]
-  id                 String              @id @default(uuid())
-  name               String
-  description        String?
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
-  deletedAt          DateTime?
-  shortlink          ShortLinkPreference @default(ASK)
-  Comments           Comments[]
-  customers          Customer[]
-  errors             Errors[]
-  Integration        Integration[]
-  media              Media[]
-  notifications      Notifications[]
-  post               Post[]              @relation("organization")
-  tags               Tags[]
-  users              UserOrganization[]
-  captionGenerations CaptionGeneration[]
-  aiRules            AiRule[]
+  brandProfile        BrandProfile?
+  postExamples        PostExample[]
+  postMetricSnapshots PostMetricSnapshot[]
+  id                  String               @id @default(uuid())
+  name                String
+  description         String?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  deletedAt           DateTime?
+  shortlink           ShortLinkPreference  @default(ASK)
+  Comments            Comments[]
+  customers           Customer[]
+  errors              Errors[]
+  Integration         Integration[]
+  media               Media[]
+  notifications       Notifications[]
+  post                Post[]               @relation("organization")
+  tags                Tags[]
+  users               UserOrganization[]
+  captionGenerations  CaptionGeneration[]
+  aiRules             AiRule[]
 
   @@index([deletedAt])
 }
@@ -486,4 +487,32 @@ model PostExample {
   organization   Organization @relation(fields: [organizationId], references: [id])
 
   @@index([organizationId, provider, publishedAt])
+}
+
+// A published post's metrics as its platform reported them, mapped to the
+// metrics every platform can be compared on (Compare / Insights).
+// ageBucket: 1h | 24h | 7d (the first capture in that age window, kept) or
+// latest (overwritten by every capture)
+model PostMetricSnapshot {
+  id             String       @id @default(uuid())
+  organizationId String
+  postId         String
+  integrationId  String
+  provider       String
+  // the posts made together for several channels (Post.batchId, else group)
+  batch          String
+  ageBucket      String
+  capturedAt     DateTime     @default(now())
+  views          Int?
+  likes          Int?
+  comments       Int?
+  shares         Int?
+  saves          Int?
+  follows        Int?
+  raw            Json?
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  @@unique([postId, ageBucket])
+  @@index([organizationId, ageBucket, provider])
+  @@index([organizationId, batch])
 }

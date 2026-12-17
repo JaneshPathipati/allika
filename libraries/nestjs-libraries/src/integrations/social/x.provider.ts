@@ -3,6 +3,7 @@ import { createHmac, randomBytes } from 'crypto';
 import { parseFragment } from 'parse5';
 import {
   CaptionGuidelines,
+  PostMetricLabels,
   AnalyticsData,
   AuthTokenDetails,
   PendingCheckResponse,
@@ -106,6 +107,18 @@ export class XProvider extends SocialAbstract implements SocialProvider {
       : !!additionalSettings;
     return isTwitterPremium ? 4000 : 280;
   }
+
+  // which postAnalytics labels hold the metrics Compare and Insights use
+  postMetricLabels: PostMetricLabels = {
+    views: ['Impressions'],
+    likes: ['Likes'],
+    comments: ['Replies'],
+    shares: ['Retweets'],
+    saves: ['Bookmarks'],
+  };
+
+  // X charges for every read, so its post metrics are read once a day
+  metricsRefreshHours = 24;
 
   captionGuidelines(): CaptionGuidelines {
     return {

@@ -1,5 +1,6 @@
 import {
   CaptionGuidelines,
+  PostMetricLabels,
   AnalyticsBreakdown,
   AnalyticsData,
   AuthTokenDetails,
@@ -72,6 +73,12 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
   maxLength() {
     return 63206;
   }
+
+  // which postAnalytics labels hold the metrics Compare and Insights use
+  postMetricLabels: PostMetricLabels = {
+    views: ['Impressions'],
+    likes: ['Reactions'],
+  };
 
   captionGuidelines(): CaptionGuidelines {
     return {

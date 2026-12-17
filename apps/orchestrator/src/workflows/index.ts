@@ -8,3 +8,4 @@ export * from './process.media.workflow';
 export * from './encrypt.tokens.workflow';
 export * from './caption.learning.workflow';
 export * from './caption.learning.nightly.workflow';
+export * from './post.metrics.workflow';

@@ -173,6 +173,11 @@ export class CaptionMemoryService {
     return { saved: true };
   }
 
+  // 7-day results of a published post, so the best examples go first
+  setExampleMetrics(postId: string, metrics: Record<string, number | null>) {
+    return this._memoryRepository.setExampleMetrics(postId, metrics);
+  }
+
   organizationsToLearn() {
     return this._memoryRepository.organizationsToLearn();
   }

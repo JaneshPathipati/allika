@@ -1,5 +1,6 @@
 import {
   CaptionGuidelines,
+  PostMetricLabels,
   AnalyticsData,
   AuthTokenDetails,
   PendingCheckResponse,
@@ -80,6 +81,13 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
   maxLength() {
     return 5000;
   }
+
+  // which postAnalytics labels hold the metrics Compare and Insights use
+  postMetricLabels: PostMetricLabels = {
+    views: ['Views'],
+    likes: ['Likes'],
+    comments: ['Comments'],
+  };
 
   captionGuidelines(): CaptionGuidelines {
     return {

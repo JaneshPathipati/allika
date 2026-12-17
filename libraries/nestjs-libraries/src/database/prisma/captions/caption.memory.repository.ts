@@ -119,6 +119,13 @@ export class CaptionMemoryRepository {
     });
   }
 
+  async setExampleMetrics(postId: string, metrics: Prisma.InputJsonValue) {
+    await this._example.model.postExample.updateMany({
+      where: { postId },
+      data: { metrics7d: metrics },
+    });
+  }
+
   // Workspaces with edits the learning job has not looked at yet
   async organizationsToLearn() {
     const rows = await this._signal.model.captionSignal.findMany({

@@ -16,6 +16,7 @@ import { NotificationsController } from '@gitroom/backend/api/routes/notificatio
 import { PublicController } from '@gitroom/backend/api/routes/public.controller';
 import { RootController } from '@gitroom/backend/api/routes/root.controller';
 import { CaptionsController } from '@gitroom/backend/api/routes/captions.controller';
+import { CompareController } from '@gitroom/backend/api/routes/compare.controller';
 import { MonitorController } from '@gitroom/backend/api/routes/monitor.controller';
 import { NoAuthIntegrationsController } from '@gitroom/backend/api/routes/no.auth.integrations.controller';
 import { AuthProviderManager } from '@gitroom/backend/services/auth/providers/providers.manager';
@@ -30,6 +31,7 @@ const authenticatedController = [
   MediaController,
   NotificationsController,
   CaptionsController,
+  CompareController,
 ];
 @Module({
   imports: [UploadModule],

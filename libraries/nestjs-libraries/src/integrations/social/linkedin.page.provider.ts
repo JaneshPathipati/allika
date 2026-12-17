@@ -1,4 +1,5 @@
 import {
+  PostMetricLabels,
   AnalyticsData,
   AuthTokenDetails,
   PostDetails,
@@ -22,6 +23,13 @@ export class LinkedinPageProvider
   override identifier = 'linkedin-page';
   override name = 'LinkedIn Page';
   override isBetweenSteps = true;
+  // which postAnalytics labels hold the metrics Compare and Insights use
+  postMetricLabels: PostMetricLabels = {
+    views: ['Impressions'],
+    likes: ['Likes'],
+    comments: ['Comments'],
+    shares: ['Shares'],
+  };
   multiAdd = true;
   pageRequiredToPost = true;
   override refreshWait = true;

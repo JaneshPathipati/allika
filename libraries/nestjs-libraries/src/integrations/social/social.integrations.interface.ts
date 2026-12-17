@@ -222,6 +222,20 @@ export type CaptionGuidelines = {
   postingTimes?: string[];
 };
 
+// The metrics every platform can be compared on (Compare / Insights)
+export type PostMetricKey =
+  | 'views'
+  | 'likes'
+  | 'comments'
+  | 'shares'
+  | 'saves'
+  | 'follows';
+
+// Which postAnalytics labels hold each common metric, in order of preference:
+// the first label the platform returned is used; a metric left out is not
+// reported by this platform
+export type PostMetricLabels = Partial<Record<PostMetricKey, string[]>>;
+
 export interface SocialProvider
   extends IAuthenticator,
     ISocialMediaIntegration {
@@ -246,6 +260,9 @@ export interface SocialProvider
   dto?: any;
   maxLength: (additionalSettings?: any, settings?: any) => number;
   captionGuidelines?(): CaptionGuidelines;
+  postMetricLabels?: PostMetricLabels;
+  // how long post metrics stay fresh, for platforms that charge per read
+  metricsRefreshHours?: number;
   checkValidity(
     posts: Array<{ path: string; thumbnail?: string; alt?: string }[]>,
     settings: any,

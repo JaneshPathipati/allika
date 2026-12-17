@@ -63,6 +63,27 @@ export const useMenuItem = () => {
       path: '/upload',
     },
     {
+      name: t('compare', 'Compare'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="20"
+          height="20"
+          viewBox="0 0 20 20"
+          fill="none"
+        >
+          <path
+            d="M3 6H16M16 6L12.5 2.5M16 6L12.5 9.5M17 14H4M4 14L7.5 10.5M4 14L7.5 17.5"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+      path: '/compare',
+    },
+    {
       name: t('analytics', 'Analytics'),
       icon: (
         <svg

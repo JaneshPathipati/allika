@@ -157,3 +157,64 @@ Every scheduled draft logs a "final" signal with a word-level edit distance
 changed. `GET /captions/edit-distance` returns the weekly average per
 platform. The chart for it belongs to Insights (Phase 6); this phase only
 records and serves it.
+
+## 2026-12-17 · Phase 5 · What "a post group" is
+
+In this fork each channel's post gets its own `Post.group`; posts created
+together for several channels share `Post.batchId`. Compare groups posts by
+`batchId` (falling back to `group` for posts made one at a time) and lists a
+batch when it was published to 2+ different channels.
+
+## 2026-12-17 · Phase 5 · When numbers are read
+
+A new hourly Temporal workflow (`postMetricsWorkflow`, started with the other
+infinite workflows when RUN_CRON is set) reads every published post of the
+last 30 days that is due, at most 200 reads per run, one after another:
+
+- at 1–3 h, 24–36 h and 7–8 days after publishing, the first reading in each
+  window is kept as that age's numbers (`PostMetricSnapshot.ageBucket`);
+- otherwise "latest" is refreshed every hour while the post is under 2 days
+  old, every 6 h until 8 days, then daily.
+
+A provider can ask for a longer pause with `metricsRefreshHours`; X sets 24
+because X charges per read. Opening content in Compare reads the posts that
+have no numbers at all yet, once, so the page works without the job. If an
+age window was missed, the table shows the latest numbers and says so
+("Latest numbers, …"), and Claude is told the same.
+
+## 2026-12-17 · Phase 5 · Which platform numbers count as what
+
+Each provider maps its own `postAnalytics` labels to views, likes, comments,
+shares, saves and follows (`postMetricLabels`). Facebook views are its
+"Impressions" (unique media views) and likes its "Reactions"; LinkedIn Page
+and Pinterest views are impressions; Threads and X replies count as comments.
+Google Business Profile and the LinkedIn profile report no post numbers and
+show "This platform does not report post numbers". Engagement rate is
+(likes + comments + shares + saves) / views over the metrics the platform
+reports.
+
+## 2026-12-17 · Phase 5 · "vs your average" and "New followers"
+
+"vs your average" compares a post with the same channel's posts at the same
+age over the last 90 days, other content only, once there are 3 of them;
+before that it shows "—" and "Your average shows after 3 posts". "New
+followers" sums the follows a platform attributes to the post; only Instagram
+reports this today, so the tile says how many platforms it covers, or "Not
+reported per post by these platforms". No account-level follower deltas are
+guessed.
+
+## 2026-12-17 · Phase 5 · The summary
+
+"What this tells you" is written by Claude from the table only (no other
+data), in 2–3 sentences, and cached for 7 days per set of numbers so
+reloading the page does not call Claude again. It is not shown until at least
+one platform has numbers.
+
+## 2026-12-17 · Phase 5 · Testing without published posts
+
+The build account has one channel (Instagram) and no published posts, and
+nothing was published to it. The real empty state was checked; the table,
+tiles, averages, windows and summary were checked with temporary published
+posts and snapshots inserted into the local database and deleted afterwards.
+The platform reads themselves (`checkPostAnalytics` + label mapping) run
+for real once a post is published.
