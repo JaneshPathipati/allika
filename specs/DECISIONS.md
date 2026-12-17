@@ -294,3 +294,49 @@ Published, Failed); In review / Changes requested / Approved arrive with
 Approvals in Phase 9 through the same chip. Content categories are the
 existing post tags: the left panel lists them with their colour, and a
 tagged post gets a coloured left edge.
+
+## 2026-12-17 · Phase 8 · How research runs
+
+Research runs on every "Generate", in parallel with loading the AI rules,
+and is best-effort: if every source fails, the text is written without it.
+The query plan (5–10 queries from the topic, key points, products, niche,
+month, region India) is built in code, not by another Claude call. All
+queries go to one Claude call with the web search tool, capped at 4 searches
+(the spec's "3–5 per post"), located in India / Asia/Kolkata, with a 60 s
+budget. A second Claude call turns web notes, YouTube results and the user's
+own hashtag results into candidates, hooks, angles and warnings.
+
+## 2026-12-17 · Phase 8 · Caching
+
+ResearchCache holds each source's answer by (source, query, region) for 12
+hours; expired rows are cleared when hashtag stats are rebuilt. The finished
+brief is also kept in Redis for 12 hours (hot key by workspace, niche, topic,
+key points and platforms), so regenerating the same content costs no searches.
+The brief is stored with the generation, so refine and regenerate reuse it.
+
+## 2026-12-17 · Phase 8 · YouTube and Instagram sources
+
+YouTube search uses the YouTube Data API with a server key in
+YOUTUBE_API_KEY (search.list for the top videos of the last 30 days in India,
+then videos.list for tags and views; 2 queries a post, about 202 quota
+units). Without the key the source is skipped. Instagram Hashtag Search is not
+built: it needs Meta App Review (phases.md). Allika's anonymised cross-user
+data is not used: there is no consent flow yet, so only the workspace's own
+results are.
+
+## 2026-12-17 · Phase 8 · Hashtag scores
+
+score = 0.45 relevance (from Claude) + 0.2 recent activity (the tag appears in
+this run's web or YouTube results) + 0.15 size (niche 1, medium 0.8, broad
+0.3) + 0.2 own results (0.5 + the tag's lift over the workspace's average
+engagement rate, from HashtagStat; 0.5 when unknown). Tags named under
+warnings are dropped; the top 15 go to the writer with their reasons.
+HashtagStat is rebuilt per workspace from the 7-day numbers of published
+posts at most every 12 hours, when research runs.
+
+## 2026-12-17 · Phase 8 · Showing it
+
+Step 2 (AI text) gets a folded "What the AI researched" panel: hashtag ideas
+with scores (the reason on hover), hooks, timely angles and what to avoid,
+and the sources used. Not in the mockup; added so the user can see why the
+writer chose its hashtags.

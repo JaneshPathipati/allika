@@ -505,6 +505,7 @@ export const UploadSchedulePage: FC = () => {
           channels={channels}
           timing={timing}
           setTiming={setTiming}
+          research={card?.research || null}
           onEditBrief={() => setStep(1)}
           onPreview={() => setStep(3)}
           onSchedule={schedule}

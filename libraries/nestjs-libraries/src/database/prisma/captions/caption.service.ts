@@ -18,6 +18,10 @@ import {
   ContentCard,
   ClaudeService,
 } from '@gitroom/nestjs-libraries/claude/claude.service';
+import {
+  ResearchResult,
+  ResearchService,
+} from '@gitroom/nestjs-libraries/database/prisma/research/research.service';
 import { DeepgramService } from '@gitroom/nestjs-libraries/deepgram/deepgram.service';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import {
@@ -59,6 +63,12 @@ export type CaptionLimits = CaptionPlatform & {
   identifier: string;
 };
 
+// the content card as stored with a generation, with the research brief
+type ResearchedCard = ContentCard & {
+  transcript?: string;
+  research?: ResearchResult | null;
+};
+
 const isPublicUrl = (url?: string | null) => !!url && /^https?:\/\//.test(url);
 
 @Injectable()
@@ -68,7 +78,8 @@ export class CaptionService {
     private _claudeService: ClaudeService,
     private _deepgramService: DeepgramService,
     private _integrationManager: IntegrationManager,
-    private _memoryService: CaptionMemoryService
+    private _memoryService: CaptionMemoryService,
+    private _researchService: ResearchService
   ) {}
 
   private async memory(org: string): Promise<Memory> {
@@ -88,8 +99,24 @@ export class CaptionService {
       throw new BadRequestException('Select at least one connected channel');
     }
 
-    const card = await this.understand(org, body);
-    const memory = await this.memory(org);
+    const understood = await this.understand(org, body);
+    const [memory, research] = await Promise.all([
+      this.memory(org),
+      // research is best-effort: the text is written without it if it fails
+      this._researchService
+        .research(
+          org,
+          understood,
+          body.niche,
+          channels.map((p) => p.providerIdentifier)
+        )
+        .catch((err) => {
+          console.log('Caption research failed', err?.message);
+          return null;
+        }),
+    ]);
+    // kept with the generation, so refine and regenerate use it too
+    const card = { ...understood, research };
 
     const written = (
       await Promise.all(
@@ -315,10 +342,13 @@ export class CaptionService {
       brief.niche
     );
 
+    const { research, ...plainCard } = card as ResearchedCard;
+    const researchBrief = this._researchService.forWriter(research);
     let caption = this.clean(
       await this._claudeService.writeCaption({
         platform: limits,
-        card,
+        card: plainCard,
+        research: researchBrief,
         brief,
         rules: forChannel,
         brandProfile: memory.brandProfile,
@@ -334,7 +364,8 @@ export class CaptionService {
       caption = this.clean(
         await this._claudeService.writeCaption({
           platform: limits,
-          card,
+          card: plainCard,
+          research: researchBrief,
           brief,
           rules: forChannel,
           brandProfile: memory.brandProfile,

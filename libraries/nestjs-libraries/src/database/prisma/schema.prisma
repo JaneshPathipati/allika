@@ -13,6 +13,7 @@ model Organization {
   postExamples        PostExample[]
   postMetricSnapshots PostMetricSnapshot[]
   postingGoals        PostingGoal[]
+  hashtagStats        HashtagStat[]
   id                  String               @id @default(uuid())
   name                String
   description         String?
@@ -537,4 +538,35 @@ model PostingGoal {
 
   @@index([organizationId, deletedAt])
   @@index([integrationId])
+}
+
+// Research agent: one source's answer to one query, reused while fresh
+model ResearchCache {
+  id        String   @id @default(uuid())
+  source    String // web | youtube
+  query     String
+  region    String
+  result    Json
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@unique([source, query, region])
+  @@index([expiresAt])
+}
+
+// Research agent: how a hashtag did in the workspace's own published posts
+model HashtagStat {
+  id                    String       @id @default(uuid())
+  organizationId        String
+  hashtag               String
+  platform              String
+  niche                 String       @default("")
+  uses                  Int
+  averageEngagementRate Float?
+  lastUsed              DateTime
+  updatedAt             DateTime     @updatedAt
+  organization          Organization @relation(fields: [organizationId], references: [id])
+
+  @@unique([organizationId, hashtag, platform, niche])
+  @@index([organizationId, platform])
 }

@@ -54,10 +54,19 @@ export type Brief = {
   hashtagsInComment: boolean;
 };
 
+export type Research = {
+  hashtags: { tag: string; score: number; reason: string }[];
+  hooks: string[];
+  angles: string[];
+  warnings: string[];
+  sources: { web: boolean; youtube: boolean; ownPosts: number };
+};
+
 export type ContentCard = {
   topic?: string;
   spokenLanguage?: string;
   transcript?: string;
+  research?: Research | null;
 };
 
 export type Rule = {

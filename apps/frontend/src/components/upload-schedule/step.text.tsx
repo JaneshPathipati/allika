@@ -12,6 +12,7 @@ import {
   Brief,
   Draft,
   Media,
+  Research,
   Rule,
 } from '@gitroom/frontend/components/upload-schedule/upload.types';
 import {
@@ -69,6 +70,7 @@ export const StepText: FC<{
   onPreview: () => void;
   onSchedule: () => void;
   scheduling: boolean;
+  research?: Research | null;
 }> = (props) => {
   const t = useT();
   const toaster = useToaster();
@@ -155,6 +157,8 @@ export const StepText: FC<{
             {t('edit_brief', 'Edit brief')}
           </button>
         </div>
+
+        {props.research && <ResearchPanel research={props.research} />}
 
         <div className="rounded-[12px] border border-ai/40 bg-ai/5 p-[14px] flex flex-col gap-[10px]">
           <div className="text-[14px]">
@@ -256,6 +260,79 @@ export const StepText: FC<{
         </button>
       </div>
     </div>
+  );
+};
+
+// What the research agent found and gave the writer, folded by default
+const ResearchPanel: FC<{ research: Research }> = ({ research }) => {
+  const t = useT();
+  const sources = [
+    research.sources.web ? t('research_source_web', 'web search') : '',
+    research.sources.youtube ? t('research_source_youtube', 'YouTube') : '',
+    research.sources.ownPosts
+      ? t('research_source_own', 'your past posts')
+      : '',
+  ].filter(Boolean);
+  return (
+    <details className="rounded-[12px] border border-newTableBorder bg-newBgLineColor p-[14px] text-[13px]">
+      <summary className="cursor-pointer select-none">
+        <b>{t('research_title', 'What the AI researched')}</b>{' '}
+        <span className="text-textItemBlur text-[12px]">
+          {t('research_from', 'from')} {sources.join(', ')}
+        </span>
+      </summary>
+      <div className="flex flex-col gap-[12px] mt-[12px]">
+        {research.hashtags.length > 0 && (
+          <div className="flex flex-col gap-[6px]">
+            <div className="text-textItemBlur text-[12px]">
+              {t('research_hashtags', 'Hashtag ideas, best first')}
+            </div>
+            <div className="flex flex-wrap gap-[6px]">
+              {research.hashtags.map((p) => (
+                <span
+                  key={p.tag}
+                  title={p.reason}
+                  className="px-[8px] py-[3px] rounded-[6px] bg-newBgColorInner border border-newTableBorder"
+                >
+                  #{p.tag}{' '}
+                  <span className="text-textItemBlur">
+                    {Math.round(p.score * 100)}
+                  </span>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+        {research.hooks.length > 0 && (
+          <div className="flex flex-col gap-[4px]">
+            <div className="text-textItemBlur text-[12px]">
+              {t('research_hooks', 'Hooks that work now')}
+            </div>
+            {research.hooks.map((p) => (
+              <div key={p}>· {p}</div>
+            ))}
+          </div>
+        )}
+        {research.angles.length > 0 && (
+          <div className="flex flex-col gap-[4px]">
+            <div className="text-textItemBlur text-[12px]">
+              {t('research_angles', 'Timely angles')}
+            </div>
+            {research.angles.map((p) => (
+              <div key={p}>· {p}</div>
+            ))}
+          </div>
+        )}
+        {research.warnings.length > 0 && (
+          <div className="flex flex-col gap-[4px] text-amber-400">
+            <div className="text-[12px]">{t('research_avoid', 'Avoid')}</div>
+            {research.warnings.map((p) => (
+              <div key={p}>· {p}</div>
+            ))}
+          </div>
+        )}
+      </div>
+    </details>
   );
 };
 
