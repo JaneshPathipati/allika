@@ -1,0 +1,1539 @@
+diff --git a/apps/backend/src/api/routes/captions.controller.ts b/apps/backend/src/api/routes/captions.controller.ts
+index 6e2a918f..328d6b28 100644
+--- a/apps/backend/src/api/routes/captions.controller.ts
++++ b/apps/backend/src/api/routes/captions.controller.ts
+@@ -32,6 +32,11 @@ export class CaptionsController {
+     return this._captionService.generate(org.id, body);
+   }
+ 
++  @Get('/limits')
++  limits(@GetOrgFromRequest() org: Organization) {
++    return this._captionService.limits(org.id);
++  }
++
+   @Post('/drafts/:id/refine')
+   @CheckPolicies([AuthorizationActions.Create, Sections.POSTS_PER_MONTH])
+   refine(
+diff --git a/apps/frontend/src/components/upload-schedule/upload.schedule.preview.styles.ts b/apps/frontend/src/components/upload-schedule/upload.schedule.preview.styles.ts
+new file mode 100644
+index 00000000..be12e045
+--- /dev/null
++++ b/apps/frontend/src/components/upload-schedule/upload.schedule.preview.styles.ts
+@@ -0,0 +1,95 @@
++// Upload & Schedule, step 3: how each platform's feed looks around a post.
++// Keyed by provider identifier like the post editor's preview list
++// (new-launch/providers/show.all.providers.tsx), so the generic preview never
++// checks which platform it draws. The limits the text is checked against come
++// from the backend (captionGuidelines), this is only the look.
++export type PreviewStyle = {
++  // the page behind the post on the web and in the app
++  webBg: string;
++  phoneBg: string;
++  // the words that unfold folded text
++  more: string;
++  // a video plays full screen with the text over it (Reels, Shorts)
++  reel: boolean;
++  // round profile pictures, square ones for pages and companies
++  roundAvatar: boolean;
++  // where the post shows, like "feed" or "timeline"
++  web: string;
++  phone: string;
++};
++
++const defaultStyle: PreviewStyle = {
++  webBg: '#f0f2f5',
++  phoneBg: '#f0f2f5',
++  more: '… more',
++  reel: false,
++  roundAvatar: true,
++  web: 'web',
++  phone: 'app',
++};
++
++const instagram: PreviewStyle = {
++  webBg: '#fafafa',
++  phoneBg: '#000000',
++  more: '… more',
++  reel: true,
++  roundAvatar: true,
++  web: 'web',
++  phone: 'Reel',
++};
++
++const linkedin: PreviewStyle = {
++  webBg: '#f4f2ee',
++  phoneBg: '#f4f2ee',
++  more: '…see more',
++  reel: false,
++  roundAvatar: false,
++  web: 'feed',
++  phone: 'app',
++};
++
++const previewStyles: Record<string, PreviewStyle> = {
++  instagram,
++  'instagram-standalone': instagram,
++  facebook: {
++    webBg: '#f0f2f5',
++    phoneBg: '#000000',
++    more: '… See more',
++    reel: true,
++    roundAvatar: true,
++    web: 'Page feed',
++    phone: 'Reel',
++  },
++  youtube: {
++    webBg: '#ffffff',
++    phoneBg: '#000000',
++    more: '',
++    reel: true,
++    roundAvatar: true,
++    web: 'Shorts on desktop',
++    phone: 'Short',
++  },
++  linkedin,
++  'linkedin-page': linkedin,
++  x: {
++    webBg: '#ffffff',
++    phoneBg: '#ffffff',
++    more: '… Show more',
++    reel: false,
++    roundAvatar: true,
++    web: 'timeline',
++    phone: 'app',
++  },
++  threads: {
++    webBg: '#ffffff',
++    phoneBg: '#ffffff',
++    more: '… more',
++    reel: false,
++    roundAvatar: true,
++    web: 'web',
++    phone: 'app',
++  },
++};
++
++export const previewStyle = (identifier: string): PreviewStyle =>
++  previewStyles[identifier] || defaultStyle;
+diff --git a/apps/frontend/src/components/upload-schedule/upload.schedule.preview.tsx b/apps/frontend/src/components/upload-schedule/upload.schedule.preview.tsx
+new file mode 100644
+index 00000000..28173cbb
+--- /dev/null
++++ b/apps/frontend/src/components/upload-schedule/upload.schedule.preview.tsx
+@@ -0,0 +1,1070 @@
++'use client';
++
++import React, { FC, useCallback, useMemo, useState } from 'react';
++import clsx from 'clsx';
++import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
++import { useToaster } from '@gitroom/react/toaster/toaster';
++import { useT } from '@gitroom/react/translation/get.transation.service.client';
++import { Integrations } from '@gitroom/frontend/components/launches/calendar.context';
++import { PlatformIcon } from '@gitroom/frontend/components/ui/platform.icon.component';
++import ImageWithFallback from '@gitroom/react/helpers/image.with.fallback';
++import {
++  PreviewStyle,
++  previewStyle,
++} from '@gitroom/frontend/components/upload-schedule/upload.schedule.preview.styles';
++
++export type Media = {
++  id: string;
++  path: string;
++  thumbnail?: string;
++  type?: string;
++  name?: string;
++};
++
++// What the browser reads from the picked file
++export type MediaInfo = {
++  width: number;
++  height: number;
++  duration?: number;
++};
++
++export type Limits = {
++  name: string;
++  maxLength: number;
++  maxHashtags?: number;
++  visibleCharacters?: number;
++  titleMaxLength?: number;
++  titleSettingsKey?: string;
++  tagsMaxTotalLength?: number;
++  tagsSettingsKey?: string;
++  aspectRatios?: string[];
++  maxVideoSeconds?: number;
++};
++
++export type Draft = {
++  id: string;
++  integrationId: string;
++  provider: string;
++  title: string | null;
++  text: string;
++  hashtags: string[];
++  tags: string[];
++  limits: Limits;
++};
++
++export type Check = { ok: boolean; text: string };
++
++type Translate = ReturnType<typeof useT>;
++
++// The text as it will be posted: hashtags on their own line at the end
++export const postText = (draft: Draft) => {
++  const tags = draft.hashtags.map((p) => `#${p}`).join(' ');
++  return draft.text + (tags ? `\n\n${tags}` : '');
++};
++
++export const isVideo = (media: Media) =>
++  media.type === 'video' || /\.(mp4|mov|webm|m4v)$/i.test(media.path);
++
++// Without a thumbnail, a start offset makes the browser draw the first frame
++export const videoSrc = (media: Media) =>
++  media.thumbnail ? media.path : `${media.path}#t=0.1`;
++
++export const formatNumber = (value: number) => value.toLocaleString();
++
++export const formatDuration = (seconds: number) => {
++  const total = Math.round(seconds);
++  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
++};
++
++const COMMON_RATIOS = ['9:16', '4:5', '1:1', '16:9', '4:3', '3:4', '2:3', '3:2'];
++
++const ratioValue = (ratio: string) => {
++  const [width, height] = ratio.split(':').map(Number);
++  return width / height;
++};
++
++const near = (value: number, ratio: string) =>
++  Math.abs(value / ratioValue(ratio) - 1) < 0.03;
++
++// "9:16" for 1080x1920, the reduced fraction for uncommon shapes
++export const ratioLabel = (info: MediaInfo) => {
++  const value = info.width / info.height;
++  const common = COMMON_RATIOS.find((p) => near(value, p));
++  if (common) {
++    return common;
++  }
++  const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
++  const divider = gcd(info.width, info.height) || 1;
++  return `${info.width / divider}:${info.height / divider}`;
++};
++
++// Does the content's shape and length suit this channel, from the limits
++// its provider reports
++export const formatChecks = (
++  limits: Limits,
++  info: MediaInfo | null,
++  t: Translate
++): Check[] => {
++  if (!info || !info.width || !info.height) {
++    return [];
++  }
++  const checks: Check[] = [];
++  const label = ratioLabel(info);
++  if (limits.aspectRatios?.length) {
++    checks.push(
++      limits.aspectRatios.some((p) => near(info.width / info.height, p))
++        ? {
++            ok: true,
++            text: t('format_fits', '{{ratio}} fits', { ratio: label }),
++          }
++        : {
++            ok: false,
++            text: t(
++              'format_does_not_fit',
++              '{{ratio}} shows smaller or cropped here, it prefers {{ratios}}',
++              { ratio: label, ratios: limits.aspectRatios.join(', ') }
++            ),
++          }
++    );
++  }
++  if (info.duration && limits.maxVideoSeconds) {
++    checks.push(
++      info.duration <= limits.maxVideoSeconds
++        ? {
++            ok: true,
++            text: t('length_fits', 'Length {{length}} is under {{max}}', {
++              length: formatDuration(info.duration),
++              max: formatDuration(limits.maxVideoSeconds),
++            }),
++          }
++        : {
++            ok: false,
++            text: t(
++              'length_too_long',
++              'Length {{length}} is over the {{max}} limit',
++              {
++                length: formatDuration(info.duration),
++                max: formatDuration(limits.maxVideoSeconds),
++              }
++            ),
++          }
++    );
++  }
++  return checks;
++};
++
++// Everything that can go wrong with one channel's post before it is scheduled
++export const draftChecks = (
++  draft: Draft,
++  info: MediaInfo | null,
++  t: Translate
++): Check[] => {
++  const { limits } = draft;
++  const length = postText(draft).length;
++  const maxHashtags = limits.maxHashtags ?? 5;
++  const checks: Check[] = [
++    length <= limits.maxLength
++      ? {
++          ok: true,
++          text: t('text_fits', 'Text fits: {{length}} / {{max}}', {
++            length: formatNumber(length),
++            max: formatNumber(limits.maxLength),
++          }),
++        }
++      : {
++          ok: false,
++          text: t(
++            'text_too_long',
++            'Text is {{count}} characters over the {{max}} limit',
++            {
++              count: formatNumber(length - limits.maxLength),
++              max: formatNumber(limits.maxLength),
++            }
++          ),
++        },
++    {
++      ok: draft.hashtags.length <= maxHashtags,
++      text: t('hashtags_count', '{{count}} / {{max}} hashtags', {
++        count: draft.hashtags.length,
++        max: maxHashtags,
++      }),
++    },
++  ];
++
++  if (limits.visibleCharacters) {
++    const hook = draft.text.trim().split('\n')[0] || '';
++    checks.push(
++      hook.length <= limits.visibleCharacters
++        ? {
++            ok: true,
++            text: t(
++              'hook_fits',
++              'Hook fits before "more" (first {{count}} characters)',
++              { count: limits.visibleCharacters }
++            ),
++          }
++        : {
++            ok: false,
++            text: t(
++              'hook_cut',
++              'The first line is cut by "more" after {{count}} characters',
++              { count: limits.visibleCharacters }
++            ),
++          }
++    );
++  }
++
++  if (limits.titleMaxLength) {
++    const title = (draft.title || '').trim();
++    checks.push(
++      !title
++        ? { ok: false, text: t('title_missing', 'The title is empty') }
++        : {
++            ok: title.length <= limits.titleMaxLength,
++            text: t('title_length', 'Title: {{length}} / {{max}}', {
++              length: title.length,
++              max: limits.titleMaxLength,
++            }),
++          }
++    );
++  }
++
++  if (limits.tagsMaxTotalLength) {
++    const total = draft.tags
++      .map((p) => p.trim())
++      .filter(Boolean)
++      .reduce((all, p) => all + p.length + (/\s/.test(p) ? 2 : 0), 0);
++    if (total > limits.tagsMaxTotalLength) {
++      checks.push({
++        ok: false,
++        text: t('tags_too_long', 'Tags: {{length}} / {{max}} characters', {
++          length: total,
++          max: limits.tagsMaxTotalLength,
++        }),
++      });
++    }
++  }
++
++  return [...checks, ...formatChecks(limits, info, t)];
++};
++
++// "Tell AI how to change this" and "Regenerate" on one channel
++export const useDraftAi = (
++  draft: Draft,
++  onChange: (draft: Draft) => void
++) => {
++  const fetch = useFetch();
++  const toaster = useToaster();
++  const t = useT();
++  const [busy, setBusy] = useState(false);
++
++  const callAi = useCallback(
++    async (
++      path: 'refine' | 'regenerate',
++      instruction = '',
++      saveAsRule = false
++    ) => {
++      if (path === 'refine' && instruction.trim().length < 2) {
++        return false;
++      }
++      setBusy(true);
++      try {
++        const response = await fetch(`/captions/drafts/${draft.id}/${path}`, {
++          method: 'POST',
++          body: JSON.stringify(
++            path === 'refine'
++              ? {
++                  title: draft.title || '',
++                  text: draft.text,
++                  hashtags: draft.hashtags,
++                  tags: draft.tags,
++                  instruction,
++                  saveAsRule,
++                }
++              : {}
++          ),
++        });
++        if (!response.ok) {
++          throw new Error();
++        }
++        onChange(await response.json());
++        if (saveAsRule) {
++          toaster.show(
++            t('rule_saved', 'Saved as a rule for this platform'),
++            'success'
++          );
++        }
++        return true;
++      } catch (err) {
++        toaster.show(
++          t('caption_change_failed', 'Could not change the text, try again'),
++          'warning'
++        );
++        return false;
++      } finally {
++        setBusy(false);
++      }
++    },
++    [draft, onChange]
++  );
++
++  return { callAi, busy };
++};
++
++export const CheckLine: FC<{ check: Check; boxed?: boolean }> = ({
++  check,
++  boxed,
++}) => (
++  <div
++    className={clsx(
++      'flex gap-[8px] text-[12px]',
++      check.ok ? 'text-[#5fe0b4]' : 'text-[#f2c08a]',
++      boxed &&
++        clsx(
++          'rounded-[8px] border px-[10px] py-[7px]',
++          check.ok
++            ? 'bg-[#132a22] border-[#1f4a3a]'
++            : 'bg-[#2a1f14] border-[#5a3a1a]'
++        )
++    )}
++  >
++    <span aria-hidden="true">{check.ok ? '✓' : '!'}</span>
++    <span>{check.text}</span>
++  </div>
++);
++
++const Avatar: FC<{ channel?: Integrations; size: number; round: boolean }> = ({
++  channel,
++  size,
++  round,
++}) => (
++  <ImageWithFallback
++    fallbackSrc="/no-picture.jpg"
++    src={channel?.picture || '/no-picture.jpg'}
++    width={size}
++    height={size}
++    alt={channel?.name || ''}
++    className={clsx(
++      'object-cover flex-none',
++      round ? 'rounded-full' : 'rounded-[4px]'
++    )}
++    style={{ width: size, height: size }}
++  />
++);
++
++// The picked content as the platform shows it
++const MediaView: FC<{
++  media: Media | null;
++  fill?: boolean;
++  className?: string;
++}> = ({ media, fill, className }) => {
++  if (!media) {
++    return null;
++  }
++  return (
++    <div className={clsx('bg-black overflow-hidden flex-none', className)}>
++      {isVideo(media) ? (
++        <video
++          src={videoSrc(media)}
++          poster={media.thumbnail}
++          muted
++          playsInline
++          preload="metadata"
++          className={clsx(
++            'w-full h-full',
++            fill ? 'object-cover' : 'object-contain'
++          )}
++        />
++      ) : (
++        <img
++          src={media.path}
++          alt=""
++          className={clsx(
++            'w-full h-full',
++            fill ? 'object-cover' : 'object-contain'
++          )}
++        />
++      )}
++    </div>
++  );
++};
++
++// The text the way the feed folds it behind "more"
++const Folded: FC<{
++  draft: Draft;
++  style: PreviewStyle;
++  full?: boolean;
++  dim: string;
++}> = ({ draft, style, full, dim }) => {
++  const text = postText(draft);
++  const visible = draft.limits.visibleCharacters;
++  const folded = !full && !!visible && text.length > visible;
++  return (
++    <div className="whitespace-pre-line break-words">
++      {folded ? text.slice(0, visible).trimEnd() : text}
++      {folded && style.more && (
++        <span className={dim}>{` ${style.more}`}</span>
++      )}
++    </div>
++  );
++};
++
++type PostProps = {
++  draft: Draft;
++  channel?: Integrations;
++  media: Media | null;
++  large?: boolean;
++};
++
++// A post in the platform's web feed
++export const WebPost: FC<PostProps> = ({ draft, channel, media, large }) => {
++  const style = previewStyle(draft.provider);
++  const reel = style.reel && !!media && isVideo(media);
++  const name = channel?.name || draft.provider;
++  return (
++    <div
++      className={clsx(
++        'flex justify-center items-start overflow-hidden text-[#111] w-full',
++        large
++          ? 'h-[560px] gap-[24px] p-[24px] text-[14px] leading-[1.5]'
++          : 'h-[300px] gap-[10px] p-[10px] text-[11px] leading-[1.45]'
++      )}
++      style={{ background: style.webBg }}
++    >
++      {reel ? (
++        <>
++          <MediaView
++            media={media}
++            fill
++            className={clsx(
++              'rounded-[10px]',
++              large ? 'w-[290px] h-[512px]' : 'w-[140px] h-[280px]'
++            )}
++          />
++          <div
++            className={clsx(
++              'flex flex-col gap-[6px] self-end min-w-0',
++              large ? 'w-[320px]' : 'w-[120px]'
++            )}
++          >
++            <div className="flex items-center gap-[6px]">
++              <Avatar channel={channel} size={large ? 32 : 18} round />
++              <b className="truncate">{name}</b>
++            </div>
++            {!!draft.title && <b>{draft.title}</b>}
++            <div className="overflow-hidden max-h-[60%]">
++              <Folded
++                draft={draft}
++                style={style}
++                full={large}
++                dim="text-[#8e8e8e]"
++              />
++            </div>
++          </div>
++        </>
++      ) : (
++        <div
++          className={clsx(
++            'bg-white border border-[#e3e3e3] flex flex-col min-w-0',
++            large
++              ? 'w-[560px] rounded-[10px] p-[14px] gap-[10px]'
++              : 'w-[72%] rounded-[6px] p-[8px] gap-[6px]'
++          )}
++        >
++          <div className="flex gap-[8px] items-center min-w-0">
++            <Avatar
++              channel={channel}
++              size={large ? 40 : 22}
++              round={style.roundAvatar}
++            />
++            <div className="flex flex-col min-w-0">
++              <b className="truncate">{name}</b>
++              {!!channel?.display && (
++                <span className="text-[#666] truncate">
++                  {channel.display}
++                </span>
++              )}
++            </div>
++          </div>
++          {!!draft.title && <b>{draft.title}</b>}
++          <Folded draft={draft} style={style} dim="text-[#666]" />
++          <MediaView
++            media={media}
++            className={clsx(
++              'rounded-[6px] w-full',
++              large ? 'h-[300px]' : 'h-[140px]'
++            )}
++          />
++        </div>
++      )}
++    </div>
++  );
++};
++
++// A post in the platform's phone app
++export const PhonePost: FC<PostProps> = ({ draft, channel, media, large }) => {
++  const style = previewStyle(draft.provider);
++  const reel = style.reel && !!media && isVideo(media);
++  const name = channel?.name || draft.provider;
++  return (
++    <div
++      className={clsx(
++        'relative overflow-hidden w-full h-full',
++        large ? 'text-[14px] leading-[1.45]' : 'text-[9.5px] leading-[1.4]'
++      )}
++      style={{ background: reel ? '#000' : style.phoneBg }}
++    >
++      {reel ? (
++        <>
++          <MediaView media={media} fill className="absolute inset-0" />
++          <div
++            className={clsx(
++              'absolute inset-x-0 bottom-0 flex flex-col text-white bg-gradient-to-t from-black/70 to-transparent',
++              large
++                ? 'gap-[8px] pt-[60px] pb-[26px] ps-[16px] pe-[64px]'
++                : 'gap-[3px] pt-[30px] pb-[10px] ps-[8px] pe-[26px]'
++            )}
++          >
++            <div className="flex items-center gap-[6px] min-w-0">
++              <Avatar channel={channel} size={large ? 28 : 16} round />
++              <b className="truncate">{name}</b>
++            </div>
++            {!!draft.title && <b>{draft.title}</b>}
++            <Folded draft={draft} style={style} dim="opacity-70" />
++          </div>
++        </>
++      ) : (
++        <div
++          className={clsx(
++            'bg-white text-[#1d1d1d] flex flex-col',
++            large
++              ? 'mt-[44px] p-[14px] gap-[10px]'
++              : 'mt-[22px] p-[6px] gap-[4px]'
++          )}
++        >
++          <div className="flex gap-[6px] items-center min-w-0">
++            <Avatar
++              channel={channel}
++              size={large ? 36 : 18}
++              round={style.roundAvatar}
++            />
++            <b className="truncate">{name}</b>
++          </div>
++          {!!draft.title && <b>{draft.title}</b>}
++          <Folded draft={draft} style={style} dim="text-[#666]" />
++          <MediaView
++            media={media}
++            className={clsx(
++              'rounded-[8px] w-full',
++              large ? 'h-[380px]' : 'h-[150px]'
++            )}
++          />
++        </div>
++      )}
++    </div>
++  );
++};
++
++export const LaptopFrame: FC<{
++  children: React.ReactNode;
++  large?: boolean;
++}> = ({ children, large }) => (
++  <div className="flex flex-col items-center w-full">
++    <div
++      className={clsx(
++        'w-full bg-[#2a2a2a]',
++        large
++          ? 'rounded-t-[16px] pt-[14px] px-[14px]'
++          : 'rounded-t-[12px] pt-[10px] px-[10px]'
++      )}
++    >
++      <div
++        className={clsx(
++          'bg-[#3a3a3a] rounded-t-[6px] flex items-center gap-[5px] px-[8px]',
++          large ? 'h-[30px]' : 'h-[22px]'
++        )}
++      >
++        {[0, 1, 2].map((p) => (
++          <span key={p} className="w-[7px] h-[7px] rounded-full bg-[#6b6b6b]" />
++        ))}
++      </div>
++      {children}
++    </div>
++    <div className="w-[108%] h-[12px] bg-[#3a3a3a] rounded-b-[10px]" />
++  </div>
++);
++
++export const PhoneFrame: FC<{
++  children: React.ReactNode;
++  large?: boolean;
++}> = ({ children, large }) => (
++  <div
++    className={clsx(
++      'relative overflow-hidden border-[#2f2f2f] flex-none',
++      large
++        ? 'w-[380px] h-[780px] border-[10px] rounded-[48px]'
++        : 'w-[224px] h-[468px] border-[8px] rounded-[34px]'
++    )}
++  >
++    <span
++      className={clsx(
++        'absolute top-[6px] start-1/2 -translate-x-1/2 bg-[#2f2f2f] rounded-[8px] z-[2]',
++        large ? 'w-[90px] h-[22px]' : 'w-[60px] h-[14px]'
++      )}
++    />
++    {children}
++  </div>
++);
++
++const CardHeader: FC<{
++  draft: Draft;
++  channel?: Integrations;
++  where: string;
++  onFocus: () => void;
++}> = ({ draft, channel, where, onFocus }) => {
++  const t = useT();
++  return (
++    <div className="flex items-center gap-[8px] min-w-0">
++      <PlatformIcon identifier={draft.provider} size={22} />
++      <h2 className="flex-1 min-w-0 truncate text-[14px] font-[600]">
++        {channel?.name || draft.provider} · {where}
++      </h2>
++      <button
++        onClick={onFocus}
++        className="text-[12px] font-[600] bg-btnSimple text-btnText hover:bg-btnPrimary hover:text-white rounded-[8px] px-[10px] py-[7px]"
++      >
++        ⤢ {t('full_screen', 'Full screen')}
++      </button>
++    </div>
++  );
++};
++
++type Device = 'laptop' | 'phone' | 'side';
++
++export const PreviewStep: FC<{
++  drafts: Draft[];
++  channels: Integrations[];
++  media: Media | null;
++  mediaInfo: MediaInfo | null;
++  onChange: (draft: Draft) => void;
++  onBack: () => void;
++  onSchedule: () => void;
++}> = ({ drafts, channels, media, mediaInfo, onChange, onBack, onSchedule }) => {
++  const t = useT();
++  const [device, setDevice] = useState<Device>('laptop');
++  const [focus, setFocus] = useState<{
++    id: string;
++    device: 'phone' | 'web';
++  } | null>(null);
++
++  const channelOf = useCallback(
++    (draft: Draft) => channels.find((p) => p.id === draft.integrationId),
++    [channels]
++  );
++
++  const checks = useMemo(
++    () =>
++      drafts.map((draft) => ({
++        draft,
++        checks: draftChecks(draft, mediaInfo, t),
++      })),
++    [drafts, mediaInfo]
++  );
++
++  if (focus) {
++    return (
++      <FocusView
++        drafts={drafts}
++        channels={channels}
++        media={media}
++        mediaInfo={mediaInfo}
++        focus={focus}
++        setFocus={setFocus}
++        onChange={onChange}
++      />
++    );
++  }
++
++  const devices: { id: Device; label: string }[] = [
++    { id: 'laptop', label: t('laptop', 'Laptop') },
++    { id: 'phone', label: t('phone', 'Phone') },
++    { id: 'side', label: t('side_by_side', 'Side by side') },
++  ];
++
++  return (
++    <div className="flex flex-col gap-[16px]">
++      <div className="flex flex-wrap items-center gap-[16px]">
++        <h2 className="text-[18px] font-[600] flex-1">
++          {t('preview_on_every_platform', 'Preview on every platform')}
++        </h2>
++        <div
++          role="tablist"
++          className="flex bg-btnSimple rounded-[8px] p-[3px] text-[13px]"
++        >
++          {devices.map((p) => (
++            <button
++              key={p.id}
++              role="tab"
++              aria-selected={device === p.id}
++              onClick={() => setDevice(p.id)}
++              className={clsx(
++                'px-[14px] py-[7px] rounded-[6px]',
++                device === p.id
++                  ? 'bg-btnPrimary text-white font-[600]'
++                  : 'text-btnText'
++              )}
++            >
++              {p.label}
++            </button>
++          ))}
++        </div>
++      </div>
++
++      {device === 'laptop' && (
++        <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-x-[24px] gap-y-[28px]">
++          {checks.map(({ draft, checks }) => {
++            const style = previewStyle(draft.provider);
++            return (
++              <section key={draft.id} className="flex flex-col gap-[10px]">
++                <CardHeader
++                  draft={draft}
++                  channel={channelOf(draft)}
++                  where={style.web}
++                  onFocus={() => setFocus({ id: draft.id, device: 'web' })}
++                />
++                <LaptopFrame>
++                  <WebPost
++                    draft={draft}
++                    channel={channelOf(draft)}
++                    media={media}
++                  />
++                </LaptopFrame>
++                <FirstProblem checks={checks} />
++              </section>
++            );
++          })}
++          <ChecksPanel checks={checks} channelOf={channelOf} />
++        </div>
++      )}
++
++      {device === 'phone' && (
++        <div className="flex flex-wrap gap-[24px] justify-center">
++          {checks.map(({ draft, checks }) => {
++            const style = previewStyle(draft.provider);
++            return (
++              <div key={draft.id} className="w-[224px] flex flex-col gap-[10px]">
++                <CardHeader
++                  draft={draft}
++                  channel={channelOf(draft)}
++                  where={style.phone}
++                  onFocus={() => setFocus({ id: draft.id, device: 'phone' })}
++                />
++                <PhoneFrame>
++                  <PhonePost
++                    draft={draft}
++                    channel={channelOf(draft)}
++                    media={media}
++                  />
++                </PhoneFrame>
++                <FirstProblem checks={checks} />
++              </div>
++            );
++          })}
++        </div>
++      )}
++
++      {device === 'side' && (
++        <div className="grid grid-cols-2 mobile:grid-cols-1 gap-[20px]">
++          {checks.map(({ draft, checks }) => (
++            <section
++              key={draft.id}
++              className="bg-newBgLineColor rounded-[14px] p-[16px] flex flex-col gap-[12px]"
++            >
++              <CardHeader
++                draft={draft}
++                channel={channelOf(draft)}
++                where={t('web_and_phone', 'web and phone')}
++                onFocus={() => setFocus({ id: draft.id, device: 'web' })}
++              />
++              <div className="flex gap-[14px] items-end">
++                <div className="flex-1 min-w-0 flex flex-col items-center gap-[6px]">
++                  <LaptopFrame>
++                    <WebPost
++                      draft={draft}
++                      channel={channelOf(draft)}
++                      media={media}
++                    />
++                  </LaptopFrame>
++                  <span className="text-[11px] text-textItemBlur">
++                    {t('web', 'Web')}
++                  </span>
++                </div>
++                <div className="flex flex-col items-center gap-[6px]">
++                  <div className="w-[140px] h-[292px] overflow-hidden">
++                    <div className="origin-top-left scale-[0.625]">
++                      <PhoneFrame>
++                        <PhonePost
++                          draft={draft}
++                          channel={channelOf(draft)}
++                          media={media}
++                        />
++                      </PhoneFrame>
++                    </div>
++                  </div>
++                  <span className="text-[11px] text-textItemBlur">
++                    {t('phone', 'Phone')}
++                  </span>
++                </div>
++              </div>
++              <FirstProblem checks={checks} />
++            </section>
++          ))}
++        </div>
++      )}
++
++      {device !== 'laptop' && (
++        <ChecksPanel checks={checks} channelOf={channelOf} />
++      )}
++
++      <div className="flex flex-wrap gap-[12px] items-center border-t border-newBorder pt-[16px]">
++        <button
++          onClick={onBack}
++          className="h-[44px] px-[18px] rounded-[8px] bg-btnSimple text-btnText font-[600]"
++        >
++          ← {t('edit_text', 'Edit text')}
++        </button>
++        <span className="flex-1 text-center text-[12px] text-textItemBlur">
++          {t(
++            'previews_are_approximate',
++            'Previews are approximate: the real apps can differ slightly by device'
++          )}
++        </span>
++        <button
++          onClick={onSchedule}
++          className="h-[44px] px-[22px] rounded-[8px] bg-btnPrimary text-white font-[600]"
++        >
++          {t('add_to_calendar', 'Add to calendar')}
++        </button>
++      </div>
++    </div>
++  );
++};
++
++// Under each preview: the first thing to fix, or that it looks good
++const FirstProblem: FC<{ checks: Check[] }> = ({ checks }) => {
++  const t = useT();
++  const problem = checks.find((p) => !p.ok);
++  return (
++    <CheckLine
++      boxed
++      check={problem || { ok: true, text: t('looks_good', 'Looks good') }}
++    />
++  );
++};
++
++const ChecksPanel: FC<{
++  checks: { draft: Draft; checks: Check[] }[];
++  channelOf: (draft: Draft) => Integrations | undefined;
++}> = ({ checks, channelOf }) => {
++  const t = useT();
++  const problems = checks.flatMap(({ draft, checks }) =>
++    checks
++      .filter((p) => !p.ok)
++      .map((p) => ({
++        ok: false,
++        text: `${channelOf(draft)?.name || draft.provider}: ${p.text}`,
++      }))
++  );
++  return (
++    <section className="bg-newBgLineColor rounded-[12px] p-[18px] flex flex-col gap-[10px] text-[13px] self-start">
++      <h2 className="text-[15px] font-[600]">
++        {t('checks_before_scheduling', 'Checks before scheduling')}
++      </h2>
++      {problems.length ? (
++        problems.map((p, index) => <CheckLine key={index} check={p} />)
++      ) : (
++        <CheckLine
++          check={{
++            ok: true,
++            text: t(
++              'all_checks_passed',
++              'Every text, hashtag count and format is within limits'
++            ),
++          }}
++        />
++      )}
++      <span className="text-[12px] text-textItemBlur">
++        {t(
++          'open_full_screen_to_fix',
++          'Open a preview in full screen to fix that platform’s text'
++        )}
++      </span>
++    </section>
++  );
++};
++
++// One platform, big, with its text editable beside it
++const FocusView: FC<{
++  drafts: Draft[];
++  channels: Integrations[];
++  media: Media | null;
++  mediaInfo: MediaInfo | null;
++  focus: { id: string; device: 'phone' | 'web' };
++  setFocus: (
++    focus: { id: string; device: 'phone' | 'web' } | null
++  ) => void;
++  onChange: (draft: Draft) => void;
++}> = ({ drafts, channels, media, mediaInfo, focus, setFocus, onChange }) => {
++  const t = useT();
++  const draft = drafts.find((p) => p.id === focus.id) || drafts[0];
++  const channel = channels.find((p) => p.id === draft.integrationId);
++  const style = previewStyle(draft.provider);
++  const checks = useMemo(
++    () => draftChecks(draft, mediaInfo, t),
++    [draft, mediaInfo]
++  );
++  const { callAi, busy } = useDraftAi(draft, onChange);
++  const [instruction, setInstruction] = useState('');
++
++  const apply = useCallback(async () => {
++    if (await callAi('refine', instruction)) {
++      setInstruction('');
++    }
++  }, [callAi, instruction]);
++
++  const deviceButton = (id: 'phone' | 'web', label: string) => (
++    <button
++      onClick={() => setFocus({ ...focus, device: id })}
++      aria-pressed={focus.device === id}
++      className={clsx(
++        'h-[36px] px-[14px] rounded-[6px] text-[13px] font-[600]',
++        focus.device === id ? 'bg-btnPrimary text-white' : 'text-btnText'
++      )}
++    >
++      {label}
++    </button>
++  );
++
++  return (
++    <div className="flex flex-col gap-[12px]">
++      <div className="flex flex-wrap items-center gap-[12px]">
++        <button
++          onClick={() => setFocus(null)}
++          className="h-[40px] px-[14px] rounded-[8px] bg-btnSimple text-btnText text-[13px] font-[600]"
++        >
++          ← {t('all_platforms', 'All platforms')}
++        </button>
++        <h2 className="flex-1 min-w-0 truncate text-[18px] font-[600]">
++          {channel?.name || draft.provider} ·{' '}
++          {focus.device === 'phone' ? style.phone : style.web}
++        </h2>
++        <div className="flex bg-btnSimple rounded-[8px] p-[3px]">
++          {deviceButton('phone', t('phone', 'Phone'))}
++          {deviceButton('web', t('web', 'Web'))}
++        </div>
++      </div>
++
++      <nav
++        aria-label={t('platforms', 'Platforms')}
++        className="flex flex-wrap gap-[8px] border-y border-newBorder py-[12px]"
++      >
++        {drafts.map((p) => {
++          const pChannel = channels.find((c) => c.id === p.integrationId);
++          return (
++            <button
++              key={p.id}
++              onClick={() => setFocus({ ...focus, id: p.id })}
++              aria-pressed={p.id === draft.id}
++              className={clsx(
++                'h-[40px] px-[12px] rounded-[8px] flex items-center gap-[8px] text-[13px] font-[600]',
++                p.id === draft.id
++                  ? 'bg-btnPrimary text-white'
++                  : 'bg-btnSimple text-btnText'
++              )}
++            >
++              <PlatformIcon identifier={p.provider} size={20} />
++              {pChannel?.name || p.provider}
++            </button>
++          );
++        })}
++      </nav>
++
++      <div className="flex flex-wrap">
++        <main className="flex-[999_1_600px] min-w-0 bg-newBgColor rounded-[12px] flex items-center justify-center p-[28px]">
++          {focus.device === 'phone' ? (
++            <PhoneFrame large>
++              <PhonePost
++                draft={draft}
++                channel={channel}
++                media={media}
++                large
++              />
++            </PhoneFrame>
++          ) : (
++            <div className="w-full max-w-[940px]">
++              <LaptopFrame large>
++                <WebPost draft={draft} channel={channel} media={media} large />
++              </LaptopFrame>
++            </div>
++          )}
++        </main>
++        <aside
++          className={clsx(
++            'flex-[1_1_320px] max-w-[360px] p-[20px] flex flex-col gap-[14px] text-[13px]',
++            busy && 'opacity-60 pointer-events-none'
++          )}
++        >
++          <h3 className="text-[15px] font-[600]">
++            {t('fix_it_right_here', 'Fix it right here')}
++          </h3>
++          {!!draft.limits.titleMaxLength && (
++            <label className="flex flex-col gap-[4px]">
++              <span className="text-[12px] text-textItemBlur">
++                {t('title', 'Title')} · {(draft.title || '').length} /{' '}
++                {draft.limits.titleMaxLength}
++              </span>
++              <input
++                value={draft.title || ''}
++                onChange={(e) => onChange({ ...draft, title: e.target.value })}
++                className="h-[40px] bg-newBgLineColor border border-newSep rounded-[8px] px-[10px] font-[600] outline-none focus:border-btnPrimary"
++              />
++            </label>
++          )}
++          <label className="flex flex-col gap-[4px]">
++            <span className="text-[12px] text-textItemBlur">
++              {t('text_edit_directly', 'Text · edit directly')}
++            </span>
++            <textarea
++              value={draft.text}
++              onChange={(e) => onChange({ ...draft, text: e.target.value })}
++              rows={9}
++              className="bg-newBgLineColor border border-newSep rounded-[8px] p-[10px] leading-[1.5] outline-none resize-y focus:border-btnPrimary"
++            />
++          </label>
++          <div className="flex gap-[8px] bg-newBgColorInner border border-ai/50 rounded-[10px] p-[6px]">
++            <input
++              value={instruction}
++              onChange={(e) => setInstruction(e.target.value)}
++              onKeyDown={(e) => e.key === 'Enter' && apply()}
++              aria-label={t('tell_ai_how', 'Tell AI how to change this')}
++              placeholder={t('tell_ai_short', 'Tell AI how to change this…')}
++              className="flex-1 min-w-0 bg-transparent px-[6px] outline-none"
++            />
++            <button
++              onClick={apply}
++              className="h-[34px] px-[12px] rounded-[8px] bg-ai text-white font-[600] text-[12px]"
++            >
++              {t('apply', 'Apply')}
++            </button>
++          </div>
++          <h3 className="text-[14px] font-[600] mt-[6px]">
++            {t('checks', 'Checks')}
++          </h3>
++          {checks.map((check, index) => (
++            <CheckLine key={index} check={check} boxed />
++          ))}
++        </aside>
++      </div>
++    </div>
++  );
++};
+diff --git a/apps/frontend/src/components/upload-schedule/upload.schedule.tsx b/apps/frontend/src/components/upload-schedule/upload.schedule.tsx
+index fefb1c9c..fc754ca9 100644
+--- a/apps/frontend/src/components/upload-schedule/upload.schedule.tsx
++++ b/apps/frontend/src/components/upload-schedule/upload.schedule.tsx
+@@ -16,43 +16,33 @@ import { PlatformIcon } from '@gitroom/frontend/components/ui/platform.icon.comp
+ import { AddEditModal } from '@gitroom/frontend/components/new-launch/add.edit.modal';
+ import { fromUtc } from '@gitroom/frontend/components/layout/set.timezone';
+ import dayjs from 'dayjs';
+-
+-type Media = {
+-  id: string;
+-  path: string;
+-  thumbnail?: string;
+-  type?: string;
+-  name?: string;
+-};
+-
+-type Limits = {
+-  name: string;
+-  maxLength: number;
+-  maxHashtags?: number;
+-  visibleCharacters?: number;
+-  titleMaxLength?: number;
+-  titleSettingsKey?: string;
+-  tagsMaxTotalLength?: number;
+-  tagsSettingsKey?: string;
+-};
+-
+-type Draft = {
+-  id: string;
+-  integrationId: string;
+-  provider: string;
+-  title: string | null;
+-  text: string;
+-  hashtags: string[];
+-  tags: string[];
+-  limits: Limits;
+-};
++import useSWR from 'swr';
++import {
++  Check,
++  CheckLine,
++  Draft,
++  Limits,
++  Media,
++  MediaInfo,
++  PreviewStep,
++  formatChecks,
++  formatDuration,
++  formatNumber,
++  isVideo,
++  postText,
++  ratioLabel,
++  useDraftAi,
++  videoSrc,
++} from '@gitroom/frontend/components/upload-schedule/upload.schedule.preview';
+ 
+ type Brief = {
+   brief: string;
+   niche: string;
++  audience: string;
+   tone: string;
+   language: string;
+   callToAction: string;
++  mustInclude: string;
+ };
+ 
+ const TONES = ['Friendly', 'Professional', 'Funny', 'Bold', 'Inspiring'];
+@@ -60,12 +50,6 @@ const TONES = ['Friendly', 'Professional', 'Funny', 'Bold', 'Inspiring'];
+ const escapeHtml = (text: string) =>
+   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+ 
+-// The text as it will be posted: hashtags on their own line at the end
+-const postText = (draft: Draft) => {
+-  const tags = draft.hashtags.map((p) => `#${p}`).join(' ');
+-  return draft.text + (tags ? `\n\n${tags}` : '');
+-};
+-
+ // The editor works in HTML paragraphs
+ const toEditorHtml = (text: string) =>
+   text
+@@ -73,8 +57,19 @@ const toEditorHtml = (text: string) =>
+     .map((line) => `<p>${escapeHtml(line)}</p>`)
+     .join('');
+ 
+-const isVideo = (media: Media) =>
+-  media.type === 'video' || /\.(mp4|mov|webm|m4v)$/i.test(media.path);
++// The limits of every connected channel, to check the content's format
++// before any text is written
++const useCaptionLimits = () => {
++  const fetch = useFetch();
++  return useSWR(
++    '/captions/limits',
++    async (path: string) =>
++      (await (await fetch(path)).json()) as {
++        integrationId: string;
++        limits: Limits;
++      }[]
++  );
++};
+ 
+ // Opens Upload & Schedule; a date (a calendar slot) skips the free-slot lookup.
+ // The modal renders outside the calendar, so it gets the caller's calendar
+diff --git a/libraries/nestjs-libraries/src/claude/claude.service.ts b/libraries/nestjs-libraries/src/claude/claude.service.ts
+index bc0b190c..510ec6a6 100644
+--- a/libraries/nestjs-libraries/src/claude/claude.service.ts
++++ b/libraries/nestjs-libraries/src/claude/claude.service.ts
+@@ -65,6 +65,8 @@ export type CaptionBrief = {
+   tone?: string;
+   language?: string;
+   callToAction?: string;
++  audience?: string;
++  mustInclude?: string;
+ };
+ 
+ @Injectable()
+@@ -153,6 +155,10 @@ export class ClaudeService {
+       brief.tone ? `Tone: ${brief.tone}` : '',
+       brief.language ? `Write in: ${brief.language}` : '',
+       brief.callToAction ? `Call to action: ${brief.callToAction}` : '',
++      brief.audience ? `Written for: ${brief.audience}` : '',
++      brief.mustInclude
++        ? `Always include these words or hashtags: ${brief.mustInclude}`
++        : '',
+       rules.length
+         ? `The creator's rules, always follow them:\n${rules
+             .map((p) => `- ${p}`)
+diff --git a/libraries/nestjs-libraries/src/database/prisma/captions/caption.repository.ts b/libraries/nestjs-libraries/src/database/prisma/captions/caption.repository.ts
+index 7fd41c24..83b89a6f 100644
+--- a/libraries/nestjs-libraries/src/database/prisma/captions/caption.repository.ts
++++ b/libraries/nestjs-libraries/src/database/prisma/captions/caption.repository.ts
+@@ -39,10 +39,11 @@ export class CaptionRepository {
+   }
+ 
+   // Only what the caption writer needs: never the tokens
+-  getIntegrations(org: string, ids: string[]) {
++  // every active channel of the organization when no ids are given
++  getIntegrations(org: string, ids?: string[]) {
+     return this._integration.model.integration.findMany({
+       where: {
+-        id: { in: ids },
++        ...(ids ? { id: { in: ids } } : {}),
+         organizationId: org,
+         deletedAt: null,
+         disabled: false,
+@@ -79,6 +80,8 @@ export class CaptionRepository {
+         tone: body.tone || null,
+         language: body.language || null,
+         callToAction: body.callToAction || null,
++        audience: body.audience || null,
++        mustInclude: body.mustInclude || null,
+         contentCard: contentCard as unknown as Prisma.InputJsonValue,
+         drafts: {
+           create: drafts.map((p) => ({
+@@ -107,6 +110,8 @@ export class CaptionRepository {
+             tone: true,
+             language: true,
+             callToAction: true,
++            audience: true,
++            mustInclude: true,
+             contentCard: true,
+           },
+         },
+diff --git a/libraries/nestjs-libraries/src/database/prisma/captions/caption.service.ts b/libraries/nestjs-libraries/src/database/prisma/captions/caption.service.ts
+index 782c35ff..35ea2dbb 100644
+--- a/libraries/nestjs-libraries/src/database/prisma/captions/caption.service.ts
++++ b/libraries/nestjs-libraries/src/database/prisma/captions/caption.service.ts
+@@ -38,6 +38,8 @@ type Rule = {
+ export type CaptionLimits = CaptionPlatform & {
+   titleSettingsKey?: string;
+   tagsSettingsKey?: string;
++  aspectRatios?: string[];
++  maxVideoSeconds?: number;
+ };
+ 
+ const isPublicUrl = (url?: string | null) => !!url && /^https?:\/\//.test(url);
+@@ -176,6 +178,18 @@ export class CaptionService {
+     return { saved: before !== after };
+   }
+ 
++  // The limits of every connected channel, so the content can be checked
++  // against them before any text is written
++  async limits(org: string) {
++    const channels = await this._captionRepository.getIntegrations(org);
++    return channels
++      .map((channel) => ({
++        integrationId: channel.id,
++        limits: this.limitsFor(channel),
++      }))
++      .filter((p) => !!p.limits);
++  }
++
+   getRules(org: string) {
+     return this._captionRepository.getRules(org);
+   }
+@@ -355,6 +369,8 @@ export class CaptionService {
+       tagsMaxTotalLength: guidelines.tags?.maxTotalLength,
+       tagsSettingsKey: guidelines.tags?.settingsKey,
+       style: guidelines.style,
++      aspectRatios: guidelines.format?.aspectRatios,
++      maxVideoSeconds: guidelines.format?.maxVideoSeconds,
+     };
+   }
+ 
+@@ -381,6 +397,8 @@ export class CaptionService {
+       tone: generation.tone || undefined,
+       language: generation.language || undefined,
+       callToAction: generation.callToAction || undefined,
++      audience: generation.audience || undefined,
++      mustInclude: generation.mustInclude || undefined,
+     };
+ 
+     return {
+diff --git a/libraries/nestjs-libraries/src/database/prisma/schema.prisma b/libraries/nestjs-libraries/src/database/prisma/schema.prisma
+index 88e7c1a0..1b344838 100644
+--- a/libraries/nestjs-libraries/src/database/prisma/schema.prisma
++++ b/libraries/nestjs-libraries/src/database/prisma/schema.prisma
+@@ -369,6 +369,8 @@ model CaptionGeneration {
+   tone           String?
+   language       String?
+   callToAction   String?
++  audience       String?
++  mustInclude    String?
+   // What the video says and shows: transcript, topic, hook, key points
+   contentCard    Json?
+   createdAt      DateTime       @default(now())
+diff --git a/libraries/nestjs-libraries/src/dtos/captions/captions.dto.ts b/libraries/nestjs-libraries/src/dtos/captions/captions.dto.ts
+index 8884dcbb..83137233 100644
+--- a/libraries/nestjs-libraries/src/dtos/captions/captions.dto.ts
++++ b/libraries/nestjs-libraries/src/dtos/captions/captions.dto.ts
+@@ -44,6 +44,17 @@ export class GenerateCaptionsDto {
+   @MaxLength(300)
+   callToAction?: string;
+ 
++  @IsString()
++  @IsOptional()
++  @MaxLength(300)
++  audience?: string;
++
++  // words or hashtags every text has to contain
++  @IsString()
++  @IsOptional()
++  @MaxLength(300)
++  mustInclude?: string;
++
+   @IsArray()
+   @ArrayMinSize(1)
+   @ArrayMaxSize(20)
+diff --git a/libraries/nestjs-libraries/src/integrations/social/facebook.provider.ts b/libraries/nestjs-libraries/src/integrations/social/facebook.provider.ts
+index d49b42cd..4cd97212 100644
+--- a/libraries/nestjs-libraries/src/integrations/social/facebook.provider.ts
++++ b/libraries/nestjs-libraries/src/integrations/social/facebook.provider.ts
+@@ -79,6 +79,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
+       visibleCharacters: 125,
+       style:
+         'Friendly and short, two or three sentences that invite saves, shares or tagging a friend.',
++      format: { aspectRatios: ['9:16', '4:5', '1:1', '16:9'] },
+     };
+   }
+   dto = FacebookDto;
+diff --git a/libraries/nestjs-libraries/src/integrations/social/instagram.provider.ts b/libraries/nestjs-libraries/src/integrations/social/instagram.provider.ts
+index ffdda02b..48fb1c4c 100644
+--- a/libraries/nestjs-libraries/src/integrations/social/instagram.provider.ts
++++ b/libraries/nestjs-libraries/src/integrations/social/instagram.provider.ts
+@@ -56,6 +56,7 @@ export class InstagramProvider
+       visibleCharacters: 125,
+       style:
+         'Hook in the first line, short lines, a question or call to action near the end, a few emojis at most.',
++      format: { aspectRatios: ['9:16', '4:5', '1:1'], maxVideoSeconds: 900 },
+     };
+   }
+ 
+diff --git a/libraries/nestjs-libraries/src/integrations/social/instagram.standalone.provider.ts b/libraries/nestjs-libraries/src/integrations/social/instagram.standalone.provider.ts
+index db7c928f..5f6ec01e 100644
+--- a/libraries/nestjs-libraries/src/integrations/social/instagram.standalone.provider.ts
++++ b/libraries/nestjs-libraries/src/integrations/social/instagram.standalone.provider.ts
+@@ -46,6 +46,7 @@ export class InstagramStandaloneProvider
+       visibleCharacters: 125,
+       style:
+         'Hook in the first line, short lines, a question or call to action near the end, a few emojis at most.',
++      format: { aspectRatios: ['9:16', '4:5', '1:1'], maxVideoSeconds: 900 },
+     };
+   }
+ 
+diff --git a/libraries/nestjs-libraries/src/integrations/social/linkedin.provider.ts b/libraries/nestjs-libraries/src/integrations/social/linkedin.provider.ts
+index c0f96c10..66685a50 100644
+--- a/libraries/nestjs-libraries/src/integrations/social/linkedin.provider.ts
++++ b/libraries/nestjs-libraries/src/integrations/social/linkedin.provider.ts
+@@ -86,6 +86,7 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
+       visibleCharacters: 210,
+       style:
+         'Professional and useful. A strong first line, short paragraphs, an insight or lesson, a question to invite comments. Emojis rarely.',
++      format: { aspectRatios: ['1:1', '16:9', '4:5'], maxVideoSeconds: 600 },
+     };
+   }
+ 
+diff --git a/libraries/nestjs-libraries/src/integrations/social/social.integrations.interface.ts b/libraries/nestjs-libraries/src/integrations/social/social.integrations.interface.ts
+index a8d71cf8..695660c1 100644
+--- a/libraries/nestjs-libraries/src/integrations/social/social.integrations.interface.ts
++++ b/libraries/nestjs-libraries/src/integrations/social/social.integrations.interface.ts
+@@ -206,6 +206,9 @@ export type CaptionGuidelines = {
+   tags?: { maxTotalLength: number; settingsKey: string };
+   // how text on this platform is usually written
+   style?: string;
++  // the media shapes the feed shows well, like "9:16" or "1:1", and the
++  // longest video it takes in seconds; used to warn before posting
++  format?: { aspectRatios: string[]; maxVideoSeconds?: number };
+ };
+ 
+ export interface SocialProvider
+diff --git a/libraries/nestjs-libraries/src/integrations/social/threads.provider.ts b/libraries/nestjs-libraries/src/integrations/social/threads.provider.ts
+index e0d1000f..8d596446 100644
+--- a/libraries/nestjs-libraries/src/integrations/social/threads.provider.ts
++++ b/libraries/nestjs-libraries/src/integrations/social/threads.provider.ts
+@@ -46,6 +46,7 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
+       maxHashtags: 1,
+       style:
+         'Conversational, like a short opinion or question to start a thread.',
++      format: { aspectRatios: ['9:16', '4:5', '1:1'], maxVideoSeconds: 300 },
+     };
+   }
+ 
+diff --git a/libraries/nestjs-libraries/src/integrations/social/x.provider.ts b/libraries/nestjs-libraries/src/integrations/social/x.provider.ts
+index e713e60c..9596b42f 100644
+--- a/libraries/nestjs-libraries/src/integrations/social/x.provider.ts
++++ b/libraries/nestjs-libraries/src/integrations/social/x.provider.ts
+@@ -112,6 +112,7 @@ export class XProvider extends SocialAbstract implements SocialProvider {
+       maxHashtags: 2,
+       style:
+         'One punchy idea. Short lines or a list, no filler, at most two hashtags. A link costs more to post through the API, so avoid links unless asked.',
++      format: { aspectRatios: ['16:9', '1:1'], maxVideoSeconds: 140 },
+     };
+   }
+ 
+diff --git a/libraries/nestjs-libraries/src/integrations/social/youtube.provider.ts b/libraries/nestjs-libraries/src/integrations/social/youtube.provider.ts
+index 6443e341..85befc00 100644
+--- a/libraries/nestjs-libraries/src/integrations/social/youtube.provider.ts
++++ b/libraries/nestjs-libraries/src/integrations/social/youtube.provider.ts
+@@ -89,6 +89,7 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
+       tags: { maxTotalLength: 500, settingsKey: 'tags' },
+       style:
+         'Searchable title with the main keyword first. Description: what the viewer gets in the first two lines, then details and a subscribe call to action.',
++      format: { aspectRatios: ['9:16', '16:9'] },
+     };
+   }
+ 

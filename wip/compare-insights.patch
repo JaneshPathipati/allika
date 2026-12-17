@@ -1,0 +1,1957 @@
+diff --git a/apps/backend/src/api/api.module.ts b/apps/backend/src/api/api.module.ts
+index d14a4235..22dc69e4 100644
+--- a/apps/backend/src/api/api.module.ts
++++ b/apps/backend/src/api/api.module.ts
+@@ -16,6 +16,8 @@ import { NotificationsController } from '@gitroom/backend/api/routes/notificatio
+ import { PublicController } from '@gitroom/backend/api/routes/public.controller';
+ import { RootController } from '@gitroom/backend/api/routes/root.controller';
+ import { CaptionsController } from '@gitroom/backend/api/routes/captions.controller';
++import { InsightsController } from '@gitroom/backend/api/routes/insights.controller';
++import { CompareController } from '@gitroom/backend/api/routes/compare.controller';
+ import { MonitorController } from '@gitroom/backend/api/routes/monitor.controller';
+ import { NoAuthIntegrationsController } from '@gitroom/backend/api/routes/no.auth.integrations.controller';
+ import { AuthProviderManager } from '@gitroom/backend/services/auth/providers/providers.manager';
+@@ -30,6 +32,8 @@ const authenticatedController = [
+   MediaController,
+   NotificationsController,
+   CaptionsController,
++  InsightsController,
++  CompareController,
+ ];
+ @Module({
+   imports: [UploadModule],
+diff --git a/apps/backend/src/api/routes/compare.controller.ts b/apps/backend/src/api/routes/compare.controller.ts
+new file mode 100644
+index 00000000..1ffc4e11
+--- /dev/null
++++ b/apps/backend/src/api/routes/compare.controller.ts
+@@ -0,0 +1,26 @@
++import { Controller, Get, Param, Query } from '@nestjs/common';
++import { ApiTags } from '@nestjs/swagger';
++import { Organization } from '@prisma/client';
++import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
++import { CompareService } from '@gitroom/nestjs-libraries/database/prisma/post-metrics/compare.service';
++import { CompareGroupsDto } from '@gitroom/nestjs-libraries/dtos/insights/insights.dto';
++
++// The same content side by side on every platform it was published to
++@ApiTags('Compare')
++@Controller('/compare')
++export class CompareController {
++  constructor(private _compareService: CompareService) {}
++
++  @Get('/groups')
++  groups(
++    @GetOrgFromRequest() org: Organization,
++    @Query() query: CompareGroupsDto
++  ) {
++    return this._compareService.groups(org.id, query.days || 30);
++  }
++
++  @Get('/groups/:group')
++  group(@GetOrgFromRequest() org: Organization, @Param('group') group: string) {
++    return this._compareService.group(org.id, group);
++  }
++}
+diff --git a/apps/backend/src/api/routes/insights.controller.ts b/apps/backend/src/api/routes/insights.controller.ts
+new file mode 100644
+index 00000000..1d2852cb
+--- /dev/null
++++ b/apps/backend/src/api/routes/insights.controller.ts
+@@ -0,0 +1,27 @@
++import { Controller, Get, Query } from '@nestjs/common';
++import { ApiTags } from '@nestjs/swagger';
++import { Organization } from '@prisma/client';
++import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
++import { InsightsService } from '@gitroom/nestjs-libraries/database/prisma/post-metrics/insights.service';
++import { BestTimesDto } from '@gitroom/nestjs-libraries/dtos/insights/insights.dto';
++
++// What the organization's published posts tell about each platform
++@ApiTags('Insights')
++@Controller('/insights')
++export class InsightsController {
++  constructor(private _insightsService: InsightsService) {}
++
++  @Get('/summary')
++  summary(@GetOrgFromRequest() org: Organization) {
++    return this._insightsService.summary(org.id);
++  }
++
++  // Hours are UTC, weekday 0 = Monday
++  @Get('/best-times')
++  bestTimes(
++    @GetOrgFromRequest() org: Organization,
++    @Query() query: BestTimesDto
++  ) {
++    return this._insightsService.bestTimes(org.id, query.provider);
++  }
++}
+diff --git a/apps/frontend/src/app/(app)/(site)/compare/page.tsx b/apps/frontend/src/app/(app)/(site)/compare/page.tsx
+new file mode 100644
+index 00000000..593b9500
+--- /dev/null
++++ b/apps/frontend/src/app/(app)/(site)/compare/page.tsx
+@@ -0,0 +1,11 @@
++export const dynamic = 'force-dynamic';
++import { Metadata } from 'next';
++import { CompareComponent } from '@gitroom/frontend/components/compare/compare.component';
++import { isGeneralServerSide } from '@gitroom/helpers/utils/is.general.server.side';
++export const metadata: Metadata = {
++  title: `${isGeneralServerSide() ? 'Allika' : 'Gitroom'} Compare`,
++  description: '',
++};
++export default async function Index() {
++  return <CompareComponent />;
++}
+diff --git a/apps/frontend/src/app/(app)/(site)/insights/page.tsx b/apps/frontend/src/app/(app)/(site)/insights/page.tsx
+new file mode 100644
+index 00000000..82bb9309
+--- /dev/null
++++ b/apps/frontend/src/app/(app)/(site)/insights/page.tsx
+@@ -0,0 +1,11 @@
++export const dynamic = 'force-dynamic';
++import { Metadata } from 'next';
++import { InsightsComponent } from '@gitroom/frontend/components/insights/insights.component';
++import { isGeneralServerSide } from '@gitroom/helpers/utils/is.general.server.side';
++export const metadata: Metadata = {
++  title: `${isGeneralServerSide() ? 'Allika' : 'Gitroom'} Insights`,
++  description: '',
++};
++export default async function Index() {
++  return <InsightsComponent />;
++}
+diff --git a/apps/frontend/src/components/compare/compare.component.tsx b/apps/frontend/src/components/compare/compare.component.tsx
+new file mode 100644
+index 00000000..0a06f468
+--- /dev/null
++++ b/apps/frontend/src/components/compare/compare.component.tsx
+@@ -0,0 +1,561 @@
++'use client';
++
++import { FC, useCallback, useMemo, useState } from 'react';
++import useSWR from 'swr';
++import clsx from 'clsx';
++import dayjs from 'dayjs';
++import Link from 'next/link';
++import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
++import { useT } from '@gitroom/react/translation/get.transation.service.client';
++import ImageWithFallback from '@gitroom/react/helpers/image.with.fallback';
++import { formatMetric } from '@gitroom/frontend/components/platform-analytics/analytics.metric';
++
++type Metrics = {
++  views: number | null;
++  likes: number | null;
++  comments: number | null;
++  shares: number | null;
++  saves: number | null;
++  engagementRate: number | null;
++  capturedAt: string;
++};
++
++interface CompareGroup {
++  group: string;
++  content: string;
++  image: string;
++  publishedAt: string;
++  totalViews: number | null;
++  platforms: Array<{
++    postId: string;
++    integrationId: string;
++    name: string;
++    picture: string | null;
++    provider: string;
++    views: number | null;
++  }>;
++}
++
++interface CompareRow {
++  postId: string;
++  integrationId: string;
++  name: string;
++  picture: string | null;
++  provider: string;
++  providerName: string;
++  releaseURL: string | null;
++  publishedAt: string;
++  metrics: Record<string, Metrics | null>;
++  average: {
++    posts: number;
++    views: number | null;
++    engagementRate: number | null;
++  } | null;
++}
++
++interface CompareDetail {
++  group: string;
++  content: string;
++  image: string;
++  publishedAt: string;
++  pending: number;
++  buckets: string[];
++  rows: CompareRow[];
++}
++
++const swrOptions = {
++  revalidateOnFocus: false,
++  revalidateOnReconnect: false,
++  refreshWhenHidden: false,
++  refreshWhenOffline: false,
++};
++
++const RANGES = [7, 30, 90];
++const BUCKETS = ['1h', '24h', '7d', 'latest'];
++const COLUMNS = ['views', 'likes', 'comments', 'shares', 'saves'] as const;
++
++const useCompareGroups = (days: number) => {
++  const fetch = useFetch();
++  const load = useCallback(async () => {
++    return (await fetch(`/compare/groups?days=${days}`)).json();
++  }, [days]);
++
++  return useSWR<{ days: number; pending: number; groups: CompareGroup[] }>(
++    `compare-groups-${days}`,
++    load,
++    swrOptions
++  );
++};
++
++const useCompareGroup = (group?: string) => {
++  const fetch = useFetch();
++  const load = useCallback(async () => {
++    return (await fetch(`/compare/groups/${encodeURIComponent(group!)}`)).json();
++  }, [group]);
++
++  return useSWR<CompareDetail>(group ? `compare-group-${group}` : null, load, swrOptions);
++};
++
++const number = (value: number | null | undefined) =>
++  value === null || value === undefined ? '-' : formatMetric(value, {});
++
++const percent = (value: number | null | undefined) =>
++  value === null || value === undefined ? '-' : `${(value * 100).toFixed(1)}%`;
++
++const Avatar: FC<{ picture: string | null; provider: string }> = ({
++  picture,
++  provider,
++}) => (
++  <div className="relative w-[28px] h-[28px] shrink-0">
++    <ImageWithFallback
++      fallbackSrc={`/icons/platforms/${provider}.png`}
++      src={picture || `/icons/platforms/${provider}.png`}
++      className="rounded-full w-[28px] h-[28px]"
++      alt={provider}
++      width={28}
++      height={28}
++    />
++    <img
++      src={`/icons/platforms/${provider}.png`}
++      className="absolute -bottom-[3px] -end-[3px] w-[14px] h-[14px] rounded-[4px] border border-newBgColorInner"
++      alt=""
++    />
++  </div>
++);
++
++const Trend: FC<{ value: number | null }> = ({ value }) => {
++  if (value === null) {
++    return <span className="text-textItemBlur">-</span>;
++  }
++  const rounded = Math.round(value * 100);
++  return (
++    <span
++      className={clsx(
++        'tabular-nums',
++        rounded > 0 && 'text-[#00a888]',
++        rounded < 0 && 'text-[#e24d8b]',
++        !rounded && 'text-textItemBlur'
++      )}
++    >
++      {rounded > 0 ? '▲' : rounded < 0 ? '▼' : '●'} {Math.abs(rounded)}%
++    </span>
++  );
++};
++
++export const CompareComponent: FC = () => {
++  const t = useT();
++  const [days, setDays] = useState(30);
++  const [selected, setSelected] = useState<string>();
++  const [bucket, setBucket] = useState('latest');
++  const { data, isLoading } = useCompareGroups(days);
++  const groups = useMemo(() => data?.groups || [], [data]);
++  const current = selected && groups.some((p) => p.group === selected)
++    ? selected
++    : groups[0]?.group;
++  const { data: detail, isLoading: loadingDetail } = useCompareGroup(current);
++
++  const bucketLabels: Record<string, string> = {
++    '1h': t('compare_after_1h', 'After 1 h'),
++    '24h': t('compare_after_24h', '24 h'),
++    '7d': t('compare_after_7d', '7 days'),
++    latest: t('compare_latest', 'Latest'),
++  };
++
++  const activeBucket = detail?.buckets?.includes(bucket) ? bucket : 'latest';
++
++  return (
++    <div className="flex flex-col gap-[16px] flex-1 p-[20px] bg-newBgColorInner rounded-[12px] min-w-0">
++      <div className="flex items-center gap-[12px] flex-wrap">
++        <div className="text-[20px] font-[600] flex-1">
++          {t('compare_platforms', 'Compare platforms')}
++        </div>
++        <div className="flex items-center gap-[4px] p-[4px] rounded-[8px] bg-newBgLineColor">
++          {BUCKETS.map((p) => (
++            <button
++              key={p}
++              type="button"
++              disabled={!detail?.buckets?.includes(p)}
++              onClick={() => setBucket(p)}
++              className={clsx(
++                'px-[10px] h-[28px] rounded-[6px] text-[13px] disabled:opacity-40 disabled:cursor-not-allowed',
++                activeBucket === p
++                  ? 'bg-btnPrimary text-white'
++                  : 'text-textItemBlur hover:text-newTextColor'
++              )}
++            >
++              {bucketLabels[p]}
++            </button>
++          ))}
++        </div>
++        <select
++          value={days}
++          onChange={(e) => setDays(+e.target.value)}
++          className="h-[36px] px-[10px] rounded-[8px] bg-newBgLineColor border border-newTableBorder text-[13px] outline-none"
++        >
++          {RANGES.map((p) => (
++            <option key={p} value={p}>
++              {t('compare_last_days', 'Last {{days}} days', { days: p })}
++            </option>
++          ))}
++        </select>
++      </div>
++
++      {isLoading ? (
++        <div className="flex gap-[16px]">
++          <div className="w-[280px] h-[300px] rounded-[12px] bg-newBgLineColor animate-pulse" />
++          <div className="flex-1 h-[300px] rounded-[12px] bg-newBgLineColor animate-pulse" />
++        </div>
++      ) : !groups.length ? (
++        <div className="flex flex-col items-center justify-center gap-[8px] py-[80px] text-center">
++          <div className="text-[16px] font-[600]">
++            {t(
++              'compare_empty',
++              'Publish the same content to 2+ platforms to compare'
++            )}
++          </div>
++          <div className="text-[14px] text-textItemBlur max-w-[420px]">
++            {t(
++              'compare_empty_description',
++              'Nothing in the last {{days}} days went to more than one platform. Posts created together in one go are compared side by side here.',
++              { days }
++            )}
++          </div>
++        </div>
++      ) : (
++        <div className="flex gap-[16px] mobile:flex-col min-w-0">
++          <div className="w-[280px] shrink-0 flex flex-col gap-[6px] mobile:w-full">
++            <div className="text-[13px] text-textItemBlur px-[4px] pb-[4px]">
++              {t('compare_content_many', 'Content posted to many platforms')}
++            </div>
++            {groups.map((group) => (
++              <button
++                type="button"
++                key={group.group}
++                onClick={() => setSelected(group.group)}
++                className={clsx(
++                  'flex flex-col gap-[6px] p-[10px] rounded-[10px] text-start border',
++                  current === group.group
++                    ? 'bg-boxHover border-btnPrimary'
++                    : 'border-transparent hover:bg-boxHover'
++                )}
++              >
++                <div className="text-[13px] line-clamp-2 break-words">
++                  {group.content || '-'}
++                </div>
++                <div className="flex items-center gap-[6px] text-[12px] text-textItemBlur">
++                  <span>{dayjs(group.publishedAt).format('D MMM')}</span>
++                  <span>·</span>
++                  <span>
++                    {t('compare_platforms_count', '{{count}} platforms', {
++                      count: group.platforms.length,
++                    })}
++                  </span>
++                  {group.totalViews !== null && (
++                    <>
++                      <span>·</span>
++                      <span>
++                        {t('compare_views_count', '{{count}} views', {
++                          count: number(group.totalViews),
++                        })}
++                      </span>
++                    </>
++                  )}
++                </div>
++              </button>
++            ))}
++            {!!data?.pending && (
++              <div className="text-[12px] text-textItemBlur px-[4px] pt-[4px]">
++                {t(
++                  'compare_pending',
++                  'Collecting numbers for {{count}} more posts, open this page again in a moment.',
++                  { count: data.pending }
++                )}
++              </div>
++            )}
++          </div>
++          <div className="flex-1 min-w-0">
++            {loadingDetail || !detail ? (
++              <div className="h-[300px] rounded-[12px] bg-newBgLineColor animate-pulse" />
++            ) : (
++              <CompareDetailView detail={detail} bucket={activeBucket} />
++            )}
++          </div>
++        </div>
++      )}
++    </div>
++  );
++};
++
++const CompareDetailView: FC<{ detail: CompareDetail; bucket: string }> = ({
++  detail,
++  bucket,
++}) => {
++  const t = useT();
++  const rows = useMemo(
++    () =>
++      (detail.rows || []).map((row) => {
++        const metrics = row.metrics?.[bucket] || null;
++        const views = metrics?.views ?? null;
++        const vsAverage =
++          views !== null && row.average?.views
++            ? views / row.average.views - 1
++            : null;
++        return { ...row, current: metrics, vsAverage };
++      }),
++    [detail, bucket]
++  );
++
++  const withViews = rows.filter((p) => p.current?.views !== null && p.current?.views !== undefined);
++  const totalViews = withViews.reduce((all, p) => all + p.current!.views!, 0);
++  const averaged = withViews.filter((p) => p.average?.views);
++  const totalVsAverage =
++    averaged.length === withViews.length && averaged.length
++      ? totalViews /
++          averaged.reduce((all, p) => all + p.average!.views!, 0) -
++        1
++      : null;
++  const mostViews = [...withViews].sort(
++    (a, b) => b.current!.views! - a.current!.views!
++  )[0];
++  const rated = rows
++    .filter((p) => p.current?.engagementRate !== null && p.current?.engagementRate !== undefined)
++    .sort((a, b) => b.current!.engagementRate! - a.current!.engagementRate!);
++  const bestRate = rated[0];
++  const maxRate = bestRate?.current?.engagementRate || 0;
++
++  const notes = useMemo(() => {
++    const list: string[] = [];
++    if (mostViews && totalViews > 0 && withViews.length > 1) {
++      list.push(
++        t(
++          'compare_note_reach',
++          '{{name}} brings the reach: {{share}}% of all views.',
++          {
++            name: mostViews.providerName,
++            share: Math.round((mostViews.current!.views! / totalViews) * 100),
++          }
++        )
++      );
++    }
++    if (bestRate && rated.length > 1) {
++      list.push(
++        bestRate.postId === mostViews?.postId
++          ? t(
++              'compare_note_both',
++              '{{name}} also has the best engagement rate ({{rate}}).',
++              {
++                name: bestRate.providerName,
++                rate: percent(bestRate.current!.engagementRate),
++              }
++            )
++          : t(
++              'compare_note_rate',
++              '{{name}} brings the strongest reactions for its size: {{rate}} of viewers engaged.',
++              {
++                name: bestRate.providerName,
++                rate: percent(bestRate.current!.engagementRate),
++              }
++            )
++      );
++    }
++    for (const row of rows) {
++      if (
++        row.vsAverage !== null &&
++        row.vsAverage <= -0.1 &&
++        (row.average?.posts || 0) >= 3
++      ) {
++        list.push(
++          t(
++            'compare_note_below',
++            '{{name}} is {{value}}% below your usual views there. Try a different hook there next time.',
++            {
++              name: row.providerName,
++              value: Math.round(Math.abs(row.vsAverage) * 100),
++            }
++          )
++        );
++      }
++    }
++    return list;
++  }, [rows, bucket]);
++
++  return (
++    <div className="flex flex-col gap-[16px] min-w-0">
++      <div className="flex gap-[12px] flex-wrap">
++        {withViews.length > 0 && (
++          <Tile
++            title={t('compare_total_views', 'Total views')}
++            value={number(totalViews)}
++            sub={
++              totalVsAverage !== null ? (
++                <>
++                  <Trend value={totalVsAverage} />{' '}
++                  {t('compare_vs_average', 'vs your average')}
++                </>
++              ) : (
++                t('compare_across', 'across {{count}} platforms', {
++                  count: withViews.length,
++                })
++              )
++            }
++          />
++        )}
++        {mostViews && totalViews > 0 && (
++          <Tile
++            title={t('compare_most_views', 'Most views')}
++            value={mostViews.providerName}
++            sub={t('compare_share_views', '{{share}}% of all views', {
++              share: Math.round((mostViews.current!.views! / totalViews) * 100),
++            })}
++          />
++        )}
++        {bestRate && (
++          <Tile
++            title={t('compare_best_rate', 'Best engagement rate')}
++            value={bestRate.providerName}
++            sub={t('compare_rate_viewers', '{{rate}} of viewers engaged', {
++              rate: percent(bestRate.current!.engagementRate),
++            })}
++          />
++        )}
++      </div>
++
++      <div className="overflow-x-auto rounded-[10px] border border-newTableBorder">
++        <table className="w-full text-[13px] border-collapse">
++          <thead>
++            <tr className="bg-newTableHeader text-textItemBlur text-[12px]">
++              <th className="text-start font-[500] p-[11px]">
++                {t('compare_platform', 'Platform')}
++              </th>
++              <th className="text-end font-[500] p-[11px]">{t('views', 'Views')}</th>
++              <th className="text-end font-[500] p-[11px]">{t('likes', 'Likes')}</th>
++              <th className="text-end font-[500] p-[11px]">{t('comments', 'Comments')}</th>
++              <th className="text-end font-[500] p-[11px]">{t('shares', 'Shares')}</th>
++              <th className="text-end font-[500] p-[11px]">{t('saves', 'Saves')}</th>
++              <th className="text-end font-[500] p-[11px]">
++                {t('compare_eng_rate', 'Eng. rate')}
++              </th>
++              <th className="text-end font-[500] p-[11px]">
++                {t('compare_vs_avg', 'vs your avg')}
++              </th>
++            </tr>
++          </thead>
++          <tbody>
++            {rows.map((row) => (
++              <tr key={row.postId} className="border-t border-newTableBorder">
++                <td className="p-[11px]">
++                  <a
++                    href={row.releaseURL || undefined}
++                    target="_blank"
++                    rel="noopener noreferrer"
++                    className="flex items-center gap-[10px] min-w-[160px]"
++                  >
++                    <Avatar picture={row.picture} provider={row.provider} />
++                    <div className="flex flex-col min-w-0">
++                      <span className="truncate">{row.providerName}</span>
++                      <span className="text-[11px] text-textItemBlur truncate">
++                        {row.name}
++                      </span>
++                    </div>
++                  </a>
++                </td>
++                {COLUMNS.map((column) => (
++                  <td key={column} className="p-[11px] text-end tabular-nums">
++                    {number(row.current?.[column])}
++                  </td>
++                ))}
++                <td className="p-[11px] text-end tabular-nums">
++                  {percent(row.current?.engagementRate)}
++                </td>
++                <td className="p-[11px] text-end">
++                  <Trend value={row.vsAverage} />
++                </td>
++              </tr>
++            ))}
++          </tbody>
++        </table>
++      </div>
++
++      {!rows.some((p) => p.current) && (
++        <div className="text-[13px] text-textItemBlur">
++          {detail.pending
++            ? t(
++                'compare_collecting',
++                'Collecting the numbers of this content, open this page again in a moment.'
++              )
++            : t(
++                'compare_no_metrics',
++                'These platforms have not reported numbers for this content yet.'
++              )}
++        </div>
++      )}
++
++      <div className="flex gap-[16px] mobile:flex-col">
++        {rated.length > 0 && (
++          <div className="flex-1 flex flex-col gap-[10px] p-[16px] rounded-[12px] bg-newTableHeader border border-newTableBorder">
++            <div className="text-[14px] font-[600]">
++              {t('compare_rate_by_platform', 'Engagement rate by platform')}
++            </div>
++            {rated.map((row) => (
++              <div key={row.postId} className="flex items-center gap-[10px] text-[13px]">
++                <div className="w-[90px] truncate">{row.providerName}</div>
++                <div className="flex-1 h-[8px] rounded-full bg-newBgLineColor overflow-hidden">
++                  <div
++                    className="h-full rounded-full bg-btnPrimary"
++                    style={{
++                      width: `${
++                        maxRate
++                          ? Math.max(
++                              2,
++                              (row.current!.engagementRate! / maxRate) * 100
++                            )
++                          : 0
++                      }%`,
++                    }}
++                  />
++                </div>
++                <div className="w-[52px] text-end tabular-nums">
++                  {percent(row.current!.engagementRate)}
++                </div>
++              </div>
++            ))}
++          </div>
++        )}
++        {notes.length > 0 && (
++          <div className="flex-1 flex flex-col gap-[8px] p-[16px] rounded-[12px] bg-newTableHeader border border-newTableBorder">
++            <div className="text-[14px] font-[600]">
++              {t('compare_tells_you', 'What this tells you')}
++            </div>
++            {notes.map((note) => (
++              <div key={note} className="text-[13px] leading-[1.5]">
++                {note}
++              </div>
++            ))}
++            <Link href="/insights" className="text-[13px] text-[#fc69ff] hover:text-newTextColor">
++              {t('compare_see_insights', 'See all insights →')}
++            </Link>
++          </div>
++        )}
++      </div>
++
++      <div className="text-[12px] text-textItemBlur leading-[1.5]">
++        {t(
++          'compare_footer',
++          'Each platform counts views differently, so compare rates and trends rather than raw numbers. "vs your avg" compares with your other posts on the same channel in the last 90 days. A dash means the platform does not report that number.'
++        )}
++      </div>
++    </div>
++  );
++};
++
++const Tile: FC<{ title: string; value: string; sub: React.ReactNode }> = ({
++  title,
++  value,
++  sub,
++}) => (
++  <div className="flex-1 basis-[180px] flex flex-col gap-[4px] p-[16px] rounded-[12px] bg-newTableHeader border border-newTableBorder">
++    <div className="text-[12px] text-textItemBlur">{title}</div>
++    <div className="text-[22px] font-[600] truncate">{value}</div>
++    <div className="text-[12px] text-textItemBlur">{sub}</div>
++  </div>
++);
+diff --git a/libraries/nestjs-libraries/src/database/prisma/captions/caption.service.ts b/libraries/nestjs-libraries/src/database/prisma/captions/caption.service.ts
+index 782c35ff..f71794f7 100644
+--- a/libraries/nestjs-libraries/src/database/prisma/captions/caption.service.ts
++++ b/libraries/nestjs-libraries/src/database/prisma/captions/caption.service.ts
+@@ -19,6 +19,7 @@ import {
+ } from '@gitroom/nestjs-libraries/claude/claude.service';
+ import { DeepgramService } from '@gitroom/nestjs-libraries/deepgram/deepgram.service';
+ import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
++import { InsightsService } from '@gitroom/nestjs-libraries/database/prisma/post-metrics/insights.service';
+ 
+ type Channel = {
+   id: string;
+@@ -48,7 +49,8 @@ export class CaptionService {
+     private _captionRepository: CaptionRepository,
+     private _claudeService: ClaudeService,
+     private _deepgramService: DeepgramService,
+-    private _integrationManager: IntegrationManager
++    private _integrationManager: IntegrationManager,
++    private _insightsService: InsightsService
+   ) {}
+ 
+   async generate(org: string, body: GenerateCaptionsDto) {
+@@ -61,7 +63,7 @@ export class CaptionService {
+     }
+ 
+     const card = await this.understand(org, body);
+-    const rules = await this._captionRepository.getActiveRules(org);
++    const rules = await this.rules(org);
+ 
+     const written = (
+       await Promise.all(
+@@ -106,7 +108,7 @@ export class CaptionService {
+       draftId
+     );
+     const current = this.toCaption(body);
+-    const rules = await this._captionRepository.getActiveRules(org);
++    const rules = await this.rules(org);
+ 
+     const caption = await this.write(
+       limits,
+@@ -144,7 +146,7 @@ export class CaptionService {
+       org,
+       draftId
+     );
+-    const rules = await this._captionRepository.getActiveRules(org);
++    const rules = await this.rules(org);
+     const caption = await this.write(limits, card, brief, rules, channel);
+     const updated = await this._captionRepository.updateDraft(
+       draft.id,
+@@ -180,6 +182,19 @@ export class CaptionService {
+     return this._captionRepository.getRules(org);
+   }
+ 
++  // The user's rules, then what the org's best performing posts teach per
++  // platform (only for platforms with enough posts with metrics)
++  private async rules(org: string): Promise<Rule[]> {
++    const typed = await this._captionRepository.getActiveRules(org);
++    const learned = await this._insightsService
++      .captionRules(org)
++      .catch((err) => {
++        console.log('Caption performance hints failed', err);
++        return [];
++      });
++    return [...typed, ...learned];
++  }
++
+   createRule(org: string, body: AiRuleDto) {
+     return this._captionRepository.createRule(org, body);
+   }
+diff --git a/libraries/nestjs-libraries/src/database/prisma/database.module.ts b/libraries/nestjs-libraries/src/database/prisma/database.module.ts
+index 15aa7bae..4a04e396 100644
+--- a/libraries/nestjs-libraries/src/database/prisma/database.module.ts
++++ b/libraries/nestjs-libraries/src/database/prisma/database.module.ts
+@@ -20,6 +20,10 @@ import { DeepgramService } from '@gitroom/nestjs-libraries/deepgram/deepgram.ser
+ import { ShortLinkService } from '@gitroom/nestjs-libraries/short-linking/short.link.service';
+ import { CaptionRepository } from '@gitroom/nestjs-libraries/database/prisma/captions/caption.repository';
+ import { CaptionService } from '@gitroom/nestjs-libraries/database/prisma/captions/caption.service';
++import { PostMetricsRepository } from '@gitroom/nestjs-libraries/database/prisma/post-metrics/post.metrics.repository';
++import { PostMetricsService } from '@gitroom/nestjs-libraries/database/prisma/post-metrics/post.metrics.service';
++import { InsightsService } from '@gitroom/nestjs-libraries/database/prisma/post-metrics/insights.service';
++import { CompareService } from '@gitroom/nestjs-libraries/database/prisma/post-metrics/compare.service';
+ import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
+ 
+ @Global()
+@@ -42,6 +46,10 @@ import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integration
+     PostsRepository,
+     CaptionRepository,
+     CaptionService,
++    PostMetricsRepository,
++    PostMetricsService,
++    InsightsService,
++    CompareService,
+     MediaService,
+     MediaRepository,
+     IntegrationManager,
+diff --git a/libraries/nestjs-libraries/src/database/prisma/post-metrics/compare.service.ts b/libraries/nestjs-libraries/src/database/prisma/post-metrics/compare.service.ts
+new file mode 100644
+index 00000000..ef4cf097
+--- /dev/null
++++ b/libraries/nestjs-libraries/src/database/prisma/post-metrics/compare.service.ts
+@@ -0,0 +1,206 @@
++import { Injectable, NotFoundException } from '@nestjs/common';
++import { groupBy } from 'lodash';
++import {
++  MetricSnapshot,
++  PostMetricsService,
++} from '@gitroom/nestjs-libraries/database/prisma/post-metrics/post.metrics.service';
++import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
++
++const BUCKETS = ['1h', '24h', '7d', 'latest'];
++// The channel's own posts a "vs your average" is computed from
++const AVERAGE_DAYS = 90;
++
++type ComparePost = Awaited<
++  ReturnType<PostMetricsService['getPublishedPosts']>
++>[number];
++
++@Injectable()
++export class CompareService {
++  constructor(private _postMetricsService: PostMetricsService) {}
++
++  // The content published to 2+ channels in the period, the newest first
++  async groups(org: string, days: number) {
++    const posts = await this._postMetricsService.getPublishedPosts(
++      org,
++      days,
++      500
++    );
++    const groups = Object.values(groupBy(posts, (p) => p.group)).filter(
++      (list) => new Set(list.map((p) => p.integration.id)).size >= 2
++    );
++
++    const inGroups = groups.flat();
++    const pending = await this._postMetricsService.capture(org, inGroups);
++    const latest = this.latestByPost(
++      await this._postMetricsService.getSnapshots(
++        org,
++        inGroups.map((p) => p.id)
++      )
++    );
++
++    return {
++      days,
++      pending,
++      groups: groups
++        .map((list) => {
++          const views = list
++            .map((p) => latest.get(p.id)?.views)
++            .filter((p): p is number => typeof p === 'number');
++          return {
++            group: list[0].group,
++            ...this.describe(list),
++            totalViews: views.length ? views.reduce((a, b) => a + b, 0) : null,
++            platforms: list.map((p) => ({
++              postId: p.id,
++              integrationId: p.integration.id,
++              name: p.integration.name,
++              picture: p.integration.picture,
++              provider: p.integration.providerIdentifier,
++              views: latest.get(p.id)?.views ?? null,
++            })),
++          };
++        })
++        .sort((a, b) => +new Date(b.publishedAt) - +new Date(a.publishedAt)),
++    };
++  }
++
++  // One piece of content on every channel it went to, with each channel's
++  // metrics at every age recorded and the channel's own average
++  async group(org: string, group: string) {
++    const posts = await this._postMetricsService.getGroupPosts(org, group);
++    if (!posts.length) {
++      throw new NotFoundException('This content was not found');
++    }
++
++    const pending = await this._postMetricsService.capture(org, posts);
++    const snapshots = await this._postMetricsService.getSnapshots(
++      org,
++      posts.map((p) => p.id)
++    );
++    const averages = await this.channelAverages(
++      org,
++      posts.map((p) => p.id)
++    );
++
++    const rows = posts.map((post) => {
++      const own = snapshots.filter((p) => p.postId === post.id);
++      const metrics = Object.fromEntries(
++        BUCKETS.map((bucket) => {
++          const snapshot = own.find((p) => p.ageBucket === bucket);
++          return [bucket, snapshot ? this.metrics(snapshot) : null];
++        })
++      );
++      return {
++        postId: post.id,
++        integrationId: post.integration.id,
++        name: post.integration.name,
++        picture: post.integration.picture,
++        provider: post.integration.providerIdentifier,
++        providerName: this._postMetricsService.providerName(
++          post.integration.providerIdentifier
++        ),
++        releaseURL: post.releaseURL,
++        publishedAt: post.publishedAt || post.publishDate,
++        metrics,
++        average: averages.get(post.integration.id) || null,
++      };
++    });
++
++    return {
++      group,
++      ...this.describe(posts),
++      pending,
++      buckets: BUCKETS.filter((bucket) =>
++        rows.some((p) => p.metrics[bucket])
++      ),
++      rows,
++    };
++  }
++
++  // Each channel's average over its other recorded posts of the last days
++  private async channelAverages(org: string, exclude: string[]) {
++    const recent = await this._postMetricsService.getPublishedPosts(
++      org,
++      AVERAGE_DAYS,
++      1000
++    );
++    const others = recent.filter((p) => !exclude.includes(p.id));
++    const latest = this.latestByPost(
++      await this._postMetricsService.getSnapshots(
++        org,
++        others.map((p) => p.id)
++      )
++    );
++
++    const result = new Map<
++      string,
++      { posts: number; views: number | null; engagementRate: number | null }
++    >();
++    for (const [integrationId, list] of Object.entries(
++      groupBy(
++        others.filter((p) => latest.has(p.id)),
++        (p) => p.integration.id
++      )
++    )) {
++      const snapshots = list.map((p) => latest.get(p.id)!);
++      const views = snapshots.flatMap((p) => (p.views === null ? [] : [p.views]));
++      const rates = snapshots.flatMap((p) => {
++        const rate = this._postMetricsService.engagementRate(p);
++        return rate === null ? [] : [rate];
++      });
++      result.set(integrationId, {
++        posts: snapshots.length,
++        views: views.length
++          ? views.reduce((a, b) => a + b, 0) / views.length
++          : null,
++        engagementRate: rates.length
++          ? rates.reduce((a, b) => a + b, 0) / rates.length
++          : null,
++      });
++    }
++    return result;
++  }
++
++  private latestByPost(snapshots: MetricSnapshot[]) {
++    return new Map(
++      snapshots
++        .filter((p) => p.ageBucket === 'latest')
++        .map((p) => [p.postId, p])
++    );
++  }
++
++  private metrics(snapshot: MetricSnapshot) {
++    return {
++      views: snapshot.views,
++      likes: snapshot.likes,
++      comments: snapshot.comments,
++      shares: snapshot.shares,
++      saves: snapshot.saves,
++      engagementRate: this._postMetricsService.engagementRate(snapshot),
++      capturedAt: snapshot.capturedAt,
++    };
++  }
++
++  // The content's text and picture, from its first post
++  private describe(list: ComparePost[]) {
++    const first = list[0];
++    let media: { path?: string; thumbnail?: string } | undefined;
++    try {
++      media = JSON.parse(list.find((p) => p.image)?.image || '[]')?.[0];
++    } catch (err) {
++      media = undefined;
++    }
++
++    return {
++      content: Array.from(
++        stripHtmlValidation('normal', first.content || '', true)
++      )
++        .slice(0, 200)
++        .join(''),
++      image: media?.thumbnail || media?.path || '',
++      publishedAt: list
++        .map((p) => p.publishedAt || p.publishDate)
++        .sort((a, b) => +a - +b)[0],
++    };
++  }
++}
+diff --git a/libraries/nestjs-libraries/src/database/prisma/post-metrics/insights.service.ts b/libraries/nestjs-libraries/src/database/prisma/post-metrics/insights.service.ts
+new file mode 100644
+index 00000000..3f2905bb
+--- /dev/null
++++ b/libraries/nestjs-libraries/src/database/prisma/post-metrics/insights.service.ts
+@@ -0,0 +1,316 @@
++import { Injectable } from '@nestjs/common';
++import dayjs from 'dayjs';
++import utc from 'dayjs/plugin/utc';
++import { groupBy } from 'lodash';
++import { PostMetricsService } from '@gitroom/nestjs-libraries/database/prisma/post-metrics/post.metrics.service';
++import { PostMetricValues } from '@gitroom/nestjs-libraries/database/prisma/post-metrics/post.metrics.repository';
++import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
++
++dayjs.extend(utc);
++
++// A platform's patterns are advice (and reach the AI) from this many posts
++// with metrics; below it they are shown as an early signal
++export const INSIGHTS_THRESHOLD = 15;
++// Below this a platform shows no pattern at all
++const MIN_SIGNAL = 3;
++// A rate from fewer views says nothing (1 view and 1 like is 100%)
++const MIN_VIEWS_FOR_RATE = 10;
++const DAYS = 180;
++const MAX_POSTS = 2000;
++
++type Row = PostMetricValues & {
++  postId: string;
++  provider: string;
++  text: string;
++  publishedAt: Date;
++  rate: number | null;
++};
++
++const average = (values: number[]) =>
++  values.length ? values.reduce((all, p) => all + p, 0) / values.length : null;
++
++const hashtagsOf = (text: string) => [
++  ...new Set(
++    [...text.matchAll(/#([\p{L}\p{N}_]+)/gu)].map((p) => p[1].toLowerCase())
++  ),
++];
++
++const firstLine = (text: string) =>
++  text
++    .split('\n')
++    .map((p) => p.trim())
++    .find(Boolean) || '';
++
++const LENGTHS = [
++  { bucket: 'short', label: 'Under 100 characters', max: 100 },
++  { bucket: 'medium', label: '100 to 300 characters', max: 300 },
++  { bucket: 'long', label: 'Over 300 characters', max: Infinity },
++];
++
++@Injectable()
++export class InsightsService {
++  constructor(private _postMetricsService: PostMetricsService) {}
++
++  async summary(org: string) {
++    const posts = await this._postMetricsService.getPublishedPosts(
++      org,
++      DAYS,
++      300
++    );
++    const pending = await this._postMetricsService.capture(org, posts);
++    const rows = await this.rows(org);
++    const byProvider = groupBy(rows, (p) => p.provider);
++
++    const platforms = Object.entries(byProvider)
++      .map(([provider, list]) => this.platform(provider, list))
++      .sort((a, b) => b.posts - a.posts);
++
++    const ready = new Set(platforms.filter((p) => p.ready).map((p) => p.provider));
++    const memory = this.topCaptions(rows, 3).map((p) => ({
++      postId: p.postId,
++      provider: p.provider,
++      providerName: this._postMetricsService.providerName(p.provider),
++      text: Array.from(p.text).slice(0, 280).join(''),
++      views: p.views,
++      engagementRate: p.rate,
++      usedByAi: ready.has(p.provider),
++    }));
++
++    return {
++      threshold: INSIGHTS_THRESHOLD,
++      days: DAYS,
++      totalPosts: rows.length,
++      // published posts whose metrics are still being collected
++      pending,
++      platforms,
++      memory,
++    };
++  }
++
++  // The best (weekday, UTC hour) slots of each platform with enough data,
++  // scored 0-1 against the platform's best slot. weekday 0 = Monday.
++  async bestTimes(org: string, provider?: string) {
++    const rows = await this.rows(org);
++    const byProvider = groupBy(
++      provider ? rows.filter((p) => p.provider === provider) : rows,
++      (p) => p.provider
++    );
++
++    const result: Record<string, { weekday: number; hour: number; score: number }[]> =
++      {};
++    for (const [identifier, list] of Object.entries(byProvider)) {
++      const slots = this.slots(list);
++      if (slots.length) {
++        result[identifier] = slots;
++      }
++    }
++
++    return provider ? result[provider] || [] : result;
++  }
++
++  // What the caption writer learns from the posts that performed best, per
++  // platform with enough data. Read from recorded metrics only, never calls
++  // a platform. Nothing when no platform has enough data.
++  async captionRules(org: string) {
++    const rows = await this.rows(org);
++    const rules: { text: string; provider: string; field: null }[] = [];
++
++    for (const [provider, list] of Object.entries(
++      groupBy(rows, (p) => p.provider)
++    )) {
++      if (list.length < INSIGHTS_THRESHOLD) {
++        continue;
++      }
++
++      const examples = this.topCaptions(list, 3).map(
++        (p) => `"${Array.from(p.text).slice(0, 280).join('').replace(/\s+/g, ' ')}"`
++      );
++      if (examples.length) {
++        rules.push({
++          text: `These captions performed best with this audience here. Match their voice and structure, never copy them: ${examples.join(' | ')}`,
++          provider,
++          field: null,
++        });
++      }
++
++      const hashtags = this.hashtags(list)
++        .filter((p) => p.lift > 0)
++        .map((p) => `#${p.tag}`);
++      if (hashtags.length) {
++        rules.push({
++          text: `These hashtags brought above-average engagement here, prefer them when they fit the content: ${hashtags.join(' ')}`,
++          provider,
++          field: null,
++        });
++      }
++    }
++
++    return rules;
++  }
++
++  private async rows(org: string): Promise<Row[]> {
++    const list = await this._postMetricsService.getLatestWithPosts(
++      org,
++      DAYS,
++      MAX_POSTS
++    );
++    return list
++      .filter(
++        (p) =>
++          p.views !== null ||
++          p.likes !== null ||
++          p.comments !== null ||
++          p.shares !== null ||
++          p.saves !== null
++      )
++      .map((p) => ({
++        postId: p.postId,
++        provider: p.provider,
++        views: p.views,
++        likes: p.likes,
++        comments: p.comments,
++        shares: p.shares,
++        saves: p.saves,
++        text: stripHtmlValidation('normal', p.post.content || '', true),
++        publishedAt: p.post.publishedAt || p.post.publishDate,
++        rate:
++          (p.views || 0) >= MIN_VIEWS_FOR_RATE
++            ? this._postMetricsService.engagementRate(p)
++            : null,
++      }));
++  }
++
++  private platform(provider: string, list: Row[]) {
++    const signal = list.length >= MIN_SIGNAL;
++    return {
++      provider,
++      name: this._postMetricsService.providerName(provider),
++      posts: list.length,
++      ready: list.length >= INSIGHTS_THRESHOLD,
++      needed: Math.max(0, INSIGHTS_THRESHOLD - list.length),
++      averages: {
++        views: average(list.flatMap((p) => (p.views === null ? [] : [p.views]))),
++        engagementRate: this.averageRate(list),
++      },
++      patterns: signal
++        ? {
++            question: this.question(list),
++            hashtags: this.hashtags(list).slice(0, 5),
++            length: this.length(list),
++            timing: list
++              .filter((p) => p.views !== null)
++              .map((p) => ({
++                publishedAt: p.publishedAt,
++                views: p.views!,
++              })),
++          }
++        : null,
++    };
++  }
++
++  private averageRate(list: Row[]) {
++    return average(list.flatMap((p) => (p.rate === null ? [] : [p.rate])));
++  }
++
++  // Does opening with a question bring more comments?
++  private question(list: Row[]) {
++    const withComments = list.filter((p) => p.comments !== null);
++    const asks = withComments.filter((p) => firstLine(p.text).includes('?'));
++    const others = withComments.filter((p) => !firstLine(p.text).includes('?'));
++    if (!asks.length || !others.length) {
++      return null;
++    }
++    const withQuestion = average(asks.map((p) => p.comments!))!;
++    const without = average(others.map((p) => p.comments!))!;
++    return {
++      withQuestion: { posts: asks.length, avgComments: withQuestion },
++      without: { posts: others.length, avgComments: without },
++      ratio: without > 0 ? withQuestion / without : null,
++    };
++  }
++
++  // Hashtags used on 2+ posts, by how their posts' engagement compares with
++  // the platform's average
++  private hashtags(list: Row[]) {
++    const platformRate = this.averageRate(list);
++    if (!platformRate) {
++      return [];
++    }
++
++    const byTag = new Map<string, Row[]>();
++    for (const row of list) {
++      for (const tag of hashtagsOf(row.text)) {
++        byTag.set(tag, [...(byTag.get(tag) || []), row]);
++      }
++    }
++
++    return [...byTag.entries()]
++      .map(([tag, rows]) => ({ tag, posts: rows.length, rate: this.averageRate(rows) }))
++      .filter((p) => p.posts >= 2 && p.rate !== null)
++      .map((p) => ({
++        tag: p.tag,
++        posts: p.posts,
++        engagementRate: p.rate!,
++        lift: p.rate! / platformRate - 1,
++      }))
++      .sort((a, b) => b.lift - a.lift);
++  }
++
++  private length(list: Row[]) {
++    return LENGTHS.map((bucket, index) => {
++      const min = index ? LENGTHS[index - 1].max : 0;
++      const rows = list.filter((p) => {
++        const size = Array.from(p.text).length;
++        return size >= min && size < bucket.max;
++      });
++      return {
++        bucket: bucket.bucket,
++        label: bucket.label,
++        posts: rows.length,
++        engagementRate: this.averageRate(rows),
++      };
++    });
++  }
++
++  private topCaptions(list: Row[], take: number) {
++    return list
++      .filter((p) => p.rate !== null && p.text.trim())
++      .sort((a, b) => b.rate! - a.rate!)
++      .slice(0, take);
++  }
++
++  // Views, or the interactions of platforms that report no views
++  private slots(list: Row[]) {
++    if (list.length < INSIGHTS_THRESHOLD) {
++      return [];
++    }
++
++    const cells = new Map<string, number[]>();
++    for (const row of list) {
++      const value = row.views ?? this._postMetricsService.interactions(row);
++      if (value === null) {
++        continue;
++      }
++      const date = dayjs.utc(row.publishedAt);
++      const key = `${(date.day() + 6) % 7}:${date.hour()}`;
++      cells.set(key, [...(cells.get(key) || []), value]);
++    }
++
++    const averages = [...cells.entries()].map(([key, values]) => {
++      const [weekday, hour] = key.split(':').map(Number);
++      return { weekday, hour, value: average(values)! };
++    });
++    const best = Math.max(0, ...averages.map((p) => p.value));
++    if (!best) {
++      return [];
++    }
++
++    return averages
++      .map((p) => ({
++        weekday: p.weekday,
++        hour: p.hour,
++        score: Math.round((p.value / best) * 100) / 100,
++      }))
++      .sort((a, b) => a.weekday - b.weekday || a.hour - b.hour);
++  }
++}
+diff --git a/libraries/nestjs-libraries/src/database/prisma/post-metrics/post.metrics.repository.ts b/libraries/nestjs-libraries/src/database/prisma/post-metrics/post.metrics.repository.ts
+new file mode 100644
+index 00000000..78e5b370
+--- /dev/null
++++ b/libraries/nestjs-libraries/src/database/prisma/post-metrics/post.metrics.repository.ts
+@@ -0,0 +1,154 @@
++import { Injectable } from '@nestjs/common';
++import { Prisma } from '@prisma/client';
++import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
++
++export type PostMetricValues = {
++  views: number | null;
++  likes: number | null;
++  comments: number | null;
++  shares: number | null;
++  saves: number | null;
++};
++
++// Only what Compare / Insights show and need to decide if a channel can be
++// called: never the tokens
++const postSelect = {
++  id: true,
++  group: true,
++  content: true,
++  image: true,
++  publishDate: true,
++  publishedAt: true,
++  releaseURL: true,
++  integration: {
++    select: {
++      id: true,
++      name: true,
++      picture: true,
++      providerIdentifier: true,
++      disabled: true,
++      deletedAt: true,
++      refreshNeeded: true,
++    },
++  },
++} as const;
++
++const snapshotSelect = {
++  postId: true,
++  provider: true,
++  ageBucket: true,
++  capturedAt: true,
++  views: true,
++  likes: true,
++  comments: true,
++  shares: true,
++  saves: true,
++} as const;
++
++@Injectable()
++export class PostMetricsRepository {
++  constructor(
++    private _post: PrismaRepository<'post'>,
++    private _snapshot: PrismaRepository<'postMetricSnapshot'>
++  ) {}
++
++  // Published top-level posts of the period, the newest first
++  getPublishedPosts(org: string, since: Date, take: number) {
++    return this._post.model.post.findMany({
++      where: {
++        organizationId: org,
++        state: 'PUBLISHED',
++        deletedAt: null,
++        parentPostId: null,
++        publishDate: { gte: since },
++        releaseId: { not: null },
++        NOT: { releaseId: 'missing' },
++      },
++      orderBy: { publishDate: 'desc' },
++      take,
++      select: postSelect,
++    });
++  }
++
++  getGroupPosts(org: string, group: string) {
++    return this._post.model.post.findMany({
++      where: {
++        organizationId: org,
++        group,
++        state: 'PUBLISHED',
++        deletedAt: null,
++        parentPostId: null,
++        releaseId: { not: null },
++        NOT: { releaseId: 'missing' },
++      },
++      orderBy: { publishDate: 'asc' },
++      select: postSelect,
++    });
++  }
++
++  getSnapshots(org: string, postIds: string[]) {
++    return this._snapshot.model.postMetricSnapshot.findMany({
++      where: { organizationId: org, postId: { in: postIds } },
++      select: snapshotSelect,
++    });
++  }
++
++  // The latest metrics of the posts published since a date, with what the
++  // patterns need from the post itself
++  async getLatestWithPosts(org: string, since: Date, take: number) {
++    const snapshots = await this._snapshot.model.postMetricSnapshot.findMany({
++      where: { organizationId: org, ageBucket: 'latest' },
++      orderBy: { capturedAt: 'desc' },
++      take,
++      select: snapshotSelect,
++    });
++    if (!snapshots.length) {
++      return [];
++    }
++
++    const posts = await this._post.model.post.findMany({
++      where: {
++        organizationId: org,
++        id: { in: snapshots.map((p) => p.postId) },
++        publishDate: { gte: since },
++        deletedAt: null,
++      },
++      select: { id: true, content: true, publishDate: true, publishedAt: true },
++    });
++    const byId = new Map(posts.map((p) => [p.id, p]));
++
++    return snapshots
++      .filter((p) => byId.has(p.postId))
++      .map((p) => ({ ...p, post: byId.get(p.postId)! }));
++  }
++
++  // latest is overwritten by every capture; an age bucket keeps the first
++  // capture made near that age
++  async saveSnapshot(
++    org: string,
++    post: { id: string; group: string; integrationId: string; provider: string },
++    ageBucket: string,
++    metrics: PostMetricValues,
++    raw: unknown
++  ) {
++    const data = {
++      ...metrics,
++      capturedAt: new Date(),
++      raw: raw as Prisma.InputJsonValue,
++    };
++    await this._snapshot.model.postMetricSnapshot.upsert({
++      where: { postId_ageBucket: { postId: post.id, ageBucket } },
++      create: {
++        organizationId: org,
++        postId: post.id,
++        integrationId: post.integrationId,
++        provider: post.provider,
++        group: post.group,
++        ageBucket,
++        ...data,
++      },
++      update: ageBucket === 'latest' ? data : {},
++      select: { id: true },
++    });
++  }
++}
+diff --git a/libraries/nestjs-libraries/src/database/prisma/post-metrics/post.metrics.service.ts b/libraries/nestjs-libraries/src/database/prisma/post-metrics/post.metrics.service.ts
+new file mode 100644
+index 00000000..3901e393
+--- /dev/null
++++ b/libraries/nestjs-libraries/src/database/prisma/post-metrics/post.metrics.service.ts
+@@ -0,0 +1,239 @@
++import { Injectable } from '@nestjs/common';
++import dayjs from 'dayjs';
++import {
++  PostMetricsRepository,
++  PostMetricValues,
++} from '@gitroom/nestjs-libraries/database/prisma/post-metrics/post.metrics.repository';
++import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
++import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
++import {
++  AnalyticsData,
++  PostMetricKey,
++} from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
++
++export const METRIC_KEYS: PostMetricKey[] = [
++  'views',
++  'likes',
++  'comments',
++  'shares',
++  'saves',
++];
++
++// The most platform calls one page load makes, one after another, so a page
++// never bursts a platform's rate limit; the rest is recorded on later loads
++const MAX_CALLS_PER_REQUEST = 12;
++
++// The capture closest to these ages is kept for Compare's "After ..." view
++const AGE_BUCKETS = [
++  { bucket: '1h', from: 0.5, to: 3 },
++  { bucket: '24h', from: 18, to: 48 },
++  { bucket: '7d', from: 24 * 6, to: 24 * 10 },
++];
++
++export type MetricPost = {
++  id: string;
++  group: string;
++  publishDate: Date;
++  publishedAt: Date | null;
++  integration: {
++    id: string;
++    providerIdentifier: string;
++    disabled: boolean;
++    deletedAt: Date | null;
++    refreshNeeded: boolean;
++  };
++};
++
++export type MetricSnapshot = PostMetricValues & {
++  postId: string;
++  provider: string;
++  ageBucket: string;
++  capturedAt: Date;
++};
++
++@Injectable()
++export class PostMetricsService {
++  constructor(
++    private _postMetricsRepository: PostMetricsRepository,
++    private _postsService: PostsService,
++    private _integrationManager: IntegrationManager
++  ) {}
++
++  getPublishedPosts(org: string, days: number, take: number) {
++    return this._postMetricsRepository.getPublishedPosts(
++      org,
++      dayjs().subtract(days, 'day').toDate(),
++      take
++    );
++  }
++
++  getGroupPosts(org: string, group: string) {
++    return this._postMetricsRepository.getGroupPosts(org, group);
++  }
++
++  getSnapshots(org: string, postIds: string[]): Promise<MetricSnapshot[]> {
++    return postIds.length
++      ? this._postMetricsRepository.getSnapshots(org, postIds)
++      : Promise.resolve([]);
++  }
++
++  getLatestWithPosts(org: string, days: number, take: number) {
++    return this._postMetricsRepository.getLatestWithPosts(
++      org,
++      dayjs().subtract(days, 'day').toDate(),
++      take
++    );
++  }
++
++  // (likes + comments + shares + saves) / views, null without views
++  engagementRate(metrics: PostMetricValues) {
++    if (!metrics.views) {
++      return null;
++    }
++    const interactions = this.interactions(metrics);
++    return interactions === null ? null : interactions / metrics.views;
++  }
++
++  interactions(metrics: PostMetricValues) {
++    const values = [
++      metrics.likes,
++      metrics.comments,
++      metrics.shares,
++      metrics.saves,
++    ].filter((p): p is number => p !== null);
++    return values.length ? values.reduce((all, p) => all + p, 0) : null;
++  }
++
++  providerName(identifier: string) {
++    try {
++      return (
++        this._integrationManager
++          .getSocialIntegration(identifier)
++          ?.name?.replace(/\n/g, ' ') || identifier
++      );
++    } catch (err) {
++      return identifier;
++    }
++  }
++
++  // Records the metrics of the posts that have none, or only stale ones.
++  // Returns how many posts still wait for their metrics.
++  async capture(org: string, posts: MetricPost[]) {
++    const callable = posts.filter((post) => this.canCall(post));
++    if (!callable.length) {
++      return 0;
++    }
++
++    const snapshots = await this._postMetricsRepository.getSnapshots(
++      org,
++      callable.map((p) => p.id)
++    );
++    const latest = new Map(
++      snapshots
++        .filter((p) => p.ageBucket === 'latest')
++        .map((p) => [p.postId, p.capturedAt])
++    );
++
++    const due = callable.filter((post) => {
++      const capturedAt = latest.get(post.id);
++      return !capturedAt || this.isStale(post, capturedAt);
++    });
++
++    for (const post of due.slice(0, MAX_CALLS_PER_REQUEST)) {
++      await this.captureOne(org, post).catch((err) => {
++        console.log('Post metrics capture failed', err);
++      });
++    }
++
++    return Math.max(0, due.length - MAX_CALLS_PER_REQUEST);
++  }
++
++  private async captureOne(org: string, post: MetricPost) {
++    const provider = post.integration.providerIdentifier;
++    const ageHours = dayjs().diff(this.publishedAt(post), 'minute') / 60;
++    const days = Math.min(90, Math.max(1, Math.ceil(ageHours / 24) + 1));
++
++    const analytics = await this._postsService.checkPostAnalytics(
++      org,
++      post.id,
++      days
++    );
++    const list = Array.isArray(analytics) ? analytics : [];
++    const metrics = this.normalise(provider, list);
++    const raw = list.map((p) => ({
++      label: p.label,
++      total: p.total ?? p.data?.[0]?.total ?? null,
++    }));
++    const target = {
++      id: post.id,
++      group: post.group,
++      integrationId: post.integration.id,
++      provider,
++    };
++
++    await this._postMetricsRepository.saveSnapshot(
++      org,
++      target,
++      'latest',
++      metrics,
++      raw
++    );
++
++    const age = AGE_BUCKETS.find((p) => ageHours >= p.from && ageHours < p.to);
++    if (age && METRIC_KEYS.some((key) => metrics[key] !== null)) {
++      await this._postMetricsRepository.saveSnapshot(
++        org,
++        target,
++        age.bucket,
++        metrics,
++        raw
++      );
++    }
++  }
++
++  // The provider says which of its labels hold each common metric
++  normalise(provider: string, analytics: AnalyticsData[]): PostMetricValues {
++    const labels =
++      this._integrationManager.getSocialIntegration(provider)
++        ?.postMetricLabels || {};
++
++    const values = {} as PostMetricValues;
++    for (const key of METRIC_KEYS) {
++      const metric = (labels[key] || [])
++        .map((label) => analytics.find((p) => p.label === label))
++        .find(Boolean);
++      const total = Number(metric?.total ?? metric?.data?.[0]?.total);
++      values[key] = metric && Number.isFinite(total) ? Math.round(total) : null;
++    }
++    return values;
++  }
++
++  private canCall(post: MetricPost) {
++    if (
++      post.integration.disabled ||
++      post.integration.deletedAt ||
++      post.integration.refreshNeeded
++    ) {
++      return false;
++    }
++    try {
++      const provider = this._integrationManager.getSocialIntegration(
++        post.integration.providerIdentifier
++      );
++      return !!provider?.postAnalytics && !!provider?.postMetricLabels;
++    } catch (err) {
++      return false;
++    }
++  }
++
++  // Young posts change fast, old ones barely move
++  private isStale(post: MetricPost, capturedAt: Date) {
++    const age = dayjs().diff(this.publishedAt(post), 'hour');
++    const maxHours = age < 48 ? 1 : age < 24 * 14 ? 12 : 72;
++    return dayjs().diff(capturedAt, 'hour', true) >= maxHours;
++  }
++
++  private publishedAt(post: MetricPost) {
++    return post.publishedAt || post.publishDate;
++  }
++}
+diff --git a/libraries/nestjs-libraries/src/database/prisma/schema.prisma b/libraries/nestjs-libraries/src/database/prisma/schema.prisma
+index 88e7c1a0..5f097ae3 100644
+--- a/libraries/nestjs-libraries/src/database/prisma/schema.prisma
++++ b/libraries/nestjs-libraries/src/database/prisma/schema.prisma
+@@ -437,3 +437,29 @@ model AiRule {
+ 
+   @@index([organizationId, status, deletedAt])
+ }
++
++// A published post's metrics as its platform reported them, mapped to the
++// metrics every platform can be compared on (Compare / Insights). Recorded
++// when those pages load, so a page never calls every platform again.
++// ageBucket: 1h | 24h | 7d (the first capture near that age, kept) or
++// latest (overwritten by every capture)
++model PostMetricSnapshot {
++  id             String   @id @default(uuid())
++  organizationId String
++  postId         String
++  integrationId  String
++  provider       String
++  group          String
++  capturedAt     DateTime @default(now())
++  ageBucket      String
++  views          Int?
++  likes          Int?
++  comments       Int?
++  shares         Int?
++  saves          Int?
++  raw            Json?
++
++  @@unique([postId, ageBucket])
++  @@index([organizationId, ageBucket, provider])
++  @@index([organizationId, group])
++}
+diff --git a/libraries/nestjs-libraries/src/dtos/insights/insights.dto.ts b/libraries/nestjs-libraries/src/dtos/insights/insights.dto.ts
+new file mode 100644
+index 00000000..17ad681a
+--- /dev/null
++++ b/libraries/nestjs-libraries/src/dtos/insights/insights.dto.ts
+@@ -0,0 +1,19 @@
++import { Type } from 'class-transformer';
++import { IsIn, IsInt, IsOptional, IsString, MaxLength } from 'class-validator';
++
++// Compare: the content published to 2+ channels in the last days
++export class CompareGroupsDto {
++  @IsOptional()
++  @Type(() => Number)
++  @IsInt()
++  @IsIn([7, 30, 90])
++  days?: number;
++}
++
++// Insights: the best times of one platform, or of every platform without it
++export class BestTimesDto {
++  @IsOptional()
++  @IsString()
++  @MaxLength(100)
++  provider?: string;
++}
+diff --git a/libraries/nestjs-libraries/src/integrations/social/facebook.provider.ts b/libraries/nestjs-libraries/src/integrations/social/facebook.provider.ts
+index d49b42cd..aa8eaea8 100644
+--- a/libraries/nestjs-libraries/src/integrations/social/facebook.provider.ts
++++ b/libraries/nestjs-libraries/src/integrations/social/facebook.provider.ts
+@@ -73,6 +73,13 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
+     return 63206;
+   }
+ 
++  // postAnalytics labels holding the metrics compared across platforms
++  postMetricLabels = {
++    // a video reports views or plays, a post only its unique media views
++    views: ['Views', 'Plays', 'Impressions'],
++    likes: ['Reactions'],
++  };
++
+   captionGuidelines(): CaptionGuidelines {
+     return {
+       maxHashtags: 3,
+diff --git a/libraries/nestjs-libraries/src/integrations/social/instagram.provider.ts b/libraries/nestjs-libraries/src/integrations/social/instagram.provider.ts
+index ffdda02b..20280909 100644
+--- a/libraries/nestjs-libraries/src/integrations/social/instagram.provider.ts
++++ b/libraries/nestjs-libraries/src/integrations/social/instagram.provider.ts
+@@ -50,6 +50,15 @@ export class InstagramProvider
+     return 2200;
+   }
+ 
++  // postAnalytics labels holding the metrics compared across platforms
++  postMetricLabels = {
++    views: ['Views'],
++    likes: ['Likes'],
++    comments: ['Comments'],
++    shares: ['Shares'],
++    saves: ['Saves'],
++  };
++
+   captionGuidelines(): CaptionGuidelines {
+     return {
+       maxHashtags: 5,
+diff --git a/libraries/nestjs-libraries/src/integrations/social/instagram.standalone.provider.ts b/libraries/nestjs-libraries/src/integrations/social/instagram.standalone.provider.ts
+index db7c928f..24029741 100644
+--- a/libraries/nestjs-libraries/src/integrations/social/instagram.standalone.provider.ts
++++ b/libraries/nestjs-libraries/src/integrations/social/instagram.standalone.provider.ts
+@@ -40,6 +40,15 @@ export class InstagramStandaloneProvider
+     return 2200;
+   }
+ 
++  // postAnalytics labels holding the metrics compared across platforms
++  postMetricLabels = {
++    views: ['Views'],
++    likes: ['Likes'],
++    comments: ['Comments'],
++    shares: ['Shares'],
++    saves: ['Saves'],
++  };
++
+   captionGuidelines(): CaptionGuidelines {
+     return {
+       maxHashtags: 5,
+diff --git a/libraries/nestjs-libraries/src/integrations/social/linkedin.page.provider.ts b/libraries/nestjs-libraries/src/integrations/social/linkedin.page.provider.ts
+index 4aa006d3..718261e9 100644
+--- a/libraries/nestjs-libraries/src/integrations/social/linkedin.page.provider.ts
++++ b/libraries/nestjs-libraries/src/integrations/social/linkedin.page.provider.ts
+@@ -20,6 +20,13 @@ export class LinkedinPageProvider
+   implements SocialProvider
+ {
+   override identifier = 'linkedin-page';
++  // postAnalytics labels holding the metrics compared across platforms
++  postMetricLabels = {
++    views: ['Impressions'],
++    likes: ['Likes'],
++    comments: ['Comments'],
++    shares: ['Shares'],
++  };
+   override name = 'LinkedIn Page';
+   override isBetweenSteps = true;
+   multiAdd = true;
+diff --git a/libraries/nestjs-libraries/src/integrations/social/pinterest.provider.ts b/libraries/nestjs-libraries/src/integrations/social/pinterest.provider.ts
+index 385a49da..0df0b597 100644
+--- a/libraries/nestjs-libraries/src/integrations/social/pinterest.provider.ts
++++ b/libraries/nestjs-libraries/src/integrations/social/pinterest.provider.ts
+@@ -49,6 +49,11 @@ export class PinterestProvider
+   implements SocialProvider
+ {
+   identifier = 'pinterest';
++  // postAnalytics labels holding the metrics compared across platforms
++  postMetricLabels = {
++    views: ['Impressions'],
++    saves: ['Saves'],
++  };
+   name = 'Pinterest';
+   isBetweenSteps = false;
+   scopes = [
+diff --git a/libraries/nestjs-libraries/src/integrations/social/social.integrations.interface.ts b/libraries/nestjs-libraries/src/integrations/social/social.integrations.interface.ts
+index a8d71cf8..138b4c62 100644
+--- a/libraries/nestjs-libraries/src/integrations/social/social.integrations.interface.ts
++++ b/libraries/nestjs-libraries/src/integrations/social/social.integrations.interface.ts
+@@ -208,6 +208,14 @@ export type CaptionGuidelines = {
+   style?: string;
+ };
+ 
++// The metrics every platform can be compared on (Compare / Insights)
++export type PostMetricKey = 'views' | 'likes' | 'comments' | 'shares' | 'saves';
++
++// Which postAnalytics labels hold each common metric, in order of preference:
++// the first label the platform returned is used, a metric left out is not
++// reported by this platform
++export type PostMetricLabels = Partial<Record<PostMetricKey, string[]>>;
++
+ export interface SocialProvider
+   extends IAuthenticator,
+     ISocialMediaIntegration {
+@@ -232,6 +240,7 @@ export interface SocialProvider
+   dto?: any;
+   maxLength: (additionalSettings?: any, settings?: any) => number;
+   captionGuidelines?(): CaptionGuidelines;
++  postMetricLabels?: PostMetricLabels;
+   checkValidity(
+     posts: Array<{ path: string; thumbnail?: string; alt?: string }[]>,
+     settings: any,
+diff --git a/libraries/nestjs-libraries/src/integrations/social/threads.provider.ts b/libraries/nestjs-libraries/src/integrations/social/threads.provider.ts
+index e0d1000f..0ca4875a 100644
+--- a/libraries/nestjs-libraries/src/integrations/social/threads.provider.ts
++++ b/libraries/nestjs-libraries/src/integrations/social/threads.provider.ts
+@@ -41,6 +41,14 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
+     return 500;
+   }
+ 
++  // postAnalytics labels holding the metrics compared across platforms
++  postMetricLabels = {
++    views: ['Views'],
++    likes: ['Likes'],
++    comments: ['Replies'],
++    shares: ['Reposts'],
++  };
++
+   captionGuidelines(): CaptionGuidelines {
+     return {
+       maxHashtags: 1,
+diff --git a/libraries/nestjs-libraries/src/integrations/social/x.provider.ts b/libraries/nestjs-libraries/src/integrations/social/x.provider.ts
+index e713e60c..a66266c6 100644
+--- a/libraries/nestjs-libraries/src/integrations/social/x.provider.ts
++++ b/libraries/nestjs-libraries/src/integrations/social/x.provider.ts
+@@ -107,6 +107,15 @@ export class XProvider extends SocialAbstract implements SocialProvider {
+     return isTwitterPremium ? 4000 : 280;
+   }
+ 
++  // postAnalytics labels holding the metrics compared across platforms
++  postMetricLabels = {
++    views: ['Impressions'],
++    likes: ['Likes'],
++    comments: ['Replies'],
++    shares: ['Retweets'],
++    saves: ['Bookmarks'],
++  };
++
+   captionGuidelines(): CaptionGuidelines {
+     return {
+       maxHashtags: 2,
+diff --git a/libraries/nestjs-libraries/src/integrations/social/youtube.provider.ts b/libraries/nestjs-libraries/src/integrations/social/youtube.provider.ts
+index 6443e341..d12d1be5 100644
+--- a/libraries/nestjs-libraries/src/integrations/social/youtube.provider.ts
++++ b/libraries/nestjs-libraries/src/integrations/social/youtube.provider.ts
+@@ -81,6 +81,13 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
+     return 5000;
+   }
+ 
++  // postAnalytics labels holding the metrics compared across platforms
++  postMetricLabels = {
++    views: ['Views'],
++    likes: ['Likes'],
++    comments: ['Comments'],
++  };
++
+   captionGuidelines(): CaptionGuidelines {
+     return {
+       maxHashtags: 3,

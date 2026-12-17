@@ -1,0 +1,1233 @@
+diff --git a/apps/backend/src/api/api.module.ts b/apps/backend/src/api/api.module.ts
+index d14a4235..d2ee5eeb 100644
+--- a/apps/backend/src/api/api.module.ts
++++ b/apps/backend/src/api/api.module.ts
+@@ -16,6 +16,7 @@ import { NotificationsController } from '@gitroom/backend/api/routes/notificatio
+ import { PublicController } from '@gitroom/backend/api/routes/public.controller';
+ import { RootController } from '@gitroom/backend/api/routes/root.controller';
+ import { CaptionsController } from '@gitroom/backend/api/routes/captions.controller';
++import { ApprovalsController } from '@gitroom/backend/api/routes/approvals.controller';
+ import { MonitorController } from '@gitroom/backend/api/routes/monitor.controller';
+ import { NoAuthIntegrationsController } from '@gitroom/backend/api/routes/no.auth.integrations.controller';
+ import { AuthProviderManager } from '@gitroom/backend/services/auth/providers/providers.manager';
+@@ -30,6 +31,7 @@ const authenticatedController = [
+   MediaController,
+   NotificationsController,
+   CaptionsController,
++  ApprovalsController,
+ ];
+ @Module({
+   imports: [UploadModule],
+diff --git a/apps/backend/src/api/routes/approvals.controller.ts b/apps/backend/src/api/routes/approvals.controller.ts
+new file mode 100644
+index 00000000..ef83a354
+--- /dev/null
++++ b/apps/backend/src/api/routes/approvals.controller.ts
+@@ -0,0 +1,59 @@
++import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
++import { ApiTags } from '@nestjs/swagger';
++import { Organization, User } from '@prisma/client';
++import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
++import { GetUserFromRequest } from '@gitroom/nestjs-libraries/user/user.from.request';
++import { ApprovalService } from '@gitroom/nestjs-libraries/database/prisma/approvals/approval.service';
++import {
++  CreateApprovalDto,
++  RequestChangesDto,
++} from '@gitroom/nestjs-libraries/dtos/approvals/approvals.dto';
++
++// Approvals: content is reviewed before it is published
++@ApiTags('Approvals')
++@Controller('/approvals')
++export class ApprovalsController {
++  constructor(private _approvalService: ApprovalService) {}
++
++  @Get('/')
++  getApprovals(
++    @GetOrgFromRequest() org: Organization,
++    @GetUserFromRequest() user: User,
++    @Query('mine') mine?: string
++  ) {
++    return this._approvalService.getApprovals(org.id, user.id, mine === 'true');
++  }
++
++  @Get('/reviewers')
++  getReviewers(@GetOrgFromRequest() org: Organization) {
++    return this._approvalService.getReviewers(org.id);
++  }
++
++  @Post('/')
++  sendForApproval(
++    @GetOrgFromRequest() org: Organization,
++    @GetUserFromRequest() user: User,
++    @Body() body: CreateApprovalDto
++  ) {
++    return this._approvalService.sendForApproval(org.id, user.id, body);
++  }
++
++  @Post('/:id/approve')
++  approve(
++    @GetOrgFromRequest() org: Organization,
++    @GetUserFromRequest() user: User,
++    @Param('id') id: string
++  ) {
++    return this._approvalService.approve(org.id, user.id, id);
++  }
++
++  @Post('/:id/request-changes')
++  requestChanges(
++    @GetOrgFromRequest() org: Organization,
++    @GetUserFromRequest() user: User,
++    @Param('id') id: string,
++    @Body() body: RequestChangesDto
++  ) {
++    return this._approvalService.requestChanges(org.id, user.id, id, body);
++  }
++}
+diff --git a/apps/frontend/src/app/(app)/(site)/approvals/page.tsx b/apps/frontend/src/app/(app)/(site)/approvals/page.tsx
+new file mode 100644
+index 00000000..50b6746c
+--- /dev/null
++++ b/apps/frontend/src/app/(app)/(site)/approvals/page.tsx
+@@ -0,0 +1,11 @@
++export const dynamic = 'force-dynamic';
++import { Metadata } from 'next';
++import { ApprovalsComponent } from '@gitroom/frontend/components/approvals/approvals.component';
++import { isGeneralServerSide } from '@gitroom/helpers/utils/is.general.server.side';
++export const metadata: Metadata = {
++  title: `${isGeneralServerSide() ? 'Allika' : 'Gitroom'} Approvals`,
++  description: '',
++};
++export default async function Index() {
++  return <ApprovalsComponent />;
++}
+diff --git a/apps/frontend/src/components/approvals/approvals.component.tsx b/apps/frontend/src/components/approvals/approvals.component.tsx
+new file mode 100644
+index 00000000..0be7a3c5
+--- /dev/null
++++ b/apps/frontend/src/components/approvals/approvals.component.tsx
+@@ -0,0 +1,504 @@
++'use client';
++
++import { FC, useCallback, useEffect, useMemo, useState } from 'react';
++import useSWR from 'swr';
++import clsx from 'clsx';
++import dayjs from 'dayjs';
++import utc from 'dayjs/plugin/utc';
++import Link from 'next/link';
++import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
++import { useT } from '@gitroom/react/translation/get.transation.service.client';
++import { useToaster } from '@gitroom/react/toaster/toaster';
++import { useModals } from '@gitroom/frontend/components/layout/new-modal';
++import { useUser } from '@gitroom/frontend/components/layout/user.context';
++import { Button } from '@gitroom/react/form/button';
++import { VideoOrImage } from '@gitroom/react/helpers/video.or.image';
++import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
++import { fromUtc } from '@gitroom/frontend/components/layout/set.timezone';
++import { isUSCitizen } from '@gitroom/frontend/components/launches/helpers/isuscitizen.utils';
++import { PlatformIcon } from '@gitroom/frontend/components/ui/platform.icon.component';
++import { CommentsComponents } from '@gitroom/frontend/components/preview/comments.components';
++import { PreviewCommentsProvider } from '@gitroom/frontend/components/preview/preview.comments.context';
++
++dayjs.extend(utc);
++
++type ApprovalStatus = 'DRAFT' | 'IN_REVIEW' | 'CHANGES_REQUESTED' | 'APPROVED';
++
++interface Person {
++  id: string;
++  name: string;
++}
++
++interface ApprovalPost {
++  id: string;
++  content: string;
++  image: string | null;
++  publishDate: string;
++  state: 'QUEUE' | 'PUBLISHED' | 'ERROR' | 'DRAFT';
++  integration: {
++    id: string;
++    name: string;
++    picture: string | null;
++    providerIdentifier: string;
++  };
++}
++
++export interface Approval {
++  id: string;
++  group: string;
++  status: ApprovalStatus;
++  reviewer: Person | null;
++  requestedBy: Person | null;
++  decidedBy: Person | null;
++  changeNote: string | null;
++  posts: ApprovalPost[];
++  commentsCount: number;
++}
++
++const useApprovals = (mine: boolean) => {
++  const fetch = useFetch();
++  const load = useCallback(async () => {
++    return (await fetch(`/approvals${mine ? '?mine=true' : ''}`)).json();
++  }, [mine]);
++  return useSWR<Approval[]>(`/approvals${mine ? '?mine=true' : ''}`, load);
++};
++
++const columns: { status: ApprovalStatus; title: [string, string] }[] = [
++  { status: 'DRAFT', title: ['approvals_draft', 'Draft'] },
++  { status: 'IN_REVIEW', title: ['approvals_in_review', 'In review'] },
++  {
++    status: 'CHANGES_REQUESTED',
++    title: ['approvals_changes_requested', 'Changes requested'],
++  },
++  { status: 'APPROVED', title: ['approvals_approved', 'Approved → scheduled'] },
++];
++
++const titleOf = (approval: Approval) =>
++  stripHtmlValidation(
++    'none',
++    approval.posts[0]?.content || '',
++    false,
++    true,
++    false
++  )
++    .split('\n')
++    .find((p) => p.trim())
++    ?.trim() || '';
++
++const mediaOf = (post?: ApprovalPost) => {
++  try {
++    return (JSON.parse(post?.image || '[]') as { path: string }[]).filter(
++      (p) => p?.path
++    );
++  } catch (err) {
++    return [];
++  }
++};
++
++// the earliest time a channel of the content goes out
++const firstDate = (approval: Approval) =>
++  approval.posts.length
++    ? approval.posts
++        .map((p) => dayjs.utc(p.publishDate))
++        .reduce((a, b) => (a.isBefore(b) ? a : b))
++    : null;
++
++const timeLeft = (date: dayjs.Dayjs) => {
++  const minutes = date.diff(dayjs(), 'minute');
++  const days = Math.floor(minutes / 1440);
++  const hours = Math.floor((minutes % 1440) / 60);
++  if (days) {
++    return `${days} d ${hours} h`;
++  }
++  return hours ? `${hours} h ${minutes % 60} m` : `${minutes % 60} m`;
++};
++
++const Avatars: FC<{ posts: ApprovalPost[] }> = ({ posts }) => (
++  <div className="flex items-center gap-[4px]">
++    {posts.map((post) => (
++      <div
++        key={post.id}
++        className="relative w-[20px] h-[20px] shrink-0"
++        data-tooltip-id="tooltip"
++        data-tooltip-content={post.integration.name}
++      >
++        <img
++          className="w-[20px] h-[20px] rounded-[8px]"
++          src={post.integration.picture || '/no-picture.jpg'}
++          alt={post.integration.name}
++        />
++        <PlatformIcon
++          identifier={post.integration.providerIdentifier}
++          size={10}
++          className="absolute -bottom-[2px] -end-[2px]"
++          iconClassName="w-[10px] h-[10px] rounded-[4px] border border-fifth"
++          markClassName="bg-newBgColorInner"
++        />
++      </div>
++    ))}
++  </div>
++);
++
++const ApprovalCard: FC<{
++  approval: Approval;
++  selected: boolean;
++  onClick: () => void;
++}> = ({ approval, selected, onClick }) => {
++  const t = useT();
++  const date = firstDate(approval);
++  const timeFormat = isUSCitizen() ? 'ddd hh:mm A' : 'ddd HH:mm';
++
++  return (
++    <div
++      onClick={onClick}
++      className={clsx(
++        'bg-newBgColor rounded-[10px] p-[10px] flex flex-col gap-[6px] text-[12px] cursor-pointer hover:bg-boxHover',
++        selected && 'outline outline-2 outline-btnPrimary'
++      )}
++    >
++      <div className="text-[13px] font-[600] line-clamp-2 break-words">
++        {titleOf(approval) || t('no_content', 'no content')}
++      </div>
++      <div className="flex items-center gap-[6px] text-[11px] text-textItemBlur flex-wrap">
++        <Avatars posts={approval.posts} />
++        <span>
++          {date
++            ? fromUtc(date).format(timeFormat)
++            : t('not_scheduled', 'Not scheduled')}
++          {approval.status === 'IN_REVIEW' && !!approval.commentsCount && (
++            <>
++              {' · '}
++              {t('approvals_comments_count', '{{count}} comments', {
++                count: approval.commentsCount,
++              })}
++            </>
++          )}
++        </span>
++      </div>
++      {approval.status === 'DRAFT' && !!approval.requestedBy && (
++        <div className="text-[11px] text-textItemBlur">
++          {t('approvals_by', 'by {{name}}', {
++            name: approval.requestedBy.name,
++          })}
++        </div>
++      )}
++      {approval.status === 'IN_REVIEW' && (
++        <>
++          <div className="text-[11px] text-textItemBlur">
++            {approval.reviewer
++              ? t('approvals_waiting_for', 'Waiting for {{name}}', {
++                  name: approval.reviewer.name,
++                })
++              : approval.requestedBy
++              ? t('approvals_requested_by', 'Requested by {{name}}', {
++                  name: approval.requestedBy.name,
++                })
++              : null}
++          </div>
++          {!!date && (
++            <div className="text-[11px] text-[#f2c45a]">
++              {date.isAfter(dayjs())
++                ? t(
++                    'approvals_needs_approval_within',
++                    'Needs approval within {{time}}',
++                    { time: timeLeft(date) }
++                  )
++                : t('approvals_held', 'Held: its time passed')}
++            </div>
++          )}
++        </>
++      )}
++      {approval.status === 'CHANGES_REQUESTED' && !!approval.changeNote && (
++        <div className="text-[12px] text-red-400 line-clamp-3 break-words">
++          “{approval.changeNote}”
++        </div>
++      )}
++      {approval.status === 'APPROVED' && !!approval.decidedBy && (
++        <div className="text-[11px] text-green-400">
++          {t('approvals_approved_by', 'Approved by {{name}}', {
++            name: approval.decidedBy.name,
++          })}
++        </div>
++      )}
++    </div>
++  );
++};
++
++const RequestChangesForm: FC<{
++  onSubmit: (note: string) => Promise<void>;
++}> = ({ onSubmit }) => {
++  const t = useT();
++  const [note, setNote] = useState('');
++  const [loading, setLoading] = useState(false);
++  return (
++    <div className="flex flex-col gap-[12px]">
++      <textarea
++        autoFocus={true}
++        value={note}
++        maxLength={2000}
++        onChange={(e) => setNote(e.target.value)}
++        placeholder={t(
++          'approvals_what_should_change',
++          'What should be changed?'
++        )}
++        className="bg-newBgColor border border-newTableBorder rounded-[8px] p-[12px] min-h-[120px] text-[14px] outline-none resize-none"
++      />
++      <div className="flex justify-end">
++        <Button
++          disabled={!note.trim()}
++          loading={loading}
++          onClick={async () => {
++            setLoading(true);
++            await onSubmit(note.trim());
++            setLoading(false);
++          }}
++        >
++          {t('approvals_request_changes', 'Request changes')}
++        </Button>
++      </div>
++    </div>
++  );
++};
++
++const ReviewPanel: FC<{ approval: Approval; onChange: () => void }> = ({
++  approval,
++  onChange,
++}) => {
++  const t = useT();
++  const fetch = useFetch();
++  const toaster = useToaster();
++  const modals = useModals();
++  const user = useUser();
++  const [current, setCurrent] = useState(approval.posts[0]?.id);
++  const [loading, setLoading] = useState(false);
++  const post =
++    approval.posts.find((p) => p.id === current) || approval.posts[0];
++  const media = mediaOf(post);
++
++  useEffect(() => {
++    setCurrent(approval.posts[0]?.id);
++  }, [approval.id]);
++
++  const approve = useCallback(async () => {
++    setLoading(true);
++    const response = await fetch(`/approvals/${approval.id}/approve`, {
++      method: 'POST',
++    });
++    setLoading(false);
++    if (!response.ok) {
++      toaster.show(t('approvals_failed', 'Something went wrong'), 'warning');
++      return;
++    }
++    const { held } = await response.json();
++    toaster.show(
++      held
++        ? t(
++            'approvals_approved_held',
++            'Approved, but its time passed: it was kept as a draft'
++          )
++        : t('approvals_approved_scheduled', 'Approved and scheduled')
++    );
++    onChange();
++  }, [approval.id]);
++
++  const requestChanges = useCallback(() => {
++    modals.openModal({
++      title: t('approvals_request_changes', 'Request changes'),
++      withCloseButton: true,
++      children: (close) => (
++        <RequestChangesForm
++          onSubmit={async (note) => {
++            const response = await fetch(
++              `/approvals/${approval.id}/request-changes`,
++              { method: 'POST', body: JSON.stringify({ note }) }
++            );
++            if (!response.ok) {
++              toaster.show(
++                t('approvals_failed', 'Something went wrong'),
++                'warning'
++              );
++              return;
++            }
++            toaster.show(t('approvals_changes_sent', 'Changes requested'));
++            close();
++            onChange();
++          }}
++        />
++      ),
++    });
++  }, [approval.id]);
++
++  if (!post) {
++    return null;
++  }
++
++  return (
++    <div className="flex flex-col gap-[16px]">
++      <div className="text-[18px] font-[600] break-words">
++        {t('approvals_review', 'Review')}: {titleOf(approval)}
++      </div>
++      <div className="flex gap-[6px] flex-wrap">
++        {approval.posts.map((p) => (
++          <div
++            key={p.id}
++            onClick={() => setCurrent(p.id)}
++            className={clsx(
++              'flex items-center gap-[6px] rounded-[8px] px-[8px] py-[4px] text-[12px] cursor-pointer',
++              p.id === post.id ? 'bg-btnPrimary text-white' : 'bg-btnSimple'
++            )}
++          >
++            <img
++              className="w-[16px] h-[16px] rounded-[6px]"
++              src={p.integration.picture || '/no-picture.jpg'}
++              alt={p.integration.name}
++            />
++            {p.integration.name}
++          </div>
++        ))}
++      </div>
++      {!!media.length && (
++        <div className="flex gap-[8px] overflow-x-auto">
++          {media.map((m) => (
++            <div
++              key={m.path}
++              className="w-[140px] h-[180px] shrink-0 rounded-[8px] overflow-hidden bg-newBgColor"
++            >
++              <VideoOrImage src={m.path} autoplay={false} />
++            </div>
++          ))}
++        </div>
++      )}
++      <div className="text-[14px] whitespace-pre-wrap break-words bg-newBgColor rounded-[8px] p-[12px] max-h-[220px] overflow-y-auto">
++        {stripHtmlValidation('none', post.content, false, true, false)}
++      </div>
++      <Link
++        href={`/p/${post.id}`}
++        target="_blank"
++        className="text-[13px] text-btnPrimary hover:underline"
++      >
++        {t('approvals_open_full_preview', 'Open full preview')}
++      </Link>
++      <PreviewCommentsProvider
++        key={post.id}
++        previewId={post.id}
++        postIds={[post.id]}
++        organizationId={user?.orgId || ''}
++      >
++        <CommentsComponents previewId={post.id} />
++      </PreviewCommentsProvider>
++      {approval.status !== 'APPROVED' && (
++        <div className="flex gap-[10px]">
++          {approval.status !== 'CHANGES_REQUESTED' && (
++            <Button
++              secondary={true}
++              className="flex-1 rounded-[8px]"
++              onClick={requestChanges}
++            >
++              {t('approvals_request_changes', 'Request changes')}
++            </Button>
++          )}
++          <Button
++            className="flex-1 rounded-[8px]"
++            loading={loading}
++            onClick={approve}
++          >
++            {t('approvals_approve', 'Approve')}
++          </Button>
++        </div>
++      )}
++    </div>
++  );
++};
++
++export const ApprovalsComponent: FC = () => {
++  const t = useT();
++  const [mine, setMine] = useState(true);
++  const [selected, setSelected] = useState<string | null>(null);
++  const { data, isLoading, mutate } = useApprovals(mine);
++
++  const approval = useMemo(
++    () => data?.find((p) => p.id === selected) || null,
++    [data, selected]
++  );
++
++  return (
++    <div className="flex flex-1 gap-[1px] min-w-0 mobile:flex-col">
++      <div className="bg-newBgColorInner flex-1 min-w-0 flex flex-col p-[20px] mobile:p-[12px] gap-[16px]">
++        <div className="flex items-center gap-[14px] flex-wrap">
++          <h1 className="text-[22px] font-[600]">
++            {t('approvals', 'Approvals')}
++          </h1>
++          <div className="text-[12px] text-[#f2c45a] bg-[#3a2e10] rounded-[6px] px-[8px] py-[4px]">
++            {t(
++              'approvals_optional',
++              'Optional: only if a team or clients approve posts'
++            )}
++          </div>
++          <div className="flex-1" />
++          <select
++            value={mine ? 'mine' : 'all'}
++            onChange={(e) => setMine(e.target.value === 'mine')}
++            className="bg-btnSimple rounded-[8px] px-[12px] h-[38px] text-[13px] outline-none cursor-pointer"
++          >
++            <option value="mine">
++              {t('approvals_assigned_to_me', 'Assigned to me')}
++            </option>
++            <option value="all">{t('approvals_all', 'All')}</option>
++          </select>
++        </div>
++        <div className="flex flex-wrap gap-[12px] items-start">
++          {columns.map((column) => {
++            const items = (data || []).filter(
++              (p) => p.status === column.status
++            );
++            return (
++              <div
++                key={column.status}
++                className="flex-1 basis-[190px] min-w-0 bg-newBgColor/50 border border-newTableBorder rounded-[12px] p-[12px] flex flex-col gap-[10px]"
++              >
++                <div className="flex items-center gap-[8px] text-[13px] font-[600]">
++                  {t(column.title[0], column.title[1])}
++                  <span className="bg-btnSimple rounded-full px-[8px] py-[1px] text-[11px] text-textItemBlur">
++                    {items.length}
++                  </span>
++                </div>
++                {items.map((p) => (
++                  <ApprovalCard
++                    key={p.id}
++                    approval={p}
++                    selected={p.id === selected}
++                    onClick={() => setSelected(p.id)}
++                  />
++                ))}
++              </div>
++            );
++          })}
++        </div>
++        {!isLoading && !data?.length && (
++          <div className="text-[13px] text-textItemBlur">
++            {mine
++              ? t(
++                  'approvals_nothing_assigned',
++                  'Nothing is waiting for your review.'
++                )
++              : t(
++                  'approvals_nothing',
++                  'No posts were sent for approval yet. Use "Send for approval" in the post editor.'
++                )}
++          </div>
++        )}
++        <div className="text-[12px] text-textItemBlur leading-[1.6]">
++          {t(
++            'approvals_rules',
++            "Rules: only approved posts get published. If a post isn't approved by its time, it's held and you get a notification. Editing an approved post sends it back to review."
++          )}
++        </div>
++      </div>
++      {!!approval && (
++        <div className="bg-newBgColorInner w-[380px] mobile:w-full shrink-0 p-[20px] mobile:p-[12px] overflow-y-auto">
++          <ReviewPanel approval={approval} onChange={() => mutate()} />
++        </div>
++      )}
++    </div>
++  );
++};
+diff --git a/libraries/nestjs-libraries/src/database/prisma/approvals/approval.repository.ts b/libraries/nestjs-libraries/src/database/prisma/approvals/approval.repository.ts
+new file mode 100644
+index 00000000..f38e1bc4
+--- /dev/null
++++ b/libraries/nestjs-libraries/src/database/prisma/approvals/approval.repository.ts
+@@ -0,0 +1,185 @@
++import { Injectable } from '@nestjs/common';
++import { ApprovalStatus } from '@prisma/client';
++import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
++
++const approvalSelect = {
++  id: true,
++  group: true,
++  status: true,
++  requestedById: true,
++  reviewerId: true,
++  decidedById: true,
++  decidedAt: true,
++  changeNote: true,
++  heldNotifiedAt: true,
++  createdAt: true,
++  updatedAt: true,
++} as const;
++
++@Injectable()
++export class ApprovalRepository {
++  constructor(
++    private _approval: PrismaRepository<'postApproval'>,
++    private _post: PrismaRepository<'post'>,
++    private _comments: PrismaRepository<'comments'>,
++    private _userOrg: PrismaRepository<'userOrganization'>
++  ) {}
++
++  getApprovals(org: string, reviewerId?: string) {
++    return this._approval.model.postApproval.findMany({
++      where: {
++        organizationId: org,
++        deletedAt: null,
++        ...(reviewerId ? { reviewerId } : {}),
++      },
++      select: approvalSelect,
++      orderBy: { updatedAt: 'desc' },
++    });
++  }
++
++  getApproval(org: string, id: string) {
++    return this._approval.model.postApproval.findFirst({
++      where: { id, organizationId: org, deletedAt: null },
++      select: approvalSelect,
++    });
++  }
++
++  // the approval of the content a saved post belongs to
++  getApprovalForPost(org: string, batchId: string | null, group: string) {
++    return this._approval.model.postApproval.findFirst({
++      where: {
++        organizationId: org,
++        deletedAt: null,
++        group: { in: [batchId, group].filter((p): p is string => !!p) },
++      },
++      select: { id: true, status: true },
++    });
++  }
++
++  // the key of the content of a post: its batch, or its group for posts saved
++  // before batches existed
++  async getContentKey(org: string, where: { group?: string; postId?: string }) {
++    const post = await this._post.model.post.findFirst({
++      where: {
++        organizationId: org,
++        deletedAt: null,
++        ...(where.postId ? { id: where.postId } : { group: where.group }),
++      },
++      select: { batchId: true, group: true },
++    });
++    return post ? post.batchId || post.group : null;
++  }
++
++  upsertApproval(
++    org: string,
++    group: string,
++    requestedById: string,
++    reviewerId: string | null
++  ) {
++    const data = {
++      status: 'IN_REVIEW' as const,
++      requestedById,
++      reviewerId,
++      decidedById: null as string | null,
++      decidedAt: null as Date | null,
++      changeNote: null as string | null,
++      heldNotifiedAt: null as Date | null,
++      deletedAt: null as Date | null,
++    };
++    return this._approval.model.postApproval.upsert({
++      where: { organizationId_group: { organizationId: org, group } },
++      create: { organizationId: org, group, ...data },
++      update: data,
++      select: { id: true },
++    });
++  }
++
++  async decide(
++    org: string,
++    id: string,
++    status: ApprovalStatus,
++    decidedById: string,
++    changeNote: string | null
++  ) {
++    await this._approval.model.postApproval.updateMany({
++      where: { id, organizationId: org, deletedAt: null },
++      data: { status, decidedById, decidedAt: new Date(), changeNote },
++    });
++  }
++
++  // an approved post that is edited needs a new review
++  async backToReview(id: string) {
++    await this._approval.model.postApproval.update({
++      where: { id },
++      data: {
++        status: 'IN_REVIEW',
++        decidedById: null,
++        decidedAt: null,
++        heldNotifiedAt: null,
++      },
++      select: { id: true },
++    });
++  }
++
++  async markHeldNotified(id: string) {
++    await this._approval.model.postApproval.update({
++      where: { id },
++      data: { heldNotifiedAt: new Date() },
++      select: { id: true },
++    });
++  }
++
++  // the first post of every channel of the contents, without the channel tokens
++  getPosts(org: string, groups: string[]) {
++    return this._post.model.post.findMany({
++      where: {
++        organizationId: org,
++        deletedAt: null,
++        parentPostId: null,
++        OR: [{ batchId: { in: groups } }, { group: { in: groups } }],
++      },
++      select: {
++        id: true,
++        content: true,
++        image: true,
++        publishDate: true,
++        state: true,
++        group: true,
++        batchId: true,
++        integration: {
++          select: {
++            id: true,
++            name: true,
++            picture: true,
++            providerIdentifier: true,
++          },
++        },
++      },
++      orderBy: { publishDate: 'asc' },
++    });
++  }
++
++  countComments(postIds: string[]) {
++    return this._comments.model.comments.groupBy({
++      by: ['postId'],
++      where: { postId: { in: postIds }, deletedAt: null },
++      _count: { _all: true },
++    });
++  }
++
++  // the team, with only what the board shows of them
++  getMembers(org: string, userIds?: string[]) {
++    return this._userOrg.model.userOrganization.findMany({
++      where: {
++        organizationId: org,
++        disabled: false,
++        ...(userIds ? { userId: { in: userIds } } : {}),
++      },
++      select: {
++        user: {
++          select: { id: true, name: true, lastName: true, email: true },
++        },
++      },
++    });
++  }
++}
+diff --git a/libraries/nestjs-libraries/src/database/prisma/approvals/approval.service.ts b/libraries/nestjs-libraries/src/database/prisma/approvals/approval.service.ts
+new file mode 100644
+index 00000000..0a786ad9
+--- /dev/null
++++ b/libraries/nestjs-libraries/src/database/prisma/approvals/approval.service.ts
+@@ -0,0 +1,260 @@
++import {
++  BadRequestException,
++  Injectable,
++  NotFoundException,
++} from '@nestjs/common';
++import dayjs from 'dayjs';
++import { ApprovalRepository } from '@gitroom/nestjs-libraries/database/prisma/approvals/approval.repository';
++import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
++import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
++import {
++  CreateApprovalDto,
++  RequestChangesDto,
++} from '@gitroom/nestjs-libraries/dtos/approvals/approvals.dto';
++
++type Member = {
++  user: {
++    id: string;
++    name: string | null;
++    lastName: string | null;
++    email: string;
++  };
++};
++
++const toPerson = (member?: Member) =>
++  member
++    ? {
++        id: member.user.id,
++        name:
++          [member.user.name, member.user.lastName]
++            .filter(Boolean)
++            .join(' ')
++            .trim() || member.user.email,
++      }
++    : null;
++
++// Posts waiting for a review are kept as drafts, so no publish workflow runs
++// for them; approving schedules them the way a draft is scheduled.
++@Injectable()
++export class ApprovalService {
++  constructor(
++    private _approvalRepository: ApprovalRepository,
++    private _postsService: PostsService,
++    private _notificationService: NotificationService
++  ) {}
++
++  async getApprovals(org: string, userId: string, mine: boolean) {
++    const approvals = await this._approvalRepository.getApprovals(
++      org,
++      mine ? userId : undefined
++    );
++    if (!approvals.length) {
++      return [];
++    }
++
++    const posts = await this._approvalRepository.getPosts(
++      org,
++      approvals.map((p) => p.group)
++    );
++    const comments = await this._approvalRepository.countComments(
++      posts.map((p) => p.id)
++    );
++    const members = await this._approvalRepository.getMembers(org, [
++      ...new Set(
++        approvals
++          .flatMap((p) => [p.requestedById, p.reviewerId, p.decidedById])
++          .filter((p): p is string => !!p)
++      ),
++    ]);
++    const person = (id: string | null) =>
++      id ? toPerson(members.find((p) => p.user.id === id)) : null;
++
++    const list = approvals
++      .map((approval) => {
++        const approvalPosts = posts.filter(
++          (p) => p.batchId === approval.group || p.group === approval.group
++        );
++        return {
++          approval,
++          item: {
++            id: approval.id,
++            group: approval.group,
++            status: approval.status,
++            reviewer: person(approval.reviewerId),
++            requestedBy: person(approval.requestedById),
++            decidedBy: person(approval.decidedById),
++            changeNote: approval.changeNote,
++            posts: approvalPosts.map(({ batchId, group, ...post }) => post),
++            commentsCount: comments
++              .filter((c) => approvalPosts.some((p) => p.id === c.postId))
++              .reduce((all, c) => all + c._count._all, 0),
++          },
++        };
++      })
++      // the content was deleted
++      .filter((p) => p.item.posts.length);
++
++    await this.notifyHeld(
++      org,
++      list.map((p) => ({ ...p.approval, posts: p.item.posts }))
++    );
++
++    return list.map((p) => p.item);
++  }
++
++  // anyone in the team can be asked to review
++  async getReviewers(org: string) {
++    return (await this._approvalRepository.getMembers(org)).map(
++      (p) => toPerson(p)!
++    );
++  }
++
++  async sendForApproval(org: string, userId: string, body: CreateApprovalDto) {
++    if (!body.group && !body.postId) {
++      throw new BadRequestException('A group or a post is required');
++    }
++    const group = await this._approvalRepository.getContentKey(org, body);
++    if (!group) {
++      throw new NotFoundException('Post not found');
++    }
++    if (
++      body.reviewerId &&
++      !(await this._approvalRepository.getMembers(org, [body.reviewerId]))
++        .length
++    ) {
++      throw new BadRequestException('The reviewer is not in this team');
++    }
++
++    // held until it is approved
++    const posts = await this._approvalRepository.getPosts(org, [group]);
++    for (const post of posts.filter((p) => p.state === 'QUEUE')) {
++      await this._postsService.changePostStatus(org, post.id, 'draft');
++    }
++
++    return this._approvalRepository.upsertApproval(
++      org,
++      group,
++      userId,
++      body.reviewerId || null
++    );
++  }
++
++  async approve(org: string, userId: string, id: string) {
++    const approval = await this.load(org, id);
++    await this._approvalRepository.decide(org, id, 'APPROVED', userId, null);
++
++    // a post whose time passed while it waited isn't published late
++    const posts = (await this._approvalRepository.getPosts(org, [
++      approval.group,
++    ])).filter((p) => p.state === 'DRAFT');
++    const late = posts.filter((p) => dayjs(p.publishDate).isBefore(dayjs()));
++    for (const post of posts.filter((p) => !late.includes(p))) {
++      await this._postsService.changePostStatus(org, post.id, 'schedule');
++    }
++
++    if (late.length) {
++      await this._notificationService.inAppNotification(
++        org,
++        'Approved after its time',
++        `A post was approved after its publish time (${late
++          .map((p) => p.integration.name)
++          .join(', ')}), so it was kept as a draft. Pick a new time to publish it.`,
++        false,
++        false,
++        'info'
++      );
++    }
++
++    return { scheduled: posts.length - late.length, held: late.length };
++  }
++
++  async requestChanges(
++    org: string,
++    userId: string,
++    id: string,
++    body: RequestChangesDto
++  ) {
++    const approval = await this.load(org, id);
++    await this._approvalRepository.decide(
++      org,
++      id,
++      'CHANGES_REQUESTED',
++      userId,
++      body.note
++    );
++
++    // the note goes in the comments of the post too
++    const [post] = await this._approvalRepository.getPosts(org, [
++      approval.group,
++    ]);
++    if (post) {
++      await this._postsService.createPublicComment(
++        post.id,
++        { content: body.note },
++        userId,
++        '',
++        org
++      );
++    }
++
++    await this._notificationService.inAppNotification(
++      org,
++      'Changes requested',
++      `Changes were requested on a post${
++        post ? ` (${post.integration.name})` : ''
++      }: ${body.note}`,
++      false,
++      false,
++      'info'
++    );
++
++    return { id };
++  }
++
++  private async load(org: string, id: string) {
++    const approval = await this._approvalRepository.getApproval(org, id);
++    if (!approval) {
++      throw new NotFoundException('Approval not found');
++    }
++    return approval;
++  }
++
++  // a post still waiting for its review when its time came is held, the team
++  // is told once
++  private async notifyHeld(
++    org: string,
++    approvals: {
++      id: string;
++      status: string;
++      heldNotifiedAt: Date | null;
++      posts: { publishDate: Date; state: string; integration: { name: string } }[];
++    }[]
++  ) {
++    for (const approval of approvals) {
++      if (
++        approval.status === 'APPROVED' ||
++        approval.status === 'DRAFT' ||
++        approval.heldNotifiedAt
++      ) {
++        continue;
++      }
++      const late = approval.posts.filter(
++        (p) => p.state === 'DRAFT' && dayjs(p.publishDate).isBefore(dayjs())
++      );
++      if (!late.length) {
++        continue;
++      }
++      await this._approvalRepository.markHeldNotified(approval.id);
++      await this._notificationService.inAppNotification(
++        org,
++        'Post held for approval',
++        `A post was not approved by its publish time (${late
++          .map((p) => p.integration.name)
++          .join(', ')}), so it was held and not published.`,
++        false,
++        false,
++        'info'
++      );
++    }
++  }
++}
+diff --git a/libraries/nestjs-libraries/src/database/prisma/database.module.ts b/libraries/nestjs-libraries/src/database/prisma/database.module.ts
+index 15aa7bae..53cc33a9 100644
+--- a/libraries/nestjs-libraries/src/database/prisma/database.module.ts
++++ b/libraries/nestjs-libraries/src/database/prisma/database.module.ts
+@@ -20,6 +20,8 @@ import { DeepgramService } from '@gitroom/nestjs-libraries/deepgram/deepgram.ser
+ import { ShortLinkService } from '@gitroom/nestjs-libraries/short-linking/short.link.service';
+ import { CaptionRepository } from '@gitroom/nestjs-libraries/database/prisma/captions/caption.repository';
+ import { CaptionService } from '@gitroom/nestjs-libraries/database/prisma/captions/caption.service';
++import { ApprovalRepository } from '@gitroom/nestjs-libraries/database/prisma/approvals/approval.repository';
++import { ApprovalService } from '@gitroom/nestjs-libraries/database/prisma/approvals/approval.service';
+ import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
+ 
+ @Global()
+@@ -42,6 +44,8 @@ import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integration
+     PostsRepository,
+     CaptionRepository,
+     CaptionService,
++    ApprovalRepository,
++    ApprovalService,
+     MediaService,
+     MediaRepository,
+     IntegrationManager,
+diff --git a/libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts b/libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts
+index 672a7572..49f61b7c 100644
+--- a/libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts
++++ b/libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts
+@@ -55,6 +55,7 @@ import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validatio
+ import { postContentPlainText } from '@gitroom/helpers/utils/sanitize.post.content';
+ import { CreatePublicCommentDto } from '@gitroom/nestjs-libraries/dtos/comments/add.comment.dto';
+ import { countLength } from '@gitroom/helpers/utils/count.length';
++import { ApprovalRepository } from '@gitroom/nestjs-libraries/database/prisma/approvals/approval.repository';
+ 
+ type PostWithConditionals = Post & {
+   integration?: Integration;
+@@ -71,7 +72,8 @@ export class PostsService {
+     private _mediaService: MediaService,
+     private _shortLinkService: ShortLinkService,
+     private _temporalService: TemporalService,
+-    private _refreshIntegrationService: RefreshIntegrationService
++    private _refreshIntegrationService: RefreshIntegrationService,
++    private _approvalRepository: ApprovalRepository
+   ) {}
+ 
+   searchForMissingThreeHoursPosts() {
+@@ -1241,12 +1243,14 @@ export class PostsService {
+         posts.filter((p) => existingIds.includes(p.id))
+       );
+ 
+-      if (body.type !== 'update') {
++      const held = await this.holdForApproval(orgId, posts[0]);
++
++      if (body.type !== 'update' || held) {
+         this.startWorkflow(
+           post.settings.__type.split('-')[0].toLowerCase(),
+           posts[0].id,
+           orgId,
+-          posts[0].state
++          held ? 'DRAFT' : posts[0].state
+         ).catch((err) => {});
+       }
+ 
+@@ -1260,6 +1264,30 @@ export class PostsService {
+     return postList;
+   }
+ 
++  // A post in review stays a draft until it is approved, and an approved post
++  // that is edited goes back to review. Posts without an approval are left
++  // as they are.
++  private async holdForApproval(orgId: string, post: Post) {
++    if (post.state === 'PUBLISHED') {
++      return false;
++    }
++    const approval = await this._approvalRepository.getApprovalForPost(
++      orgId,
++      post.batchId,
++      post.group
++    );
++    if (!approval || approval.status === 'DRAFT') {
++      return false;
++    }
++    if (approval.status === 'APPROVED') {
++      await this._approvalRepository.backToReview(approval.id);
++    }
++    if (post.state !== 'DRAFT') {
++      await this._postRepository.changeState(post.id, 'DRAFT');
++    }
++    return true;
++  }
++
+   // Update ONLY the provider settings of a not-yet-published post (scheduled or
+   // draft). The passed keys are merged into the existing settings; content and
+   // publish date stay as they are, so the running publish workflow is left
+diff --git a/libraries/nestjs-libraries/src/database/prisma/schema.prisma b/libraries/nestjs-libraries/src/database/prisma/schema.prisma
+index 88e7c1a0..a356467a 100644
+--- a/libraries/nestjs-libraries/src/database/prisma/schema.prisma
++++ b/libraries/nestjs-libraries/src/database/prisma/schema.prisma
+@@ -437,3 +437,37 @@ model AiRule {
+ 
+   @@index([organizationId, status, deletedAt])
+ }
++
++enum ApprovalStatus {
++  DRAFT
++  IN_REVIEW
++  CHANGES_REQUESTED
++  APPROVED
++}
++
++// The review of one piece of content before it is published. Its posts stay
++// DRAFT (no publish workflow) until it is approved.
++model PostApproval {
++  id              String         @id @default(uuid())
++  organizationId  String
++  // the posts' batchId: shared by every channel of the content and kept when
++  // the posts are edited (a post's own group changes on every save). The post
++  // group for posts saved before batches existed.
++  group           String
++  status          ApprovalStatus @default(IN_REVIEW)
++  requestedById   String?
++  // who it is assigned to, anyone in the team can review when empty
++  reviewerId      String?
++  decidedById     String?
++  decidedAt       DateTime?
++  changeNote      String?
++  // when the team was told it missed its time unapproved, told once
++  heldNotifiedAt  DateTime?
++  createdAt       DateTime       @default(now())
++  updatedAt       DateTime       @updatedAt
++  deletedAt       DateTime?
++
++  @@unique([organizationId, group])
++  @@index([organizationId, status, deletedAt])
++  @@index([reviewerId])
++}
+diff --git a/libraries/nestjs-libraries/src/dtos/approvals/approvals.dto.ts b/libraries/nestjs-libraries/src/dtos/approvals/approvals.dto.ts
+new file mode 100644
+index 00000000..150256a1
+--- /dev/null
++++ b/libraries/nestjs-libraries/src/dtos/approvals/approvals.dto.ts
+@@ -0,0 +1,24 @@
++import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
++
++// Send a piece of content for review: `group` is the group of any of its
++// posts, or `postId` one of its post ids (what a save returns)
++export class CreateApprovalDto {
++  @IsString()
++  @IsOptional()
++  group?: string;
++
++  @IsString()
++  @IsOptional()
++  postId?: string;
++
++  @IsString()
++  @IsOptional()
++  reviewerId?: string;
++}
++
++export class RequestChangesDto {
++  @IsString()
++  @MinLength(1)
++  @MaxLength(2000)
++  note: string;
++}
