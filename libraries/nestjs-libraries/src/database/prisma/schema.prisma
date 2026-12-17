@@ -12,6 +12,7 @@ model Organization {
   brandProfile        BrandProfile?
   postExamples        PostExample[]
   postMetricSnapshots PostMetricSnapshot[]
+  postingGoals        PostingGoal[]
   id                  String               @id @default(uuid())
   name                String
   description         String?
@@ -160,7 +161,8 @@ model Customer {
 }
 
 model Integration {
-  id                    String       @id @default(cuid())
+  postingGoals          PostingGoal[]
+  id                    String        @id @default(cuid())
   internalId            String
   organizationId        String
   name                  String
@@ -169,25 +171,25 @@ model Integration {
   providerIdentifier    String
   type                  String
   token                 String
-  disabled              Boolean      @default(false)
+  disabled              Boolean       @default(false)
   tokenExpiration       DateTime?
   refreshToken          String?
   profile               String?
   deletedAt             DateTime?
-  createdAt             DateTime     @default(now())
-  updatedAt             DateTime?    @updatedAt
-  inBetweenSteps        Boolean      @default(false)
-  refreshNeeded         Boolean      @default(false)
-  postingTimes          String       @default("[{\"time\":120}, {\"time\":400}, {\"time\":700}]")
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime?     @updatedAt
+  inBetweenSteps        Boolean       @default(false)
+  refreshNeeded         Boolean       @default(false)
+  postingTimes          String        @default("[{\"time\":120}, {\"time\":400}, {\"time\":700}]")
   customInstanceDetails String?
   customerId            String?
   rootInternalId        String?
-  additionalSettings    String?      @default("[]")
+  additionalSettings    String?       @default("[]")
   // JSON array of the permissions granted at the last connect, null when the
   // provider does not report them or the channel was connected before
   scopes                String?
-  customer              Customer?    @relation(fields: [customerId], references: [id])
-  organization          Organization @relation(fields: [organizationId], references: [id])
+  customer              Customer?     @relation(fields: [customerId], references: [id])
+  organization          Organization  @relation(fields: [organizationId], references: [id])
   posts                 Post[]
 
   @@unique([organizationId, internalId])
@@ -519,4 +521,20 @@ model PostMetricSnapshot {
   @@unique([postId, ageBucket])
   @@index([organizationId, ageBucket, provider])
   @@index([organizationId, batch])
+}
+
+// Calendar: how many posts a week a channel should get
+model PostingGoal {
+  id             String       @id @default(uuid())
+  organizationId String
+  integrationId  String
+  perWeek        Int
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  integration    Integration  @relation(fields: [integrationId], references: [id])
+
+  @@index([organizationId, deletedAt])
+  @@index([integrationId])
 }

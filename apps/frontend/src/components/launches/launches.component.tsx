@@ -29,6 +29,11 @@ import { Onboarding } from '@gitroom/frontend/components/onboarding/onboarding';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { Input } from '@gitroom/react/form/input';
 import { Button } from '@gitroom/react/form/button';
+import {
+  CategoriesPanel,
+  GoalsPanel,
+} from '@gitroom/frontend/components/launches/planning/goals.component';
+import { PlanningBar } from '@gitroom/frontend/components/launches/planning/planning.bar';
 
 export const SVGLine = () => {
   return (
@@ -739,6 +744,8 @@ export const LaunchesComponent = () => {
                   totalNonDisabledChannels={totalNonDisabledChannels}
                 />
               ))}
+              {sortedIntegrations.length > 0 && <GoalsPanel />}
+              <CategoriesPanel />
             </div>
             <div className="mt-[5px] text-center flex flex-col mobile:hidden">
               <div>
@@ -783,6 +790,7 @@ export const LaunchesComponent = () => {
             )}
           </div>
           <Filters />
+          <PlanningBar />
           <div className="flex-1 flex">
             <Calendar />
           </div>

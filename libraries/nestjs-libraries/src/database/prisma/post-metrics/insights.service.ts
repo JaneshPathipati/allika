@@ -195,7 +195,7 @@ export class InsightsService {
             averageViews: p.averageViews,
             score: p.averageViews === null ? null : p.averageViews / max,
           })),
-          strongest: this.strongest(cells),
+          strongest: this.strongest(cells, average(list.map((p) => p.views!))),
         };
       });
   }
@@ -210,7 +210,10 @@ export class InsightsService {
     if (list.length < INSIGHTS_THRESHOLD) {
       return [];
     }
-    return this.strongest(this.cells(list, tz));
+    return this.strongest(
+      this.cells(list, tz),
+      average(list.map((p) => p.views!))
+    );
   }
 
   // AI caption memory: past captions given to the writer as examples,
@@ -434,7 +437,10 @@ export class InsightsService {
   }
 
   // the two best cells with at least 2 posts, with their usual hour
-  private strongest(cells: ReturnType<InsightsService['cells']>) {
+  private strongest(
+    cells: ReturnType<InsightsService['cells']>,
+    platformViews: number | null
+  ) {
     return cells
       .filter((p) => p.posts >= 2 && p.averageViews !== null)
       .sort((a, b) => b.averageViews! - a.averageViews!)
@@ -447,6 +453,8 @@ export class InsightsService {
           part: p.part,
           posts: p.posts,
           averageViews: p.averageViews,
+          // reach of this slot against the platform's usual reach
+          lift: platformViews ? p.averageViews! / platformViews - 1 : null,
           time: (() => {
             const minutes = (Math.round((median * 60) / 15) * 15) % (24 * 60);
             return `${String(Math.floor(minutes / 60)).padStart(

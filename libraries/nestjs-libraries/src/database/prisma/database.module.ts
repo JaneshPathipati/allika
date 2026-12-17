@@ -26,6 +26,8 @@ import { PostMetricsRepository } from '@gitroom/nestjs-libraries/database/prisma
 import { PostMetricsService } from '@gitroom/nestjs-libraries/database/prisma/post-metrics/post.metrics.service';
 import { CompareService } from '@gitroom/nestjs-libraries/database/prisma/post-metrics/compare.service';
 import { InsightsService } from '@gitroom/nestjs-libraries/database/prisma/post-metrics/insights.service';
+import { PlanningRepository } from '@gitroom/nestjs-libraries/database/prisma/planning/planning.repository';
+import { PlanningService } from '@gitroom/nestjs-libraries/database/prisma/planning/planning.service';
 import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
 
 @Global()
@@ -54,6 +56,8 @@ import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integration
     PostMetricsService,
     CompareService,
     InsightsService,
+    PlanningRepository,
+    PlanningService,
     MediaService,
     MediaRepository,
     IntegrationManager,

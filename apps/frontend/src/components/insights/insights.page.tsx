@@ -8,6 +8,7 @@ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { PlatformIcon } from '@gitroom/frontend/components/ui/platform.icon.component';
+import { getTimezone } from '@gitroom/frontend/components/layout/set.timezone';
 import { PlatformAnalytics } from '@gitroom/frontend/components/platform-analytics/platform.analytics';
 import {
   InsightFinding,
@@ -108,13 +109,7 @@ export const InsightsPage: FC = () => {
 const InsightsContent: FC = () => {
   const t = useT();
   const [niche, setNiche] = useState('');
-  const tz = useMemo(() => {
-    try {
-      return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
-    } catch (err) {
-      return 'Asia/Kolkata';
-    }
-  }, []);
+  const tz = useMemo(() => getTimezone(), []);
   const { data, isLoading, mutate } = useInsights(niche);
 
   if (isLoading || !data) {

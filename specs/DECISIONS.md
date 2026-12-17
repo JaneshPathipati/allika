@@ -260,3 +260,37 @@ the sidebar's Analytics item became Insights and /analytics redirects to
 
 Checked with temporary posts and snapshots in the local database (18
 Instagram posts), deleted afterwards; the real account shows the empty state.
+
+## 2026-12-17 · Phase 7 · Calendar grid
+
+The mockup groups each day into morning / afternoon / evening; the existing
+calendar (drag and drop, "Date passed", now line, click an empty slot to
+open Upload & Schedule) is hourly. I kept the hourly grid and added the
+mockup's parts on top of it, so nothing that already works is lost.
+
+## 2026-12-17 · Phase 7 · Suggested slots
+
+From Insights' strongest slots per platform (same rules as Phase 6: a cell
+needs 2+ posts, the platform 15+ posts with views), in the user's timezone.
+A dashed box sits in the hour of the slot's usual time on that weekday,
+future cells only: "Best time · <channel> 19:30 · reach +34%", where reach
+is the slot's average views against the platform's average. "Show best
+times" is remembered in a cookie and greyed out, with a tooltip, until there
+is data. Shown in the week view only.
+
+## 2026-12-17 · Phase 7 · Warnings and goals
+
+Gap: a channel whose latest post (scheduled ones included) is 5+ days old;
+a channel that never had a post is new, not quiet, so it gets no warning.
+Crowded: 3+ posts on one channel within 2 hours in the shown period. Goals
+are posts per week per channel (PostingGoal), counted Monday–Sunday in the
+user's timezone; drafts and scheduled posts count, failed ones don't, since
+a goal is about planning the week.
+
+## 2026-12-17 · Phase 7 · Status chips and categories
+
+Each card shows a status chip from the post's state (Draft, Scheduled,
+Published, Failed); In review / Changes requested / Approved arrive with
+Approvals in Phase 9 through the same chip. Content categories are the
+existing post tags: the left panel lists them with their colour, and a
+tagged post gets a coloured left edge.
