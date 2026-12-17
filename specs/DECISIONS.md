@@ -82,3 +82,33 @@ the brief only.
 
 Step 3 shows each channel's post (media, text, first comment) in a plain
 card. Phase 3 replaces it with platform-styled previews.
+
+## 2026-12-17 · Phase 3 · Where the platform previews live
+
+The existing previews in `new-launch/providers/*/…preview.tsx` read the
+post editor's store, so they cannot draw a post from Upload & Schedule.
+Each provider folder gets a `*.feed.preview.tsx` with its web look, phone
+look and checks; `providers/feed-preview/` holds the shared frames, media
+box and checks, and `feed.previews.ts` maps provider identifiers to them,
+like `show.all.providers.tsx` does. The preview pages only use that map.
+
+## 2026-12-17 · Phase 3 · Feed colours
+
+Inside the browser and phone frames the previews use the platforms' own
+light and dark feed colours (white, near-black, greys), not the app's
+tokens: they imitate those apps. Everything around the frames uses tokens.
+
+## 2026-12-17 · Phase 3 · Which checks run where
+
+Hook before "more" uses the provider's `visibleCharacters` (Instagram and
+Facebook 125, LinkedIn 140, Google 80 when not set). "Vertical video gets
+side bars" runs on web feeds that show video wide (LinkedIn); "caption
+covers the bottom" runs on full-screen phone players (Reels, Shorts). X
+warns when fewer than 24 characters are left (no room for a link). Phone
+frames are approximate; the page says so.
+
+## 2026-12-17 · Phase 3 · Testing channels that are not connected
+
+Only Instagram is connected on the build machine. The other nine previews
+were checked by rendering the Instagram draft through every provider's
+preview with a temporary local change that was not committed.

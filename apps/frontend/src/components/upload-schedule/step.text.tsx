@@ -35,7 +35,7 @@ export type Timing = {
 };
 
 // Writes a draft's change through the AI and logs it
-const useCaptionAi = () => {
+export const useCaptionAi = () => {
   const fetch = useFetch();
   return useCallback(
     async (

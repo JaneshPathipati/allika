@@ -513,6 +513,8 @@ export const UploadSchedulePage: FC = () => {
       ) : (
         <StepPreview
           media={media}
+          info={info}
+          setDraft={setDraft}
           brief={brief}
           drafts={drafts}
           channels={channels}
