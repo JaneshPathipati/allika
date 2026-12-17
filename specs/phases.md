@@ -1,9 +1,16 @@
 # Build phases
 
-Build one phase at a time, on its own branch (`phase-1-branding`,
-`phase-2-upload-flow`, ...). At the end of each phase: run the checks, write a
-short summary of what changed and how to test it, and stop for review. Don't
-start the next phase until the owner says so.
+Build all phases in order, in one run, on the `build-all-phases` branch. Each
+phase must be complete before the next starts: checks pass, it works in the
+browser, it is committed and pushed. Don't stop between phases; record any
+decision you had to make in `specs/DECISIONS.md`. At the very end, write
+`specs/BUILD_REPORT.md`: per phase, what was built, what was tested, what
+needs platform keys or approvals to test for real, and known gaps.
+
+Some features need real platform data or keys that may not exist yet
+(analytics, best times, research). Build them fully against the real APIs and
+existing data; where there is no data, show a clear empty state, never fake
+numbers.
 
 Every phase:
 
@@ -166,7 +173,7 @@ See [caption-engine.md](caption-engine.md), "Research". Web search and YouTube
 search first, cached per niche for 12 hours; hashtag scores; a short research
 brief passed to the writer. Instagram hashtag search only after Meta approval.
 
-## Phase 9: Approvals (optional, build last)
+## Phase 9: Approvals (build last)
 
 Screen 08. Board with Draft, In review, Changes requested, Approved →
 scheduled. Review panel with per-platform preview, comments (reuse Postiz's

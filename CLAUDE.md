@@ -14,15 +14,18 @@ fine, don't rename internals.
 - `specs/README.md`, then the spec for what you're building. The specs are the
   source of truth for features and screens; `specs/screens/img/` holds the
   target look of every screen.
-- `specs/phases.md` is the build plan. **Build one phase at a time**, on its
-  own branch (`phase-N-short-name`). At the end of a phase, run the checks
-  below, summarise what changed and how to test it, and **stop for review**.
-  Don't start the next phase on your own.
+- `specs/phases.md` is the build plan. Build **all phases, in order, in one
+  run**, on one branch (`build-all-phases`). Finish each phase completely
+  (checks below pass, feature works in the browser), commit it as its own
+  commit (`Phase N: ...`), push, and go straight on to the next. Don't stop
+  between phases.
 - `UPLOAD_AND_SCHEDULE.md` maps the caption code that already exists.
 
-If a spec is unclear, conflicts with the code, or needs a decision (new
-dependency, new infrastructure, data model change outside the spec), stop and
-ask.
+If a spec is unclear or needs a decision, don't stop: take the default the
+specs give (or the simplest option that fits them), write it in
+`specs/DECISIONS.md` (date, phase, question, what you chose, why), and carry
+on. Stop and ask only before something destructive or irreversible: deleting
+data, dropping tables, rewriting git history, or spending money.
 
 ## Project facts
 
@@ -91,7 +94,7 @@ pnpm only (never npm or yarn). One root `package.json` for dependencies.
 - Match the mockups in `specs/screens/img/`, using the app's existing tokens
   and components rather than the mockup's inline colours.
 
-## Checks before you finish a phase
+## Checks at the end of every phase
 
 Linting is broken repo-wide (ESLint config issue, pre-existing); use the
 TypeScript checks instead, and add no new errors:
@@ -115,8 +118,8 @@ through the feature in the browser.
   (Postgres port 5433 on this machine).
 - If `pnpm install` rewrites `pnpm-lock.yaml` without a dependency change,
   don't commit that.
-- One branch per phase; small, clear commits; push the branch and let the
-  owner merge to `main`.
+- Work on the `build-all-phases` branch, one commit per phase (more is fine),
+  push after each phase. The owner merges to `main`.
 - Write commit messages that say what changed and why.
 
 Ignore `.github/agents/` and `.github/copilot-instructions.md`: they're
