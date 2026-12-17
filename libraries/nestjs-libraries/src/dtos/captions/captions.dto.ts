@@ -9,7 +9,9 @@ import {
   IsString,
   MaxLength,
   MinLength,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 
 // Upload & Schedule: write the text for every selected channel from an
 // uploaded piece of content and a short brief
@@ -44,11 +46,62 @@ export class GenerateCaptionsDto {
   @MaxLength(300)
   callToAction?: string;
 
+  @IsString()
+  @IsOptional()
+  @MaxLength(300)
+  audience?: string;
+
+  // words or hashtags every text has to contain
+  @IsString()
+  @IsOptional()
+  @MaxLength(300)
+  mustInclude?: string;
+
+  // put the hashtags in the first comment on platforms that do that
+  @IsBoolean()
+  @IsOptional()
+  hashtagsInComment?: boolean;
+
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(20)
   @IsString({ each: true })
   integrations: string[];
+}
+
+// "Regenerate", optionally with instructions for this post
+export class RegenerateCaptionDto {
+  @IsString()
+  @IsOptional()
+  @MaxLength(1000)
+  instruction?: string;
+}
+
+// The generation was scheduled: link it to its posts
+export class ScheduledDraftDto {
+  @IsString()
+  @IsDefined()
+  draftId: string;
+
+  @IsString()
+  @IsDefined()
+  postId: string;
+}
+
+export class CaptionScheduledDto {
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => ScheduledDraftDto)
+  posts: ScheduledDraftDto[];
+
+  @IsIn(['same', 'best'])
+  @IsDefined()
+  postingMode: 'same' | 'best';
+
+  @IsBoolean()
+  @IsDefined()
+  needsApproval: boolean;
 }
 
 // The text of one draft as the user has it on screen

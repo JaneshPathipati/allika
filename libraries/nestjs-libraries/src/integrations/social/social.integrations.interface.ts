@@ -206,6 +206,20 @@ export type CaptionGuidelines = {
   tags?: { maxTotalLength: number; settingsKey: string };
   // how text on this platform is usually written
   style?: string;
+  // the media shapes the feed shows well, like "9:16" or "1:1", and the
+  // longest video it takes in seconds; used to warn before posting
+  format?: { aspectRatios: string[]; maxVideoSeconds?: number };
+  // provider settings every post needs, with a sensible default, so a post
+  // can be scheduled without opening the editor
+  defaultSettings?: Record<string, any>;
+  // a setting the user has to pick, its options come from one of the
+  // provider's functions (like a Pinterest board)
+  requiredChoice?: { key: string; label: string; function: string };
+  // the platform's habit of putting hashtags in the first comment
+  hashtagsInFirstComment?: boolean;
+  // when its audience engages most, "HH:mm" in the user's timezone, used
+  // until the user's own results show better times
+  postingTimes?: string[];
 };
 
 export interface SocialProvider

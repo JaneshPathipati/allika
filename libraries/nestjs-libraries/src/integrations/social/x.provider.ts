@@ -112,6 +112,9 @@ export class XProvider extends SocialAbstract implements SocialProvider {
       maxHashtags: 2,
       style:
         'One punchy idea. Short lines or a list, no filler, at most two hashtags. A link costs more to post through the API, so avoid links unless asked.',
+      format: { aspectRatios: ['16:9', '1:1'], maxVideoSeconds: 140 },
+      defaultSettings: { who_can_reply_post: 'everyone' },
+      postingTimes: ['18:00', '09:00'],
     };
   }
 

@@ -6,9 +6,11 @@ import { CaptionService } from '@gitroom/nestjs-libraries/database/prisma/captio
 import {
   AiRuleDto,
   AiRuleStatusDto,
+  CaptionScheduledDto,
   CaptionTextDto,
   GenerateCaptionsDto,
   RefineCaptionDto,
+  RegenerateCaptionDto,
 } from '@gitroom/nestjs-libraries/dtos/captions/captions.dto';
 import { CheckPolicies } from '@gitroom/backend/services/auth/permissions/permissions.ability';
 import {
@@ -32,6 +34,11 @@ export class CaptionsController {
     return this._captionService.generate(org.id, body);
   }
 
+  @Get('/limits')
+  limits(@GetOrgFromRequest() org: Organization) {
+    return this._captionService.limits(org.id);
+  }
+
   @Post('/drafts/:id/refine')
   @CheckPolicies([AuthorizationActions.Create, Sections.POSTS_PER_MONTH])
   refine(
@@ -44,8 +51,21 @@ export class CaptionsController {
 
   @Post('/drafts/:id/regenerate')
   @CheckPolicies([AuthorizationActions.Create, Sections.POSTS_PER_MONTH])
-  regenerate(@GetOrgFromRequest() org: Organization, @Param('id') id: string) {
-    return this._captionService.regenerate(org.id, id);
+  regenerate(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+    @Body() body: RegenerateCaptionDto
+  ) {
+    return this._captionService.regenerate(org.id, id, body?.instruction);
+  }
+
+  @Post('/generations/:id/scheduled')
+  scheduled(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+    @Body() body: CaptionScheduledDto
+  ) {
+    return this._captionService.markScheduled(org.id, id, body);
   }
 
   @Post('/drafts/:id/final')

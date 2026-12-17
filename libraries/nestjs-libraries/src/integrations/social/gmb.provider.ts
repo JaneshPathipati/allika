@@ -3,6 +3,7 @@ import {
   AuthTokenDetails,
   PostDetails,
   PostResponse,
+  CaptionGuidelines,
   SocialProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
@@ -56,6 +57,19 @@ export class GmbProvider extends SocialAbstract implements SocialProvider {
 
   maxLength() {
     return 1500;
+  }
+
+  captionGuidelines(): CaptionGuidelines {
+    return {
+      maxHashtags: 0,
+      visibleCharacters: 80,
+      style:
+        'A short local update: what it is, why it matters to nearby customers, one clear next step. No hashtags.',
+      // one image per post; Google shows it as a wide card
+      format: { aspectRatios: ['4:3', '1:1', '16:9'] },
+      defaultSettings: { topicType: 'STANDARD' },
+      postingTimes: ['11:00'],
+    };
   }
 
   override async checkValidity(

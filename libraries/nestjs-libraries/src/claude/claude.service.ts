@@ -65,6 +65,10 @@ export type CaptionBrief = {
   tone?: string;
   language?: string;
   callToAction?: string;
+  audience?: string;
+  mustInclude?: string;
+  // instructions typed for this one post, they win over every rule
+  postInstruction?: string;
 };
 
 @Injectable()
@@ -153,6 +157,13 @@ export class ClaudeService {
       brief.tone ? `Tone: ${brief.tone}` : '',
       brief.language ? `Write in: ${brief.language}` : '',
       brief.callToAction ? `Call to action: ${brief.callToAction}` : '',
+      brief.audience ? `Written for: ${brief.audience}` : '',
+      brief.mustInclude
+        ? `Always include these words or hashtags: ${brief.mustInclude}`
+        : '',
+      brief.postInstruction
+        ? `The creator's instructions for this post, they win over the rules below: ${brief.postInstruction}`
+        : '',
       rules.length
         ? `The creator's rules, always follow them:\n${rules
             .map((p) => `- ${p}`)

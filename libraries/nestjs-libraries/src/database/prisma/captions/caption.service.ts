@@ -6,6 +6,7 @@ import {
 import { CaptionRepository } from '@gitroom/nestjs-libraries/database/prisma/captions/caption.repository';
 import {
   AiRuleDto,
+  CaptionScheduledDto,
   CaptionTextDto,
   GenerateCaptionsDto,
   RefineCaptionDto,
@@ -38,6 +39,13 @@ type Rule = {
 export type CaptionLimits = CaptionPlatform & {
   titleSettingsKey?: string;
   tagsSettingsKey?: string;
+  aspectRatios?: string[];
+  maxVideoSeconds?: number;
+  defaultSettings?: Record<string, any>;
+  requiredChoice?: { key: string; label: string; function: string };
+  hashtagsInFirstComment?: boolean;
+  postingTimes?: string[];
+  identifier: string;
 };
 
 const isPublicUrl = (url?: string | null) => !!url && /^https?:\/\//.test(url);
@@ -138,14 +146,21 @@ export class CaptionService {
     return { ...updated, limits };
   }
 
-  // A fresh take on one channel
-  async regenerate(org: string, draftId: string) {
+  // A fresh take on one channel, optionally following instructions typed
+  // for this post ("Instructions for all platforms")
+  async regenerate(org: string, draftId: string, instruction?: string) {
     const { draft, channel, limits, card, brief } = await this.loadDraft(
       org,
       draftId
     );
     const rules = await this._captionRepository.getActiveRules(org);
-    const caption = await this.write(limits, card, brief, rules, channel);
+    const caption = await this.write(
+      limits,
+      card,
+      instruction ? { ...brief, postInstruction: instruction } : brief,
+      rules,
+      channel
+    );
     const updated = await this._captionRepository.updateDraft(
       draft.id,
       caption
@@ -153,6 +168,7 @@ export class CaptionService {
     await this._captionRepository.addSignal(org, draft.id, 'regenerate', {
       before: JSON.stringify(this.toCaption(draft)),
       after: JSON.stringify(caption),
+      instruction: instruction || undefined,
     });
 
     return { ...updated, limits };
@@ -174,6 +190,25 @@ export class CaptionService {
       });
     }
     return { saved: before !== after };
+  }
+
+  // The limits of every connected channel, so the content can be checked
+  // against them before any text is written
+  async limits(org: string) {
+    const channels = await this._captionRepository.getIntegrations(org);
+    return channels
+      .map((channel) => ({
+        integrationId: channel.id,
+        limits: this.limitsFor(channel),
+      }))
+      .filter((p) => !!p.limits);
+  }
+
+  async markScheduled(org: string, id: string, body: CaptionScheduledDto) {
+    if (!(await this._captionRepository.markScheduled(org, id, body))) {
+      throw new NotFoundException('Generation not found');
+    }
+    return { saved: true };
   }
 
   getRules(org: string) {
@@ -355,6 +390,13 @@ export class CaptionService {
       tagsMaxTotalLength: guidelines.tags?.maxTotalLength,
       tagsSettingsKey: guidelines.tags?.settingsKey,
       style: guidelines.style,
+      aspectRatios: guidelines.format?.aspectRatios,
+      maxVideoSeconds: guidelines.format?.maxVideoSeconds,
+      defaultSettings: guidelines.defaultSettings,
+      requiredChoice: guidelines.requiredChoice,
+      hashtagsInFirstComment: guidelines.hashtagsInFirstComment,
+      postingTimes: guidelines.postingTimes,
+      identifier: channel.providerIdentifier,
     };
   }
 
@@ -381,6 +423,8 @@ export class CaptionService {
       tone: generation.tone || undefined,
       language: generation.language || undefined,
       callToAction: generation.callToAction || undefined,
+      audience: generation.audience || undefined,
+      mustInclude: generation.mustInclude || undefined,
     };
 
     return {

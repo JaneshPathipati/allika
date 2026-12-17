@@ -79,6 +79,8 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       visibleCharacters: 125,
       style:
         'Friendly and short, two or three sentences that invite saves, shares or tagging a friend.',
+      format: { aspectRatios: ['9:16', '4:5', '1:1', '16:9'] },
+      postingTimes: ['20:00', '13:00'],
     };
   }
   dto = FacebookDto;

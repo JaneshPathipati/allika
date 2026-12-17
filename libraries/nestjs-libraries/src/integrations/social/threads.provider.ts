@@ -46,6 +46,8 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
       maxHashtags: 1,
       style:
         'Conversational, like a short opinion or question to start a thread.',
+      format: { aspectRatios: ['9:16', '4:5', '1:1'], maxVideoSeconds: 300 },
+      postingTimes: ['19:00', '13:00'],
     };
   }
 

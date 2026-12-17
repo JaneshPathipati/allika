@@ -60,8 +60,7 @@ export const useMenuItem = () => {
           />
         </svg>
       ),
-      // the calendar opens the flow, it needs the calendar's channels
-      path: '/launches?upload=1',
+      path: '/upload',
     },
     {
       name: t('analytics', 'Analytics'),

@@ -4,6 +4,7 @@ import {
   PendingCheckResponse,
   PostDetails,
   PostResponse,
+  CaptionGuidelines,
   SocialProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { Integration } from '@prisma/client';
@@ -61,6 +62,18 @@ export class PinterestProvider
   override maxConcurrentJob = 10; // Pinterest limits are per user
   maxLength() {
     return 500;
+  }
+
+  captionGuidelines(): CaptionGuidelines {
+    return {
+      maxHashtags: 5,
+      title: { maxLength: 100, settingsKey: 'title' },
+      style:
+        'A searchable description: say what it is and who it helps, with the words people search for, then a call to action.',
+      format: { aspectRatios: ['2:3', '9:16', '1:1'], maxVideoSeconds: 900 },
+      requiredChoice: { key: 'board', label: 'Board', function: 'boards' },
+      postingTimes: ['21:00', '14:00'],
+    };
   }
 
   dto = PinterestSettingsDto;

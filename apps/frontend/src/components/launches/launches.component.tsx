@@ -29,7 +29,6 @@ import { Onboarding } from '@gitroom/frontend/components/onboarding/onboarding';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { Input } from '@gitroom/react/form/input';
 import { Button } from '@gitroom/react/form/button';
-import { OpenUploadFromQuery } from '@gitroom/frontend/components/upload-schedule/open.upload.from.query';
 
 export const SVGLine = () => {
   return (
@@ -784,7 +783,6 @@ export const LaunchesComponent = () => {
             )}
           </div>
           <Filters />
-          <OpenUploadFromQuery />
           <div className="flex-1 flex">
             <Calendar />
           </div>

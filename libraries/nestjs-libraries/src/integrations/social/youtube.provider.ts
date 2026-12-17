@@ -89,6 +89,9 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
       tags: { maxTotalLength: 500, settingsKey: 'tags' },
       style:
         'Searchable title with the main keyword first. Description: what the viewer gets in the first two lines, then details and a subscribe call to action.',
+      format: { aspectRatios: ['9:16', '16:9'] },
+      defaultSettings: { type: 'public', selfDeclaredMadeForKids: 'no' },
+      postingTimes: ['10:30', '18:00'],
     };
   }
 

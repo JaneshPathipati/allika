@@ -46,6 +46,10 @@ export class InstagramStandaloneProvider
       visibleCharacters: 125,
       style:
         'Hook in the first line, short lines, a question or call to action near the end, a few emojis at most.',
+      format: { aspectRatios: ['9:16', '4:5', '1:1'], maxVideoSeconds: 900 },
+      defaultSettings: { post_type: 'post' },
+      hashtagsInFirstComment: true,
+      postingTimes: ['19:30', '12:30'],
     };
   }
 

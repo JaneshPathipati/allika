@@ -361,21 +361,29 @@ enum ShortLinkPreference {
 }
 
 model CaptionGeneration {
-  id             String         @id @default(uuid())
-  organizationId String
-  mediaId        String?
-  brief          String
-  niche          String?
-  tone           String?
-  language       String?
-  callToAction   String?
+  id                String         @id @default(uuid())
+  organizationId    String
+  mediaId           String?
+  brief             String
+  niche             String?
+  tone              String?
+  language          String?
+  callToAction      String?
+  audience          String?
+  mustInclude       String?
+  // Instagram-style hashtags go in the first comment
+  hashtagsInComment Boolean        @default(false)
+  // same | best: one time for every channel, or each at its best time
+  postingMode       String?
+  // hold the posts until someone approves them (used by Approvals)
+  needsApproval     Boolean        @default(false)
   // What the video says and shows: transcript, topic, hook, key points
-  contentCard    Json?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-  deletedAt      DateTime?
-  organization   Organization   @relation(fields: [organizationId], references: [id])
-  drafts         CaptionDraft[]
+  contentCard       Json?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  deletedAt         DateTime?
+  organization      Organization   @relation(fields: [organizationId], references: [id])
+  drafts            CaptionDraft[]
 
   @@index([organizationId, createdAt])
 }
@@ -391,12 +399,15 @@ model CaptionDraft {
   hashtags      String[]
   tags          String[]
   firstComment  String?
+  // the post this text was scheduled as
+  postId        String?
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @updatedAt
   generation    CaptionGeneration @relation(fields: [generationId], references: [id])
   signals       CaptionSignal[]
 
   @@index([generationId])
+  @@index([postId])
 }
 
 // What the user did with a draft: the raw input for learning their preferences

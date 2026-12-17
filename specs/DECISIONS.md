@@ -29,3 +29,56 @@ Settings and logout moved into a menu on the avatar at the bottom of the
 sidebar (initials of the user's name, else email). The settings page itself
 keeps its logout link. Postiz's unused testimonial components and Postiz
 logo/favicon files were deleted; the favicon is `allika.svg`.
+
+## 2026-12-17 · Phase 2 · One piece of content per post, picked from the media box
+
+Upload & Schedule takes one video or image. Uploading and picking use the
+existing media box (it already uploads, lists earlier uploads and handles
+large files), so the page has no drag-and-drop area of its own. Why: the
+simplest option that covers "upload once" without a second uploader.
+
+## 2026-12-17 · Phase 2 · When the transcript appears
+
+The video is transcribed when "Generate" is pressed (the caption engine
+already does it then); step 1 says so, step 2 shows the result. Why:
+transcribing on pick would call Deepgram for videos the user then replaces.
+
+## 2026-12-17 · Phase 2 · Save as Draft before any text exists
+
+"Save as Draft" in step 1 creates a draft post per selected channel, with
+the brief as its text and the media attached, at the next free slot, then
+opens the calendar on that week. Why: a draft in the calendar is where the
+user finishes posts today; no new draft store needed.
+
+## 2026-12-17 · Phase 2 · "Each platform at its best time" before there is data
+
+Until phase 6/7 learn the user's own best times, each provider gives its
+usual peak hours (`captionGuidelines().postingTimes`, in the user's time
+zone) and the next of those times is proposed, editable per channel. The
+page says where the times come from. Why: no fake numbers, but a useful
+default.
+
+## 2026-12-17 · Phase 2 · Removing a rule chip
+
+The × on a rule chip turns the rule off (status `off`), it does not delete
+it; Settings → AI rules (phase 4) can turn it back on or delete it. Why: a
+mis-click should not lose a learned rule.
+
+## 2026-12-17 · Phase 2 · Linking AI text to the scheduled post
+
+When posts are scheduled, each caption draft stores the id of the post it
+became (`CaptionDraft.postId`), and the generation stores the posting mode
+and whether it needs approval. A post group was not used: groups change
+when a post is edited. Why: phases 4–6 compare results with what the AI
+wrote, per post.
+
+## 2026-12-17 · Phase 2 · "Use my brand voice" tone
+
+The tone chip "Use my brand voice" asks the AI for the creator's own voice;
+until phase 4 adds the brand profile, that comes from the saved rules and
+the brief only.
+
+## 2026-12-17 · Phase 2 · Step 3 preview
+
+Step 3 shows each channel's post (media, text, first comment) in a plain
+card. Phase 3 replaces it with platform-styled previews.
