@@ -261,8 +261,9 @@ export interface SocialProvider
   maxLength: (additionalSettings?: any, settings?: any) => number;
   captionGuidelines?(): CaptionGuidelines;
   postMetricLabels?: PostMetricLabels;
-  // how long post metrics stay fresh, for platforms that charge per read
-  metricsRefreshHours?: number;
+  // for platforms that charge per read: post metrics are read only at the
+  // 1 h, 24 h and 7 days checkpoints, never refreshed in between
+  metricsCheckpointsOnly?: boolean;
   checkValidity(
     posts: Array<{ path: string; thumbnail?: string; alt?: string }[]>,
     settings: any,

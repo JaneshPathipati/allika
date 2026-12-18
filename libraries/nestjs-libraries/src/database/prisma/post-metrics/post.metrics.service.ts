@@ -91,7 +91,8 @@ export class PostMetricsService {
     return this.capture(posts, maxCalls);
   }
 
-  // Compare page: the posts on screen that have no numbers yet
+  // Compare page: the posts on screen that have no numbers yet are read
+  // once, whatever their age
   async captureMissing(posts: MetricPost[]) {
     const snapshots = await this._repository.getSnapshots(
       posts.map((p) => p.id)
@@ -99,24 +100,27 @@ export class PostMetricsService {
     const known = new Set(snapshots.map((p) => p.postId));
     return this.capture(
       posts.filter((p) => !known.has(p.id)),
-      10
+      10,
+      true
     );
   }
 
-  private async capture(posts: MetricPost[], maxCalls: number) {
+  private async capture(posts: MetricPost[], maxCalls: number, all = false) {
     const callable = posts.filter((post) => this.canCall(post));
     if (!callable.length) {
       return { captured: 0, waiting: 0 };
     }
-    const snapshots = await this._repository.getSnapshots(
-      callable.map((p) => p.id)
-    );
-    const due = callable.filter((post) =>
-      this.isDue(
-        post,
-        snapshots.filter((p) => p.postId === post.id)
-      )
-    );
+    const snapshots = all
+      ? []
+      : await this._repository.getSnapshots(callable.map((p) => p.id));
+    const due = all
+      ? callable
+      : callable.filter((post) =>
+          this.isDue(
+            post,
+            snapshots.filter((p) => p.postId === post.id)
+          )
+        );
 
     let captured = 0;
     for (const post of due.slice(0, maxCalls)) {
@@ -141,7 +145,13 @@ export class PostMetricsService {
     );
     const list = Array.isArray(analytics) ? analytics : [];
     const metrics = this.normalise(provider, list);
-    if (!METRIC_KEYS.some((key) => metrics[key] !== null)) {
+    // An empty answer is kept for a provider that charges per read, so the
+    // same post is not paid for again every hour
+    if (
+      !METRIC_KEYS.some((key) => metrics[key] !== null) &&
+      !this._integrationManager.getSocialIntegration(provider)
+        ?.metricsCheckpointsOnly
+    ) {
       return;
     }
     const raw = list.map((p) => ({
@@ -206,7 +216,9 @@ export class PostMetricsService {
   }
 
   // Due when an age window is open and not captured yet, or when the latest
-  // numbers are older than the provider allows (young posts change fast)
+  // numbers are stale (young posts change fast). A provider that charges per
+  // read is only read at the age windows, plus once for an older post that
+  // has no numbers at all.
   private isDue(
     post: MetricPost,
     snapshots: { ageBucket: string; capturedAt: Date }[]
@@ -217,16 +229,16 @@ export class PostMetricsService {
       return true;
     }
     const latest = snapshots.find((p) => p.ageBucket === 'latest');
-    if (!latest) {
-      return true;
-    }
     const provider = this._integrationManager.getSocialIntegration(
       post.integration.providerIdentifier
     );
-    const freshHours = Math.max(
-      provider?.metricsRefreshHours || 0,
-      age < 48 ? 1 : age < 24 * 8 ? 6 : 24
-    );
+    if (provider?.metricsCheckpointsOnly) {
+      return !latest && age >= WINDOWS[WINDOWS.length - 1].to;
+    }
+    if (!latest) {
+      return true;
+    }
+    const freshHours = age < 48 ? 1 : age < 24 * 8 ? 6 : 24;
     return dayjs().diff(latest.capturedAt, 'hour', true) >= freshHours;
   }
 

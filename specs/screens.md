@@ -148,7 +148,7 @@ Phase 3.
   vs your average (green up / red down).
 - "Engagement rate by platform" bar chart; "What this tells you" with two or
   three plain sentences and a link to Insights. Note: each platform counts
-  views differently; X stats refresh once a day because X charges per read.
+  views differently; X stats are read only at 1 h, 24 h and 7 days because X charges per read.
 
 Phase 5.
 

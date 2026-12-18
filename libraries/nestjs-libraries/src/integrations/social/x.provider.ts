@@ -117,8 +117,9 @@ export class XProvider extends SocialAbstract implements SocialProvider {
     saves: ['Bookmarks'],
   };
 
-  // X charges for every read, so its post metrics are read once a day
-  metricsRefreshHours = 24;
+  // X charges for every read, so its post metrics are read only at the
+  // 1 h, 24 h and 7 days checkpoints
+  metricsCheckpointsOnly = true;
 
   captionGuidelines(): CaptionGuidelines {
     return {

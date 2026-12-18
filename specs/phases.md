@@ -138,7 +138,7 @@ Screen 06. One piece of content posted to several platforms, compared:
   summary written by Claude from the numbers.
 - Uses Postiz's per-post analytics (`postAnalytics` in each provider) and the
   post group link. Store snapshots so numbers can be compared over time;
-  X charges per read, so read X at most once a day.
+  X charges per read, so read X only at the 1 h, 24 h and 7 days checkpoints.
 
 Done when: a post group published to 3 channels shows real numbers per channel.
 

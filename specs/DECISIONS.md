@@ -176,8 +176,12 @@ last 30 days that is due, at most 200 reads per run, one after another:
 - otherwise "latest" is refreshed every hour while the post is under 2 days
   old, every 6 h until 8 days, then daily.
 
-A provider can ask for a longer pause with `metricsRefreshHours`; X sets 24
-because X charges per read. Opening content in Compare reads the posts that
+A provider that charges per read sets `metricsCheckpointsOnly`: it is read
+only in the three age windows (plus once for a post older than 8 days that
+has no numbers at all), never refreshed in between. X sets it, so an X post
+costs about 3 reads ($0.015) instead of about 33. An empty answer from such
+a provider is still stored, so a deleted or private post is not paid for
+again every hour. Opening content in Compare reads the posts that
 have no numbers at all yet, once, so the page works without the job. If an
 age window was missed, the table shows the latest numbers and says so
 ("Latest numbers, …"), and Claude is told the same.

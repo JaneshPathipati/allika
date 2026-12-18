@@ -267,7 +267,7 @@ const CompareContent: FC<{ id: string; window: CompareWindow }> = ({
           <p className="text-[11px] text-textItemBlur mt-auto">
             {t(
               'compare_counting_note',
-              'Each platform counts views differently, so compare rates and trends. X numbers refresh once a day because X charges for each read.'
+              'Each platform counts views differently, so compare rates and trends. X numbers are read only at 1 hour, 24 hours and 7 days because X charges for each read.'
             )}
           </p>
         </section>
