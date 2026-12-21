@@ -6,6 +6,7 @@ import {
 import { CaptionRepository } from '@gitroom/nestjs-libraries/database/prisma/captions/caption.repository';
 import {
   AiRuleDto,
+  CaptionScheduledDto,
   CaptionTextDto,
   GenerateCaptionsDto,
   RefineCaptionDto,
@@ -17,8 +18,16 @@ import {
   ContentCard,
   ClaudeService,
 } from '@gitroom/nestjs-libraries/claude/claude.service';
+import {
+  ResearchResult,
+  ResearchService,
+} from '@gitroom/nestjs-libraries/database/prisma/research/research.service';
 import { DeepgramService } from '@gitroom/nestjs-libraries/deepgram/deepgram.service';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
+import {
+  CaptionMemoryService,
+  editDistance,
+} from '@gitroom/nestjs-libraries/database/prisma/captions/caption.memory.service';
 
 type Channel = {
   id: string;
@@ -31,6 +40,13 @@ type Rule = {
   text: string;
   provider: string | null;
   field: string | null;
+  source: string;
+};
+
+// What the writer remembers about the workspace
+type Memory = {
+  rules: Rule[];
+  brandProfile: Record<string, any>;
 };
 
 // What the editor needs to place a draft: the limits it was written to and,
@@ -38,6 +54,19 @@ type Rule = {
 export type CaptionLimits = CaptionPlatform & {
   titleSettingsKey?: string;
   tagsSettingsKey?: string;
+  aspectRatios?: string[];
+  maxVideoSeconds?: number;
+  defaultSettings?: Record<string, any>;
+  requiredChoice?: { key: string; label: string; function: string };
+  hashtagsInFirstComment?: boolean;
+  postingTimes?: string[];
+  identifier: string;
+};
+
+// the content card as stored with a generation, with the research brief
+type ResearchedCard = ContentCard & {
+  transcript?: string;
+  research?: ResearchResult | null;
 };
 
 const isPublicUrl = (url?: string | null) => !!url && /^https?:\/\//.test(url);
@@ -48,8 +77,18 @@ export class CaptionService {
     private _captionRepository: CaptionRepository,
     private _claudeService: ClaudeService,
     private _deepgramService: DeepgramService,
-    private _integrationManager: IntegrationManager
+    private _integrationManager: IntegrationManager,
+    private _memoryService: CaptionMemoryService,
+    private _researchService: ResearchService
   ) {}
+
+  private async memory(org: string): Promise<Memory> {
+    const [rules, brand] = await Promise.all([
+      this._captionRepository.getActiveRules(org),
+      this._memoryService.getBrandProfile(org),
+    ]);
+    return { rules, brandProfile: brand.profile };
+  }
 
   async generate(org: string, body: GenerateCaptionsDto) {
     const channels = await this._captionRepository.getIntegrations(
@@ -60,8 +99,24 @@ export class CaptionService {
       throw new BadRequestException('Select at least one connected channel');
     }
 
-    const card = await this.understand(org, body);
-    const rules = await this._captionRepository.getActiveRules(org);
+    const understood = await this.understand(org, body);
+    const [memory, research] = await Promise.all([
+      this.memory(org),
+      // research is best-effort: the text is written without it if it fails
+      this._researchService
+        .research(
+          org,
+          understood,
+          body.niche,
+          channels.map((p) => p.providerIdentifier)
+        )
+        .catch((err) => {
+          console.log('Caption research failed', err?.message);
+          return null;
+        }),
+    ]);
+    // kept with the generation, so refine and regenerate use it too
+    const card = { ...understood, research };
 
     const written = (
       await Promise.all(
@@ -70,7 +125,14 @@ export class CaptionService {
           if (!limits) {
             return null;
           }
-          const caption = await this.write(limits, card, body, rules, channel);
+          const caption = await this.write(
+            org,
+            limits,
+            card,
+            body,
+            memory,
+            channel
+          );
           return {
             ...caption,
             integrationId: channel.id,
@@ -106,13 +168,14 @@ export class CaptionService {
       draftId
     );
     const current = this.toCaption(body);
-    const rules = await this._captionRepository.getActiveRules(org);
+    const memory = await this.memory(org);
 
     const caption = await this.write(
+      org,
       limits,
       card,
       brief,
-      rules,
+      memory,
       channel,
       current,
       body.instruction
@@ -138,14 +201,22 @@ export class CaptionService {
     return { ...updated, limits };
   }
 
-  // A fresh take on one channel
-  async regenerate(org: string, draftId: string) {
+  // A fresh take on one channel, optionally following instructions typed
+  // for this post ("Instructions for all platforms")
+  async regenerate(org: string, draftId: string, instruction?: string) {
     const { draft, channel, limits, card, brief } = await this.loadDraft(
       org,
       draftId
     );
-    const rules = await this._captionRepository.getActiveRules(org);
-    const caption = await this.write(limits, card, brief, rules, channel);
+    const memory = await this.memory(org);
+    const caption = await this.write(
+      org,
+      limits,
+      card,
+      instruction ? { ...brief, postInstruction: instruction } : brief,
+      memory,
+      channel
+    );
     const updated = await this._captionRepository.updateDraft(
       draft.id,
       caption
@@ -153,6 +224,7 @@ export class CaptionService {
     await this._captionRepository.addSignal(org, draft.id, 'regenerate', {
       before: JSON.stringify(this.toCaption(draft)),
       after: JSON.stringify(caption),
+      instruction: instruction || undefined,
     });
 
     return { ...updated, limits };
@@ -167,13 +239,34 @@ export class CaptionService {
     }
     const before = JSON.stringify(this.toCaption(draft));
     const after = JSON.stringify(this.toCaption(body));
-    if (before !== after) {
-      await this._captionRepository.addSignal(org, draft.id, 'final', {
-        before,
-        after,
-      });
-    }
+    // logged even when nothing changed: an untouched text is edit distance 0
+    await this._captionRepository.addSignal(org, draft.id, 'final', {
+      before,
+      after,
+      distance: editDistance(this.wordsOf(draft), this.wordsOf(body)),
+    });
     return { saved: before !== after };
+  }
+
+  // The limits of every connected channel, so the content can be checked
+  // against them before any text is written
+  async limits(org: string) {
+    const channels = await this._captionRepository.getIntegrations(org);
+    return channels
+      .map((channel) => ({
+        integrationId: channel.id,
+        limits: this.limitsFor(channel),
+      }))
+      .filter((p) => !!p.limits);
+  }
+
+  async markScheduled(org: string, id: string, body: CaptionScheduledDto) {
+    if (!(await this._captionRepository.markScheduled(org, id, body))) {
+      throw new NotFoundException('Generation not found');
+    }
+    // learn from what the user changed while it is fresh
+    await this._memoryService.requestLearning(org);
+    return { saved: true };
   }
 
   getRules(org: string) {
@@ -227,24 +320,39 @@ export class CaptionService {
   }
 
   private async write(
+    org: string,
     limits: CaptionLimits,
     card: ContentCard,
     brief: CaptionBrief,
-    rules: Rule[],
+    memory: Memory,
     channel: Channel,
     current?: Caption,
     instruction?: string
   ) {
-    const forChannel = rules
+    // rules the user typed win over learned ones, so they come first
+    const forChannel = memory.rules
       .filter((p) => !p.provider || p.provider === channel.providerIdentifier)
+      .sort(
+        (a, b) => Number(b.source === 'typed') - Number(a.source === 'typed')
+      )
       .map((p) => (p.field ? `(${p.field}) ${p.text}` : p.text));
+    const examples = await this._memoryService.examplesFor(
+      org,
+      channel.providerIdentifier,
+      brief.niche
+    );
 
+    const { research, ...plainCard } = card as ResearchedCard;
+    const researchBrief = this._researchService.forWriter(research);
     let caption = this.clean(
       await this._claudeService.writeCaption({
         platform: limits,
-        card,
+        card: plainCard,
+        research: researchBrief,
         brief,
         rules: forChannel,
+        brandProfile: memory.brandProfile,
+        examples,
         current,
         instruction,
       }),
@@ -256,9 +364,12 @@ export class CaptionService {
       caption = this.clean(
         await this._claudeService.writeCaption({
           platform: limits,
-          card,
+          card: plainCard,
+          research: researchBrief,
           brief,
           rules: forChannel,
+          brandProfile: memory.brandProfile,
+          examples,
           current: caption,
           fix: problems.join('; '),
         }),
@@ -355,6 +466,13 @@ export class CaptionService {
       tagsMaxTotalLength: guidelines.tags?.maxTotalLength,
       tagsSettingsKey: guidelines.tags?.settingsKey,
       style: guidelines.style,
+      aspectRatios: guidelines.format?.aspectRatios,
+      maxVideoSeconds: guidelines.format?.maxVideoSeconds,
+      defaultSettings: guidelines.defaultSettings,
+      requiredChoice: guidelines.requiredChoice,
+      hashtagsInFirstComment: guidelines.hashtagsInFirstComment,
+      postingTimes: guidelines.postingTimes,
+      identifier: channel.providerIdentifier,
     };
   }
 
@@ -381,6 +499,8 @@ export class CaptionService {
       tone: generation.tone || undefined,
       language: generation.language || undefined,
       callToAction: generation.callToAction || undefined,
+      audience: generation.audience || undefined,
+      mustInclude: generation.mustInclude || undefined,
     };
 
     return {
@@ -390,6 +510,14 @@ export class CaptionService {
       card: contentCard as unknown as ContentCard,
       brief,
     };
+  }
+
+  private wordsOf(value: {
+    title?: string | null;
+    text: string;
+    hashtags: string[];
+  }) {
+    return [value.title || '', value.text, value.hashtags.join(' ')].join(' ');
   }
 
   private toCaption(value: {

@@ -15,6 +15,10 @@ import {
   useNow,
 } from '@gitroom/frontend/components/launches/calendar.context';
 import { useOpenUploadSchedule } from '@gitroom/frontend/components/upload-schedule/upload.schedule';
+import {
+  BestTimeSlot,
+  PostStatusChip,
+} from '@gitroom/frontend/components/launches/planning/planning.bar';
 import dayjs from 'dayjs';
 import 'dayjs/locale/en';
 import 'dayjs/locale/he';
@@ -589,6 +593,7 @@ export const WeekView = () => {
                     <CalendarColumn
                       getDate={day.date.hour(hour).startOf('hour')}
                     />
+                    <BestTimeSlot date={day.date.hour(hour).startOf('hour')} />
                   </div>
                 </Fragment>
               ))}
@@ -1207,6 +1212,13 @@ export const CalendarItem: FC<{
       )}
       style={{
         opacity,
+        // content category: a coloured left edge, as in the calendar mockup
+        ...(post?.tags?.[0]?.tag?.color
+          ? {
+              borderInlineStart: `3px solid ${post.tags[0].tag.color}`,
+              borderRadius: 10,
+            }
+          : {}),
       }}
     >
       {state === 'ERROR' && (
@@ -1375,9 +1387,13 @@ export const CalendarItem: FC<{
             isBeforeNow && brandMark && '!grayscale'
           )}
         >
-          <div className="text-start">
-            {state === 'DRAFT' ? t('draft', 'Draft') + ': ' : ''}
-          </div>
+          {display === 'month' ? (
+            <div className="text-start">
+              {state === 'DRAFT' ? t('draft', 'Draft') + ': ' : ''}
+            </div>
+          ) : (
+            <PostStatusChip state={state} postId={post.id} />
+          )}
             <div className="w-full relative">
               <div className="absolute top-0 start-0 w-full text-ellipsis break-words line-clamp-1 text-start">
                 {stripHtmlValidation('none', post.content, false, true, false) ||

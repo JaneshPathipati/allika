@@ -3,6 +3,7 @@ import { createHmac, randomBytes } from 'crypto';
 import { parseFragment } from 'parse5';
 import {
   CaptionGuidelines,
+  PostMetricLabels,
   AnalyticsData,
   AuthTokenDetails,
   PendingCheckResponse,
@@ -107,11 +108,27 @@ export class XProvider extends SocialAbstract implements SocialProvider {
     return isTwitterPremium ? 4000 : 280;
   }
 
+  // which postAnalytics labels hold the metrics Compare and Insights use
+  postMetricLabels: PostMetricLabels = {
+    views: ['Impressions'],
+    likes: ['Likes'],
+    comments: ['Replies'],
+    shares: ['Retweets'],
+    saves: ['Bookmarks'],
+  };
+
+  // X charges for every read, so its post metrics are read only at the
+  // 1 h, 24 h and 7 days checkpoints
+  metricsCheckpointsOnly = true;
+
   captionGuidelines(): CaptionGuidelines {
     return {
       maxHashtags: 2,
       style:
         'One punchy idea. Short lines or a list, no filler, at most two hashtags. A link costs more to post through the API, so avoid links unless asked.',
+      format: { aspectRatios: ['16:9', '1:1'], maxVideoSeconds: 140 },
+      defaultSettings: { who_can_reply_post: 'everyone' },
+      postingTimes: ['18:00', '09:00'],
     };
   }
 

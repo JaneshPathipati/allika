@@ -9,24 +9,29 @@ datasource db {
 }
 
 model Organization {
-  id                 String              @id @default(uuid())
-  name               String
-  description        String?
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
-  deletedAt          DateTime?
-  shortlink          ShortLinkPreference @default(ASK)
-  Comments           Comments[]
-  customers          Customer[]
-  errors             Errors[]
-  Integration        Integration[]
-  media              Media[]
-  notifications      Notifications[]
-  post               Post[]              @relation("organization")
-  tags               Tags[]
-  users              UserOrganization[]
-  captionGenerations CaptionGeneration[]
-  aiRules            AiRule[]
+  brandProfile        BrandProfile?
+  postExamples        PostExample[]
+  postMetricSnapshots PostMetricSnapshot[]
+  postingGoals        PostingGoal[]
+  hashtagStats        HashtagStat[]
+  id                  String               @id @default(uuid())
+  name                String
+  description         String?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  deletedAt           DateTime?
+  shortlink           ShortLinkPreference  @default(ASK)
+  Comments            Comments[]
+  customers           Customer[]
+  errors              Errors[]
+  Integration         Integration[]
+  media               Media[]
+  notifications       Notifications[]
+  post                Post[]               @relation("organization")
+  tags                Tags[]
+  users               UserOrganization[]
+  captionGenerations  CaptionGeneration[]
+  aiRules             AiRule[]
 
   @@index([deletedAt])
 }
@@ -157,7 +162,8 @@ model Customer {
 }
 
 model Integration {
-  id                    String       @id @default(cuid())
+  postingGoals          PostingGoal[]
+  id                    String        @id @default(cuid())
   internalId            String
   organizationId        String
   name                  String
@@ -166,25 +172,25 @@ model Integration {
   providerIdentifier    String
   type                  String
   token                 String
-  disabled              Boolean      @default(false)
+  disabled              Boolean       @default(false)
   tokenExpiration       DateTime?
   refreshToken          String?
   profile               String?
   deletedAt             DateTime?
-  createdAt             DateTime     @default(now())
-  updatedAt             DateTime?    @updatedAt
-  inBetweenSteps        Boolean      @default(false)
-  refreshNeeded         Boolean      @default(false)
-  postingTimes          String       @default("[{\"time\":120}, {\"time\":400}, {\"time\":700}]")
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime?     @updatedAt
+  inBetweenSteps        Boolean       @default(false)
+  refreshNeeded         Boolean       @default(false)
+  postingTimes          String        @default("[{\"time\":120}, {\"time\":400}, {\"time\":700}]")
   customInstanceDetails String?
   customerId            String?
   rootInternalId        String?
-  additionalSettings    String?      @default("[]")
+  additionalSettings    String?       @default("[]")
   // JSON array of the permissions granted at the last connect, null when the
   // provider does not report them or the channel was connected before
   scopes                String?
-  customer              Customer?    @relation(fields: [customerId], references: [id])
-  organization          Organization @relation(fields: [organizationId], references: [id])
+  customer              Customer?     @relation(fields: [customerId], references: [id])
+  organization          Organization  @relation(fields: [organizationId], references: [id])
   posts                 Post[]
 
   @@unique([organizationId, internalId])
@@ -361,21 +367,29 @@ enum ShortLinkPreference {
 }
 
 model CaptionGeneration {
-  id             String         @id @default(uuid())
-  organizationId String
-  mediaId        String?
-  brief          String
-  niche          String?
-  tone           String?
-  language       String?
-  callToAction   String?
+  id                String         @id @default(uuid())
+  organizationId    String
+  mediaId           String?
+  brief             String
+  niche             String?
+  tone              String?
+  language          String?
+  callToAction      String?
+  audience          String?
+  mustInclude       String?
+  // Instagram-style hashtags go in the first comment
+  hashtagsInComment Boolean        @default(false)
+  // same | best: one time for every channel, or each at its best time
+  postingMode       String?
+  // hold the posts until someone approves them (used by Approvals)
+  needsApproval     Boolean        @default(false)
   // What the video says and shows: transcript, topic, hook, key points
-  contentCard    Json?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-  deletedAt      DateTime?
-  organization   Organization   @relation(fields: [organizationId], references: [id])
-  drafts         CaptionDraft[]
+  contentCard       Json?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  deletedAt         DateTime?
+  organization      Organization   @relation(fields: [organizationId], references: [id])
+  drafts            CaptionDraft[]
 
   @@index([organizationId, createdAt])
 }
@@ -391,12 +405,15 @@ model CaptionDraft {
   hashtags      String[]
   tags          String[]
   firstComment  String?
+  // the post this text was scheduled as
+  postId        String?
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @updatedAt
   generation    CaptionGeneration @relation(fields: [generationId], references: [id])
   signals       CaptionSignal[]
 
   @@index([generationId])
+  @@index([postId])
 }
 
 // What the user did with a draft: the raw input for learning their preferences
@@ -409,6 +426,8 @@ model CaptionSignal {
   before         String?
   after          String?
   instruction    String?
+  // for "final": how much of the AI's text the user changed, 0..1
+  distance       Float?
   processed      Boolean      @default(false)
   createdAt      DateTime     @default(now())
   draft          CaptionDraft @relation(fields: [draftId], references: [id])
@@ -430,10 +449,157 @@ model AiRule {
   // active | suggested | off
   status         String       @default("active")
   evidence       Int          @default(1)
+  // the niche a learned rule was seen in, null = every niche
+  niche          String?
+  // 0..1, how sure the learning job is; falls when the user undoes the rule
+  confidence     Float        @default(1)
+  // the rule that replaced this one
+  supersededById String?
+  // set for a rule switched on from an Insights finding, e.g. "instagram:question"
+  insightKey     String?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   deletedAt      DateTime?
   organization   Organization @relation(fields: [organizationId], references: [id])
 
   @@index([organizationId, status, deletedAt])
+}
+
+// What the writer always knows about the workspace's brand
+model BrandProfile {
+  id             String       @id @default(uuid())
+  organizationId String       @unique
+  // products, audience, languages, bannedWords, links, handles
+  profile        Json
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id])
+}
+
+// A published post's final text, given to the writer as an example
+model PostExample {
+  id             String       @id @default(uuid())
+  organizationId String
+  postId         String       @unique
+  integrationId  String
+  provider       String
+  niche          String?
+  finalText      String
+  // results 7 days after publishing, filled by the metrics snapshot
+  metrics7d      Json?
+  // switched off in Insights → AI caption memory: not given to the writer
+  disabled       Boolean      @default(false)
+  publishedAt    DateTime
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId, provider, publishedAt])
+}
+
+// A published post's metrics as its platform reported them, mapped to the
+// metrics every platform can be compared on (Compare / Insights).
+// ageBucket: 1h | 24h | 7d (the first capture in that age window, kept) or
+// latest (overwritten by every capture)
+model PostMetricSnapshot {
+  id             String       @id @default(uuid())
+  organizationId String
+  postId         String
+  integrationId  String
+  provider       String
+  // the posts made together for several channels (Post.batchId, else group)
+  batch          String
+  ageBucket      String
+  capturedAt     DateTime     @default(now())
+  views          Int?
+  likes          Int?
+  comments       Int?
+  shares         Int?
+  saves          Int?
+  follows        Int?
+  raw            Json?
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  @@unique([postId, ageBucket])
+  @@index([organizationId, ageBucket, provider])
+  @@index([organizationId, batch])
+}
+
+// Calendar: how many posts a week a channel should get
+model PostingGoal {
+  id             String       @id @default(uuid())
+  organizationId String
+  integrationId  String
+  perWeek        Int
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  integration    Integration  @relation(fields: [integrationId], references: [id])
+
+  @@index([organizationId, deletedAt])
+  @@index([integrationId])
+}
+
+// Research agent: one source's answer to one query, reused while fresh
+model ResearchCache {
+  id        String   @id @default(uuid())
+  source    String // web | youtube
+  query     String
+  region    String
+  result    Json
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@unique([source, query, region])
+  @@index([expiresAt])
+}
+
+// Research agent: how a hashtag did in the workspace's own published posts
+model HashtagStat {
+  id                    String       @id @default(uuid())
+  organizationId        String
+  hashtag               String
+  platform              String
+  niche                 String       @default("")
+  uses                  Int
+  averageEngagementRate Float?
+  lastUsed              DateTime
+  updatedAt             DateTime     @updatedAt
+  organization          Organization @relation(fields: [organizationId], references: [id])
+
+  @@unique([organizationId, hashtag, platform, niche])
+  @@index([organizationId, platform])
+}
+
+enum ApprovalStatus {
+  DRAFT
+  IN_REVIEW
+  CHANGES_REQUESTED
+  APPROVED
+}
+
+// The review of one piece of content before it is published. Its posts stay
+// DRAFT (no publish workflow) until it is approved.
+model PostApproval {
+  id             String         @id @default(uuid())
+  organizationId String
+  // the posts' batchId, shared by every channel of the content; the post
+  // group for posts saved before batches existed
+  group          String
+  status         ApprovalStatus @default(IN_REVIEW)
+  requestedById  String?
+  // who it is assigned to; anyone in the team can review when empty
+  reviewerId     String?
+  decidedById    String?
+  decidedAt      DateTime?
+  changeNote     String?
+  // when the team was told it missed its time unapproved, told once
+  heldNotifiedAt DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  deletedAt      DateTime?
+
+  @@unique([organizationId, group])
+  @@index([organizationId, status, deletedAt])
+  @@index([reviewerId])
 }

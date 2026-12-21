@@ -17,6 +17,8 @@ interface VariableContextInterface {
   mediaProcessing: boolean;
   sentryDsn: string;
   recaptchaSiteKey?: string;
+  // Google login shows only when its OAuth client is configured
+  googleLoginEnabled?: boolean;
 }
 const VariableContext = createContext({
   isGeneral: true,
@@ -33,6 +35,7 @@ const VariableContext = createContext({
   mediaProcessing: false,
   sentryDsn: '',
   recaptchaSiteKey: '',
+  googleLoginEnabled: false,
 } as VariableContextInterface);
 export const VariableContextComponent: FC<
   VariableContextInterface & {

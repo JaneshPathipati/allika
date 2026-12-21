@@ -5,6 +5,7 @@ import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { MenuItem } from '@gitroom/frontend/components/new-layout/menu-item';
+import { AvatarMenu } from '@gitroom/frontend/components/new-layout/avatar.menu';
 
 interface MenuItemInterface {
   name: string;
@@ -41,17 +42,59 @@ export const useMenuItem = () => {
       path: '/launches',
     },
     {
-      name: t('analytics', 'Analytics'),
+      name: t('upload_and_schedule', 'Upload & Schedule'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="21"
+          height="21"
+          viewBox="0 0 24 24"
+          fill="none"
+        >
+          <path
+            d="M12 15V3M12 3L7 8M12 3L17 8M4 15V19C4 20.1046 4.89543 21 6 21H18C19.1046 21 20 20.1046 20 19V15"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+      path: '/upload',
+    },
+    {
+      name: t('approvals', 'Approvals'),
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="20"
-          height="19"
-          viewBox="0 0 20 19"
+          height="20"
+          viewBox="0 0 20 20"
           fill="none"
         >
           <path
-            d="M18.5 18H3.01111C2.48217 18 2.2177 18 2.01568 17.8971C1.83797 17.8065 1.69349 17.662 1.60294 17.4843C1.5 17.2823 1.5 17.0178 1.5 16.4889V1M18.5 4.77778L13.3676 9.91019C13.1806 10.0972 13.0871 10.1907 12.9793 10.2257C12.8844 10.2565 12.7823 10.2565 12.6874 10.2257C12.5796 10.1907 12.4861 10.0972 12.2991 9.91019L10.5343 8.14537C10.3472 7.95836 10.2537 7.86486 10.1459 7.82982C10.0511 7.79901 9.94892 7.79901 9.85407 7.82982C9.74625 7.86486 9.65275 7.95836 9.46574 8.14537L5.27778 12.3333M18.5 4.77778H14.7222M18.5 4.77778V8.55556"
+            d="M4 10.5L8 14.5L16 5.5"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+      path: '/approvals',
+    },
+    {
+      name: t('compare', 'Compare'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="20"
+          height="20"
+          viewBox="0 0 20 20"
+          fill="none"
+        >
+          <path
+            d="M3 6H16M16 6L12.5 2.5M16 6L12.5 9.5M17 14H4M4 14L7.5 10.5M4 14L7.5 17.5"
             stroke="currentColor"
             strokeWidth="1.5"
             strokeLinecap="round"
@@ -59,7 +102,28 @@ export const useMenuItem = () => {
           />
         </svg>
       ),
-      path: '/analytics',
+      path: '/compare',
+    },
+    {
+      name: t('insights', 'Insights'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="20"
+          height="20"
+          viewBox="0 0 20 20"
+          fill="none"
+        >
+          <path
+            d="M7.5 15.5H12.5M8.33 18H11.67M10 2C6.96 2 4.5 4.46 4.5 7.5C4.5 9.54 5.61 11.32 7.25 12.27V13.5C7.25 14.05 7.7 14.5 8.25 14.5H11.75C12.3 14.5 12.75 14.05 12.75 13.5V12.27C14.39 11.32 15.5 9.54 15.5 7.5C15.5 4.46 13.04 2 10 2Z"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+      path: '/insights',
     },
   ] satisfies MenuItemInterface[] as MenuItemInterface[];
 
@@ -104,7 +168,7 @@ export const useMenuItem = () => {
 
 export const TopMenu: FC = () => {
   const user = useUser();
-  const { firstMenu, secondMenu } = useMenuItem();
+  const { firstMenu } = useMenuItem();
   return (
     <>
       <div className="flex flex-1 flex-col minCustom:gap-[20px] custom:gap-[8px] blurMe">
@@ -129,24 +193,8 @@ export const TopMenu: FC = () => {
               ))
         }
       </div>
-      <div className="flex flex-col minCustom:gap-[20px] custom:gap-[8px] blurMe">
-        {secondMenu
-          .filter((f) => {
-            if (f.role) {
-              return f.role.includes(user?.role!);
-            }
-            return true;
-          })
-          .map((item, index) => (
-            <MenuItem
-              path={item.path}
-              label={item.name}
-              icon={item.icon}
-              key={item.name}
-              onClick={item.onClick}
-            />
-          ))}
-      </div>
+      {/* Settings and logout open from the avatar */}
+      <AvatarMenu />
     </>
   );
 };

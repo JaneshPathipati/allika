@@ -39,10 +39,11 @@ export class CaptionRepository {
   }
 
   // Only what the caption writer needs: never the tokens
-  getIntegrations(org: string, ids: string[]) {
+  // every active channel of the organization when no ids are given
+  getIntegrations(org: string, ids?: string[]) {
     return this._integration.model.integration.findMany({
       where: {
-        id: { in: ids },
+        ...(ids ? { id: { in: ids } } : {}),
         organizationId: org,
         deletedAt: null,
         disabled: false,
@@ -59,7 +60,13 @@ export class CaptionRepository {
   getActiveRules(org: string) {
     return this._rule.model.aiRule.findMany({
       where: { organizationId: org, status: 'active', deletedAt: null },
-      select: { id: true, text: true, provider: true, field: true },
+      select: {
+        id: true,
+        text: true,
+        provider: true,
+        field: true,
+        source: true,
+      },
       orderBy: { createdAt: 'asc' },
     });
   }
@@ -79,6 +86,9 @@ export class CaptionRepository {
         tone: body.tone || null,
         language: body.language || null,
         callToAction: body.callToAction || null,
+        audience: body.audience || null,
+        mustInclude: body.mustInclude || null,
+        hashtagsInComment: !!body.hashtagsInComment,
         contentCard: contentCard as unknown as Prisma.InputJsonValue,
         drafts: {
           create: drafts.map((p) => ({
@@ -107,11 +117,47 @@ export class CaptionRepository {
             tone: true,
             language: true,
             callToAction: true,
+            audience: true,
+            mustInclude: true,
             contentCard: true,
           },
         },
       },
     });
+  }
+
+  // what the generation was scheduled as: its post group, timing and
+  // whether the posts wait for approval
+  // Links each draft to the post it was scheduled as, so results can be
+  // traced back to the text the AI wrote
+  async markScheduled(
+    org: string,
+    id: string,
+    values: {
+      postingMode: string;
+      needsApproval: boolean;
+      posts: { draftId: string; postId: string }[];
+    }
+  ) {
+    const { count } = await this._generation.model.captionGeneration.updateMany(
+      {
+        where: { id, organizationId: org, deletedAt: null },
+        data: {
+          postingMode: values.postingMode,
+          needsApproval: values.needsApproval,
+        },
+      }
+    );
+    if (!count) {
+      return false;
+    }
+    for (const post of values.posts) {
+      await this._draft.model.captionDraft.updateMany({
+        where: { id: post.draftId, generationId: id },
+        data: { postId: post.postId },
+      });
+    }
+    return true;
   }
 
   updateDraft(id: string, caption: Caption) {
@@ -131,7 +177,12 @@ export class CaptionRepository {
     org: string,
     draftId: string,
     kind: 'edit' | 'instruction' | 'regenerate' | 'final',
-    values: { before?: string; after?: string; instruction?: string }
+    values: {
+      before?: string;
+      after?: string;
+      instruction?: string;
+      distance?: number;
+    }
   ) {
     return this._signal.model.captionSignal.create({
       data: {
@@ -141,6 +192,7 @@ export class CaptionRepository {
         before: values.before ?? null,
         after: values.after ?? null,
         instruction: values.instruction ?? null,
+        distance: values.distance ?? null,
       },
       select: { id: true },
     });
@@ -157,6 +209,8 @@ export class CaptionRepository {
         source: true,
         status: true,
         evidence: true,
+        confidence: true,
+        niche: true,
         createdAt: true,
       },
       orderBy: { createdAt: 'desc' },

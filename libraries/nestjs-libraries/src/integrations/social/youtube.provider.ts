@@ -1,5 +1,6 @@
 import {
   CaptionGuidelines,
+  PostMetricLabels,
   AnalyticsData,
   AuthTokenDetails,
   PendingCheckResponse,
@@ -81,6 +82,13 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
     return 5000;
   }
 
+  // which postAnalytics labels hold the metrics Compare and Insights use
+  postMetricLabels: PostMetricLabels = {
+    views: ['Views'],
+    likes: ['Likes'],
+    comments: ['Comments'],
+  };
+
   captionGuidelines(): CaptionGuidelines {
     return {
       maxHashtags: 3,
@@ -89,6 +97,9 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
       tags: { maxTotalLength: 500, settingsKey: 'tags' },
       style:
         'Searchable title with the main keyword first. Description: what the viewer gets in the first two lines, then details and a subscribe call to action.',
+      format: { aspectRatios: ['9:16', '16:9'] },
+      defaultSettings: { type: 'public', selfDeclaredMadeForKids: 'no' },
+      postingTimes: ['10:30', '18:00'],
     };
   }
 
@@ -290,7 +301,7 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
     }`;
 
     if (text.includes('invalid_rapt')) {
-      return `because your organization's Google Workspace session policy invalidated its access. Ask your Google Workspace admin to mark Postiz as a trusted app and turn on "Exempt trusted apps" (https://support.google.com/a/answer/9368756) to prevent this from happening again`;
+      return `because your organization's Google Workspace session policy invalidated its access. Ask your Google Workspace admin to mark Allika as a trusted app and turn on "Exempt trusted apps" (https://support.google.com/a/answer/9368756) to prevent this from happening again`;
     }
 
     return undefined;

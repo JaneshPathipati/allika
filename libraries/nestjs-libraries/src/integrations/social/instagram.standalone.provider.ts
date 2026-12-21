@@ -1,5 +1,6 @@
 import {
   CaptionGuidelines,
+  PostMetricLabels,
   AuthTokenDetails,
   PostDetails,
   PostResponse,
@@ -40,12 +41,26 @@ export class InstagramStandaloneProvider
     return 2200;
   }
 
+  // which postAnalytics labels hold the metrics Compare and Insights use
+  postMetricLabels: PostMetricLabels = {
+    views: ['Views'],
+    likes: ['Likes'],
+    comments: ['Comments'],
+    shares: ['Shares'],
+    saves: ['Saves'],
+    follows: ['Follows'],
+  };
+
   captionGuidelines(): CaptionGuidelines {
     return {
       maxHashtags: 5,
       visibleCharacters: 125,
       style:
         'Hook in the first line, short lines, a question or call to action near the end, a few emojis at most.',
+      format: { aspectRatios: ['9:16', '4:5', '1:1'], maxVideoSeconds: 900 },
+      defaultSettings: { post_type: 'post' },
+      hashtagsInFirstComment: true,
+      postingTimes: ['19:30', '12:30'],
     };
   }
 

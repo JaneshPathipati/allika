@@ -86,6 +86,9 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
       visibleCharacters: 210,
       style:
         'Professional and useful. A strong first line, short paragraphs, an insight or lesson, a question to invite comments. Emojis rarely.',
+      format: { aspectRatios: ['1:1', '16:9', '4:5'], maxVideoSeconds: 600 },
+      defaultSettings: { post_as_images_carousel: false },
+      postingTimes: ['12:30', '09:00'],
     };
   }
 

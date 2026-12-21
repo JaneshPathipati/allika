@@ -93,6 +93,11 @@ export const CalendarContext = createContext({
     /** empty **/
   },
   currentHour: newDayjs().startOf('hour'),
+  // suggested slots from past results, in the week view
+  showBestTimes: false,
+  setShowBestTimes: (show: boolean) => {
+    /** empty **/
+  },
 });
 
 export interface Integrations {
@@ -183,6 +188,15 @@ export const CalendarWeekProvider: FC<{
       : 'week'
   );
   const display = searchParams.get('display') || displaySaved;
+
+  const [showBestTimesSaved, setShowBestTimesSaved] = useCookie(
+    'calendar-best-times',
+    '1'
+  );
+  const setShowBestTimes = useCallback(
+    (show: boolean) => setShowBestTimesSaved(show ? '1' : '0'),
+    [setShowBestTimesSaved]
+  );
 
   // List view state
   const [listPage, setListPage] = useState(0);
@@ -403,6 +417,8 @@ export const CalendarWeekProvider: FC<{
         selectedChannels,
         setSelectedChannels,
         currentHour,
+        showBestTimes: showBestTimesSaved === '1',
+        setShowBestTimes,
       }}
     >
       {children}

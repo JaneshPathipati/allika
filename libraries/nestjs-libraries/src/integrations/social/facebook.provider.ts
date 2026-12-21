@@ -1,5 +1,6 @@
 import {
   CaptionGuidelines,
+  PostMetricLabels,
   AnalyticsBreakdown,
   AnalyticsData,
   AuthTokenDetails,
@@ -73,12 +74,20 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     return 63206;
   }
 
+  // which postAnalytics labels hold the metrics Compare and Insights use
+  postMetricLabels: PostMetricLabels = {
+    views: ['Impressions'],
+    likes: ['Reactions'],
+  };
+
   captionGuidelines(): CaptionGuidelines {
     return {
       maxHashtags: 3,
       visibleCharacters: 125,
       style:
         'Friendly and short, two or three sentences that invite saves, shares or tagging a friend.',
+      format: { aspectRatios: ['9:16', '4:5', '1:1', '16:9'] },
+      postingTimes: ['20:00', '13:00'],
     };
   }
   dto = FacebookDto;
@@ -129,7 +138,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       return {
         type: 'refresh-token' as const,
         value:
-          'Postiz is not authorized to publish as this page, please reconnect the channel',
+          'Allika is not authorized to publish as this page, please reconnect the channel',
       };
     }
 

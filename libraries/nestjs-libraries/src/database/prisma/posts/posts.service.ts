@@ -55,6 +55,7 @@ import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validatio
 import { postContentPlainText } from '@gitroom/helpers/utils/sanitize.post.content';
 import { CreatePublicCommentDto } from '@gitroom/nestjs-libraries/dtos/comments/add.comment.dto';
 import { countLength } from '@gitroom/helpers/utils/count.length';
+import { ApprovalRepository } from '@gitroom/nestjs-libraries/database/prisma/approvals/approval.repository';
 
 type PostWithConditionals = Post & {
   integration?: Integration;
@@ -71,7 +72,8 @@ export class PostsService {
     private _mediaService: MediaService,
     private _shortLinkService: ShortLinkService,
     private _temporalService: TemporalService,
-    private _refreshIntegrationService: RefreshIntegrationService
+    private _refreshIntegrationService: RefreshIntegrationService,
+    private _approvalRepository: ApprovalRepository
   ) {}
 
   searchForMissingThreeHoursPosts() {
@@ -1241,12 +1243,14 @@ export class PostsService {
         posts.filter((p) => existingIds.includes(p.id))
       );
 
-      if (body.type !== 'update') {
+      const held = await this.holdForApproval(orgId, posts[0]);
+
+      if (body.type !== 'update' || held) {
         this.startWorkflow(
           post.settings.__type.split('-')[0].toLowerCase(),
           posts[0].id,
           orgId,
-          posts[0].state
+          held ? 'DRAFT' : posts[0].state
         ).catch((err) => {});
       }
 
@@ -1258,6 +1262,34 @@ export class PostsService {
     }
 
     return postList;
+  }
+
+  // A post in review stays a draft until it is approved. Posts without an
+  // approval are left as they are.
+  private async holdForApproval(orgId: string, post: Post) {
+    if (post.state === 'PUBLISHED') {
+      return false;
+    }
+    const approval = await this._approvalRepository.getApprovalForPost(
+      orgId,
+      post.batchId,
+      post.group
+    );
+    if (!approval || approval.status === 'DRAFT') {
+      return false;
+    }
+    // an approved post that is edited, or one edited after changes were
+    // requested, goes (back) to review
+    if (
+      approval.status === 'APPROVED' ||
+      approval.status === 'CHANGES_REQUESTED'
+    ) {
+      await this._approvalRepository.backToReview(approval.id);
+    }
+    if (post.state !== 'DRAFT') {
+      await this._postRepository.changeState(post.id, 'DRAFT');
+    }
+    return true;
   }
 
   // Update ONLY the provider settings of a not-yet-published post (scheduled or

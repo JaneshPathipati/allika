@@ -206,7 +206,35 @@ export type CaptionGuidelines = {
   tags?: { maxTotalLength: number; settingsKey: string };
   // how text on this platform is usually written
   style?: string;
+  // the media shapes the feed shows well, like "9:16" or "1:1", and the
+  // longest video it takes in seconds; used to warn before posting
+  format?: { aspectRatios: string[]; maxVideoSeconds?: number };
+  // provider settings every post needs, with a sensible default, so a post
+  // can be scheduled without opening the editor
+  defaultSettings?: Record<string, any>;
+  // a setting the user has to pick, its options come from one of the
+  // provider's functions (like a Pinterest board)
+  requiredChoice?: { key: string; label: string; function: string };
+  // the platform's habit of putting hashtags in the first comment
+  hashtagsInFirstComment?: boolean;
+  // when its audience engages most, "HH:mm" in the user's timezone, used
+  // until the user's own results show better times
+  postingTimes?: string[];
 };
+
+// The metrics every platform can be compared on (Compare / Insights)
+export type PostMetricKey =
+  | 'views'
+  | 'likes'
+  | 'comments'
+  | 'shares'
+  | 'saves'
+  | 'follows';
+
+// Which postAnalytics labels hold each common metric, in order of preference:
+// the first label the platform returned is used; a metric left out is not
+// reported by this platform
+export type PostMetricLabels = Partial<Record<PostMetricKey, string[]>>;
 
 export interface SocialProvider
   extends IAuthenticator,
@@ -232,6 +260,10 @@ export interface SocialProvider
   dto?: any;
   maxLength: (additionalSettings?: any, settings?: any) => number;
   captionGuidelines?(): CaptionGuidelines;
+  postMetricLabels?: PostMetricLabels;
+  // for platforms that charge per read: post metrics are read only at the
+  // 1 h, 24 h and 7 days checkpoints, never refreshed in between
+  metricsCheckpointsOnly?: boolean;
   checkValidity(
     posts: Array<{ path: string; thumbnail?: string; alt?: string }[]>,
     settings: any,

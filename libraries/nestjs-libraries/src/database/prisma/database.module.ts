@@ -20,6 +20,18 @@ import { DeepgramService } from '@gitroom/nestjs-libraries/deepgram/deepgram.ser
 import { ShortLinkService } from '@gitroom/nestjs-libraries/short-linking/short.link.service';
 import { CaptionRepository } from '@gitroom/nestjs-libraries/database/prisma/captions/caption.repository';
 import { CaptionService } from '@gitroom/nestjs-libraries/database/prisma/captions/caption.service';
+import { CaptionMemoryRepository } from '@gitroom/nestjs-libraries/database/prisma/captions/caption.memory.repository';
+import { CaptionMemoryService } from '@gitroom/nestjs-libraries/database/prisma/captions/caption.memory.service';
+import { PostMetricsRepository } from '@gitroom/nestjs-libraries/database/prisma/post-metrics/post.metrics.repository';
+import { PostMetricsService } from '@gitroom/nestjs-libraries/database/prisma/post-metrics/post.metrics.service';
+import { CompareService } from '@gitroom/nestjs-libraries/database/prisma/post-metrics/compare.service';
+import { InsightsService } from '@gitroom/nestjs-libraries/database/prisma/post-metrics/insights.service';
+import { PlanningRepository } from '@gitroom/nestjs-libraries/database/prisma/planning/planning.repository';
+import { PlanningService } from '@gitroom/nestjs-libraries/database/prisma/planning/planning.service';
+import { ResearchRepository } from '@gitroom/nestjs-libraries/database/prisma/research/research.repository';
+import { ResearchService } from '@gitroom/nestjs-libraries/database/prisma/research/research.service';
+import { ApprovalRepository } from '@gitroom/nestjs-libraries/database/prisma/approvals/approval.repository';
+import { ApprovalService } from '@gitroom/nestjs-libraries/database/prisma/approvals/approval.service';
 import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
 
 @Global()
@@ -42,6 +54,18 @@ import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integration
     PostsRepository,
     CaptionRepository,
     CaptionService,
+    CaptionMemoryRepository,
+    CaptionMemoryService,
+    PostMetricsRepository,
+    PostMetricsService,
+    CompareService,
+    InsightsService,
+    PlanningRepository,
+    PlanningService,
+    ResearchRepository,
+    ResearchService,
+    ApprovalRepository,
+    ApprovalService,
     MediaService,
     MediaRepository,
     IntegrationManager,

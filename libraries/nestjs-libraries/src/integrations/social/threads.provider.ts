@@ -1,5 +1,6 @@
 import {
   CaptionGuidelines,
+  PostMetricLabels,
   AnalyticsData,
   AuthTokenDetails,
   PendingCheckResponse,
@@ -41,11 +42,21 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
     return 500;
   }
 
+  // which postAnalytics labels hold the metrics Compare and Insights use
+  postMetricLabels: PostMetricLabels = {
+    views: ['Views'],
+    likes: ['Likes'],
+    comments: ['Replies'],
+    shares: ['Reposts'],
+  };
+
   captionGuidelines(): CaptionGuidelines {
     return {
       maxHashtags: 1,
       style:
         'Conversational, like a short opinion or question to start a thread.',
+      format: { aspectRatios: ['9:16', '4:5', '1:1'], maxVideoSeconds: 300 },
+      postingTimes: ['19:00', '13:00'],
     };
   }
 
@@ -86,7 +97,7 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
       return {
         type: 'bad-body',
         value:
-          "One of the media URLs is invalid or inaccessible, make sure it's being uploaded to Postiz first",
+          "One of the media URLs is invalid or inaccessible, make sure it's being uploaded to Allika first",
       };
     }
     if (body.includes('4279009')) {
