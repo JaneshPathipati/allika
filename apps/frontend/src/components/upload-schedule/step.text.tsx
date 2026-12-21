@@ -127,6 +127,7 @@ export const StepText: FC<{
               <video
                 src={media.path}
                 poster={media.thumbnail}
+                preload="metadata"
                 muted
                 className="w-[36px] h-[56px] rounded-[6px] object-cover bg-newBgColorInner"
               />

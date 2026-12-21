@@ -180,6 +180,14 @@ export class AuthController {
 
   @Post('/forgot')
   async forgot(@Body() body: ForgotPasswordDto) {
+    // without email the reset link could never arrive; say so instead of
+    // claiming an email was sent
+    if (!this._emailService.canSendEmail()) {
+      return {
+        forgot: false,
+        emailNotSetUp: true,
+      };
+    }
     try {
       await this._authService.forgot(body.email);
       return {

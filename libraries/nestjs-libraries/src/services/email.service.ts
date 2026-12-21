@@ -25,6 +25,16 @@ export class EmailService {
     return !(this.emailService instanceof EmptyProvider);
   }
 
+  // sendEmailSync silently skips sending without a provider or a sender, so
+  // flows that promise an email (password reset) check this first
+  canSendEmail() {
+    return (
+      this.hasProvider() &&
+      !!process.env.EMAIL_FROM_ADDRESS &&
+      !!process.env.EMAIL_FROM_NAME
+    );
+  }
+
   selectProvider(provider: string) {
     switch (provider) {
       case 'resend':

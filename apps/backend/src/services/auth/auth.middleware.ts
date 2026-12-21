@@ -4,23 +4,33 @@ import { AuthService } from '@gitroom/helpers/auth/auth.service';
 import { User } from '@prisma/client';
 import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
 import { UsersService } from '@gitroom/nestjs-libraries/database/prisma/users/users.service';
-import { getCookieUrlFromDomain } from '@gitroom/helpers/subdomain/subdomain.management';
+import {
+  getCookieUrlFromDomain,
+  getLegacyCookieDomain,
+} from '@gitroom/helpers/subdomain/subdomain.management';
 import { HttpForbiddenException } from '@gitroom/nestjs-libraries/services/exception.filter';
 import { setSentryUserContext } from '@gitroom/nestjs-libraries/sentry/initialize.sentry';
 
 export const removeAuth = (res: Response) => {
-  res.cookie('auth', '', {
-    domain: getCookieUrlFromDomain(process.env.FRONTEND_URL!),
-    ...(!process.env.NOT_SECURED
-      ? {
-          secure: true,
-          httpOnly: true,
-          sameSite: 'none',
-        }
-      : {}),
-    expires: new Date(0),
-    maxAge: -1,
-  });
+  // the current host, plus the parent domain older sessions were set on
+  const domains = [
+    getCookieUrlFromDomain(process.env.FRONTEND_URL!),
+    getLegacyCookieDomain(process.env.FRONTEND_URL!),
+  ].filter((p): p is string => !!p);
+  for (const domain of domains) {
+    res.cookie('auth', '', {
+      domain,
+      ...(!process.env.NOT_SECURED
+        ? {
+            secure: true,
+            httpOnly: true,
+            sameSite: 'none',
+          }
+        : {}),
+      expires: new Date(0),
+      maxAge: -1,
+    });
+  }
   res.header('logout', 'true');
 };
 

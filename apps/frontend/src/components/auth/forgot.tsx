@@ -16,6 +16,7 @@ export function Forgot() {
   const t = useT();
   const [loading, setLoading] = useState(false);
   const [state, setState] = useState(false);
+  const [emailNotSetUp, setEmailNotSetUp] = useState(false);
   const resolver = useMemo(() => {
     return classValidatorResolver(ForgotPasswordDto);
   }, []);
@@ -25,13 +26,15 @@ export function Forgot() {
   const fetchData = useFetch();
   const onSubmit: SubmitHandler<Inputs> = async (data) => {
     setLoading(true);
-    await fetchData('/auth/forgot', {
+    const response = await fetchData('/auth/forgot', {
       method: 'POST',
       body: JSON.stringify({
         ...data,
         provider: 'LOCAL',
       }),
     });
+    const body = await response.json().catch(() => ({}));
+    setEmailNotSetUp(!!body?.emailNotSetUp);
     setState(true);
     setLoading(false);
   };
@@ -74,10 +77,15 @@ export function Forgot() {
           ) : (
             <>
               <div className="text-start mt-6">
-                {t(
-                  'we_have_send_you_an_email_with_a_link_to_reset_your_password',
-                  'We have send you an email with a link to reset your password.'
-                )}
+                {emailNotSetUp
+                  ? t(
+                      'password_reset_email_not_set_up',
+                      "Password reset emails aren't set up on this server yet, so no email was sent. Ask your workspace owner to reset your password."
+                    )
+                  : t(
+                      'we_have_send_you_an_email_with_a_link_to_reset_your_password',
+                      'If an account with that email exists, we have sent it a link to reset your password.'
+                    )}
               </div>
               <p className="mt-4 text-sm">
                 <Link href="/auth/login" className="underline cursor-pointer">
