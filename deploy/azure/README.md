@@ -27,12 +27,11 @@ In this guide `ALLIKA_DOMAIN` means the VM's Azure address, for example
    **Configuration** → **DNS name label**: `allika` (or anything free) → **Save**.
    Your address is now shown as `allika.centralindia.cloudapp.azure.com`.
 
-## 2. Make the app image downloadable
+## 2. The app image
 
-After the first run of the **Allika image** workflow (GitHub → Actions), open
-github.com/JaneshPathipati?tab=packages → **allika** → **Package settings** →
-**Change visibility → Public**. (Or keep it private and run
-`docker login ghcr.io` on the VM with a token that has `read:packages`.)
+GitHub builds `ghcr.io/janeshpathipati/allika` on every push to `main`
+(Actions → **Allika image**, about 10 minutes). It's public, so the VM can
+download it without logging in.
 
 ## 3. Set up the VM (once)
 
@@ -65,7 +64,8 @@ docker compose up -d
 docker compose logs -f allika     # Ctrl+C to stop watching
 ```
 
-The first start takes a few minutes (database setup). Then open
+The first start takes 2–3 minutes (database setup). Tested: the whole stack
+uses about 1.3 GB of RAM when idle. Then open
 `https://ALLIKA_DOMAIN`, create your account and your team's accounts, set
 `DISABLE_REGISTRATION="true"` in `.env`, and run `docker compose up -d` again.
 
