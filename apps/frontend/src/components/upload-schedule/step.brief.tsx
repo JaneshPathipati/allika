@@ -207,6 +207,23 @@ export const StepBrief: FC<{
               className="w-full bg-newBgLineColor border border-newTableBorder rounded-[8px] p-[10px] text-[14px] outline-none resize-none focus:border-btnPrimary"
             />
           </Field>
+          {!!media && isVideo(media) && (
+            <Field
+              label={t('video_script_optional', 'Video script (optional)')}
+            >
+              <textarea
+                value={brief.script}
+                onChange={(e) => setBrief({ ...brief, script: e.target.value })}
+                rows={4}
+                maxLength={10000}
+                placeholder={t(
+                  'video_script_placeholder',
+                  'Paste the script or what you say in the video. The AI uses it to get names, prices and points exactly right.'
+                )}
+                className="w-full bg-newBgLineColor border border-newTableBorder rounded-[8px] p-[10px] text-[14px] outline-none resize-y focus:border-btnPrimary"
+              />
+            </Field>
+          )}
           <div className="grid grid-cols-2 mobile:grid-cols-1 gap-[12px]">
             <Field label={t('niche', 'Niche')}>
               <input
@@ -353,7 +370,7 @@ export const StepBrief: FC<{
         <span className="flex-1 text-[12px] text-textItemBlur">
           {t(
             'caption_uses',
-            'AI uses: your brief + video transcript + each platform’s limits'
+            'AI uses: your brief + video script + video transcript + each platform’s limits'
           )}
         </span>
         <button

@@ -45,6 +45,8 @@ export type Draft = {
 
 export type Brief = {
   brief: string;
+  // the video's script (videos only, optional)
+  script: string;
   niche: string;
   audience: string;
   tone: string;

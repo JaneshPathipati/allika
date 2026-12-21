@@ -66,6 +66,7 @@ export type CaptionLimits = CaptionPlatform & {
 // the content card as stored with a generation, with the research brief
 type ResearchedCard = ContentCard & {
   transcript?: string;
+  script?: string;
   research?: ResearchResult | null;
 };
 
@@ -286,11 +287,12 @@ export class CaptionService {
   }
 
   // What the content says and shows. Transcription and the picture are
-  // best-effort: without them the card is written from the brief alone.
+  // best-effort: without them the card is written from the brief (and the
+  // script, when the creator gave one) alone.
   private async understand(
     org: string,
     body: GenerateCaptionsDto
-  ): Promise<ContentCard & { transcript: string }> {
+  ): Promise<ContentCard & { transcript: string; script?: string }> {
     const media = body.mediaId
       ? await this._captionRepository.getMedia(org, body.mediaId)
       : null;
@@ -316,7 +318,11 @@ export class CaptionService {
       .buildContentCard(body, transcript, imageUrl)
       .catch(() => this._claudeService.buildContentCard(body, transcript));
 
-    return { ...card, transcript };
+    return {
+      ...card,
+      transcript,
+      ...(body.script ? { script: body.script } : {}),
+    };
   }
 
   private async write(

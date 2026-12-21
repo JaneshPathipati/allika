@@ -26,6 +26,13 @@ export class GenerateCaptionsDto {
   @IsDefined()
   brief: string;
 
+  // the video's script, as the creator wrote it: the most reliable source for
+  // names, prices and points
+  @IsString()
+  @IsOptional()
+  @MaxLength(10000)
+  script?: string;
+
   @IsString()
   @IsOptional()
   @MaxLength(200)

@@ -23,6 +23,7 @@ import {
 import {
   hashtagLine,
   hashtagsInComment,
+  isVideo,
   nextPostingTime,
   postText,
   toHtml,
@@ -93,6 +94,7 @@ export const UploadSchedulePage: FC = () => {
   const info = useMediaInfo(media);
   const [brief, setBrief] = useState<Brief>({
     brief: '',
+    script: '',
     niche: '',
     audience: '',
     tone: 'Friendly',
@@ -194,6 +196,10 @@ export const UploadSchedulePage: FC = () => {
         body: JSON.stringify({
           mediaId: media?.id,
           brief: brief.brief,
+          script:
+            media && isVideo(media) && brief.script.trim()
+              ? brief.script.trim()
+              : undefined,
           niche: brief.niche || undefined,
           audience: brief.audience || undefined,
           tone:
