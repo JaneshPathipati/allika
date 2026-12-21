@@ -27,6 +27,7 @@ import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { SVGLine } from '@gitroom/frontend/components/launches/launches.component';
 import { GlobalSettings } from '@gitroom/frontend/components/settings/global.settings';
 import { AiRulesComponent } from '@gitroom/frontend/components/settings/ai.rules.component';
+import { ChannelsComponent } from '@gitroom/frontend/components/settings/channels.component';
 import { BrandProfileComponent } from '@gitroom/frontend/components/settings/brand.profile.component';
 export const SettingsPopup: FC<{
   getRef?: Ref<any>;
@@ -84,6 +85,7 @@ export const SettingsPopup: FC<{
       tab: 'global_settings',
       label: t('global_settings', 'Global Settings'),
     });
+    arr.push({ tab: 'channels', label: t('channels', 'Channels') });
     arr.push({ tab: 'ai_rules', label: t('ai_rules', 'AI rules') });
     arr.push({
       tab: 'brand_profile',
@@ -157,6 +159,7 @@ export const SettingsPopup: FC<{
                   <GlobalSettings />
                 </div>
               )}
+              {tab === 'channels' && <ChannelsComponent />}
               {tab === 'ai_rules' && <AiRulesComponent />}
               {tab === 'brand_profile' && <BrandProfileComponent />}
               {tab === 'teams' && isGeneral && user?.role !== 'USER' && (

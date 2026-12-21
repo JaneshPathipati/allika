@@ -15,6 +15,10 @@ export const UPLOAD_ALLOWED_MIME = new Set<string>([
   'image/bmp',
   'image/tiff',
   'video/mp4',
+  // phones record QuickTime (.mov) and some editors export .m4v: both are
+  // the MP4 container family, so they are stored as .mp4 (see below)
+  'video/quicktime',
+  'video/x-m4v',
 ]);
 
 export function getMaxSize(mimeType: string): number {
@@ -65,6 +69,13 @@ export async function uploadStreamToStorage(
     throw new BadRequestException('Unsupported file type.');
   }
 
+  // Every provider recognises a video by its .mp4 path, and every channel
+  // reads the container itself, so MOV / M4V are stored as mp4
+  const stored =
+    detected.mime === 'video/quicktime' || detected.mime === 'video/x-m4v'
+      ? { mime: 'video/mp4', ext: 'mp4' }
+      : detected;
+
   const maxSize = getMaxSize(detected.mime);
   if (declaredSize > maxSize) {
     await sniffed.cancel();
@@ -79,12 +90,8 @@ export async function uploadStreamToStorage(
   );
 
   try {
-    const uploaded = await storage.uploadStream(
-      body,
-      detected.mime,
-      detected.ext
-    );
-    return { ...uploaded, ext: detected.ext };
+    const uploaded = await storage.uploadStream(body, stored.mime, stored.ext);
+    return { ...uploaded, ext: stored.ext };
   } catch (err) {
     // The size cap rejects mid-upload with its own BadRequestException
     body.destroy();

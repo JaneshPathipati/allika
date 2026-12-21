@@ -28,6 +28,13 @@ export class LocalStorage implements IUploadProvider {
 
   // Files live under /YYYY/MM/DD with a random name; creates the folder
   private newFilePath(ext: string) {
+    // without it files would land in a folder literally named "undefined"
+    // that nothing serves, so the upload looks fine and the video never shows
+    if (!this.uploadDirectory) {
+      throw new Error(
+        'UPLOAD_DIRECTORY is not set: add it to .env to store uploads locally'
+      );
+    }
     const now = new Date();
     const year = now.getFullYear();
     const month = String(now.getMonth() + 1).padStart(2, '0');

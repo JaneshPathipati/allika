@@ -239,8 +239,8 @@ export const MediaBox: FC<{
         : type == 'image-static'
         ? 'image/jpeg,image/png'
         : type == 'video'
-        ? 'video/mp4'
-        : 'image/*,video/mp4',
+        ? 'video/mp4,video/quicktime,video/x-m4v'
+        : 'image/*,video/mp4,video/quicktime,video/x-m4v',
     onUploadSuccess: async (arr) => {
       await mutate();
       if (standalone) {

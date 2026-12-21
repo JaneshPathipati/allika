@@ -121,7 +121,10 @@ export const StepBrief: FC<{
                   <video
                     src={media.path}
                     poster={media.thumbnail}
-                    className="w-[120px] h-[200px] object-cover rounded-[10px] bg-newBgLineColor shrink-0"
+                    // the whole frame, portrait or landscape, not a crop
+                    className="h-[220px] w-auto max-w-[260px] min-w-[124px] object-contain rounded-[10px] bg-black shrink-0"
+                    preload="metadata"
+                    playsInline
                     muted
                     controls
                   />
@@ -129,7 +132,7 @@ export const StepBrief: FC<{
                   <img
                     src={media.path}
                     alt={media.alt || ''}
-                    className="w-[120px] h-[200px] object-cover rounded-[10px] shrink-0"
+                    className="h-[220px] w-auto max-w-[260px] object-contain rounded-[10px] bg-black shrink-0"
                   />
                 )}
                 <div className="flex flex-col gap-[8px] text-start text-[13px] min-w-0">
