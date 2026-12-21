@@ -77,6 +77,9 @@ services:
       VISIBILITY_DBNAME: temporal_visibility
       DYNAMIC_CONFIG_FILE_PATH: config/dynamicconfig/development-sql.yaml
       TEMPORAL_NAMESPACE: default
+      # Postgres search allows only 3 Text fields; Allika needs 2 of them
+      # (organizationId, postId), so skip Temporal's sample Custom* fields
+      SKIP_ADD_CUSTOM_SEARCH_ATTRIBUTES: 'true'
     volumes:
       - ./dynamicconfig:/etc/temporal/config/dynamicconfig
     expose:
