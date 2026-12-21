@@ -1,0 +1,110 @@
+# Allika on one Azure VM (4 GB RAM).
+# Start from this folder:  docker compose up -d
+# Settings live in .env next to this file (copy .env.example first).
+
+name: allika
+
+services:
+  allika:
+    image: ${ALLIKA_IMAGE:-ghcr.io/janeshpathipati/allika:latest}
+    restart: always
+    env_file: .env
+    environment:
+      MAIN_URL: https://${ALLIKA_DOMAIN}
+      FRONTEND_URL: https://${ALLIKA_DOMAIN}
+      NEXT_PUBLIC_BACKEND_URL: https://${ALLIKA_DOMAIN}/api
+      BACKEND_INTERNAL_URL: http://localhost:3000
+      DATABASE_URL: postgresql://allika:${POSTGRES_PASSWORD}@postgres:5432/allika
+      REDIS_URL: redis://redis:6379
+      TEMPORAL_ADDRESS: temporal:7233
+      IS_GENERAL: 'true'
+      RUN_CRON: 'true'
+      UPLOAD_DIRECTORY: /uploads
+      NEXT_PUBLIC_UPLOAD_DIRECTORY: /uploads
+      NX_ADD_PLUGINS: 'false'
+    volumes:
+      - uploads:/uploads
+      - config:/config
+    expose:
+      - '5000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      temporal:
+        condition: service_started
+
+  postgres:
+    image: postgres:17-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: allika
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: allika
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U allika -d allika']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7.2-alpine
+    restart: always
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory', '128mb']
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Temporal keeps its own two databases in the same Postgres server and uses
+  # Postgres for search too, so no Elasticsearch is needed (saves ~1 GB RAM).
+  temporal:
+    image: temporalio/auto-setup:1.28.1
+    restart: always
+    environment:
+      DB: postgres12
+      DB_PORT: '5432'
+      POSTGRES_USER: allika
+      POSTGRES_PWD: ${POSTGRES_PASSWORD}
+      POSTGRES_SEEDS: postgres
+      DBNAME: temporal
+      VISIBILITY_DBNAME: temporal_visibility
+      DYNAMIC_CONFIG_FILE_PATH: config/dynamicconfig/development-sql.yaml
+      TEMPORAL_NAMESPACE: default
+    volumes:
+      - ./dynamicconfig:/etc/temporal/config/dynamicconfig
+    expose:
+      - '7233'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # The front door: gets the free HTTPS certificate and sends visitors to Allika
+  caddy:
+    image: caddy:2-alpine
+    restart: always
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      ALLIKA_DOMAIN: ${ALLIKA_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - allika
+
+volumes:
+  uploads:
+  config:
+  postgres:
+  redis:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,4 @@
+{$ALLIKA_DOMAIN} {
+	encode gzip
+	reverse_proxy allika:5000
+}
