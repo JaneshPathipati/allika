@@ -7,7 +7,8 @@ Allika supports exactly these 10 channels. Each is a provider under
 | Channel | Identifier | Text limit | Notes |
 | --- | --- | --- | --- |
 | Instagram (via Facebook login) | `instagram` | 2,200 | Business/creator accounts linked to a Page; 5 hashtags max in Allika |
-| Instagram (Instagram login) | `instagram-standalone` | 2,200 | Professional accounts without a Page |
+| Instagram (Instagram login) | `instagram-unified` | 2,200 | Creator/Business accounts without a Page, through Meta's Unified Login (`INSTAGRAM_UNIFIED_CONFIG_ID`) |
+| Instagram (Instagram app login) | `instagram-standalone` | 2,200 | Older Instagram Login; only for apps that still have it (`INSTAGRAM_APP_ID`), hidden otherwise |
 | Facebook Page | `facebook` | 63,206 | Pages only, not personal profiles |
 | Threads | `threads` | 500 | 250 API posts per profile per 24 h |
 | YouTube | `youtube` | 5,000 (description) | Title 100; tags; Shorts are vertical videos up to 3 min |

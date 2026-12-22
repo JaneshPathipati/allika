@@ -43,9 +43,10 @@ const InstagramCollaborators: FC<{
   const { integration } = useIntegration();
   const postCurrentType = watch('post_type');
   const isTrialReel = watch('is_trial_reel');
-  // The Audio API and the paid partnership label are only available with
-  // Facebook Login, not Instagram Login
-  const isFacebookLogin = integration?.identifier === 'instagram';
+  // The Audio API and the paid partnership label are only available on
+  // graph.facebook.com (Facebook Login and Unified Login), not with the
+  // Instagram Login on graph.instagram.com
+  const isFacebookLogin = !!integration?.facebookGraphFeatures;
   return (
     <>
       <Select

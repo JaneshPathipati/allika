@@ -12,6 +12,7 @@ import { gmbFeedPreview } from '@gitroom/frontend/components/new-launch/provider
 const FeedPreviews: Record<string, FeedPreview> = {
   instagram: instagramFeedPreview,
   'instagram-standalone': instagramFeedPreview,
+  'instagram-unified': instagramFeedPreview,
   facebook: facebookFeedPreview,
   threads: threadsFeedPreview,
   youtube: youtubeFeedPreview,

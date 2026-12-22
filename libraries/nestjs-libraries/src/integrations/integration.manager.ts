@@ -11,6 +11,7 @@ import { PinterestProvider } from '@gitroom/nestjs-libraries/integrations/social
 import { LinkedinPageProvider } from '@gitroom/nestjs-libraries/integrations/social/linkedin.page.provider';
 import { ThreadsProvider } from '@gitroom/nestjs-libraries/integrations/social/threads.provider';
 import { InstagramStandaloneProvider } from '@gitroom/nestjs-libraries/integrations/social/instagram.standalone.provider';
+import { InstagramUnifiedProvider } from '@gitroom/nestjs-libraries/integrations/social/instagram.unified.provider';
 import { GmbProvider } from '@gitroom/nestjs-libraries/integrations/social/gmb.provider';
 import { SocialAbstract } from '@gitroom/nestjs-libraries/integrations/social.abstract';
 
@@ -20,6 +21,7 @@ export const socialIntegrationList: Array<SocialAbstract & SocialProvider> = [
   new LinkedinPageProvider(),
   new InstagramProvider(),
   new InstagramStandaloneProvider(),
+  new InstagramUnifiedProvider(),
   new FacebookProvider(),
   new ThreadsProvider(),
   new YoutubeProvider(),
