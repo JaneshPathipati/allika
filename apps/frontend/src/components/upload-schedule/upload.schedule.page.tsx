@@ -341,6 +341,9 @@ export const UploadSchedulePage: FC = () => {
       if (draft.limits.requiredChoice && draft.choice) {
         settings[draft.limits.requiredChoice.key] = draft.choice;
       }
+      if (draft.limits.postTypes && draft.postType) {
+        settings[draft.limits.postTypes.key] = draft.postType;
+      }
       const inComment = hashtagsInComment(draft, brief.hashtagsInComment);
       return {
         integration: { id: draft.integrationId },

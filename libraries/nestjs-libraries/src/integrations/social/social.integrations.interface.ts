@@ -215,6 +215,9 @@ export type CaptionGuidelines = {
   // a setting the user has to pick, its options come from one of the
   // provider's functions (like a Pinterest board)
   requiredChoice?: { key: string; label: string; function: string };
+  // the kinds of post the platform takes (like a feed post or a story): a
+  // provider setting with fixed options, the first one is the default
+  postTypes?: { key: string; label: string; options: { value: string; label: string }[] };
   // the platform's habit of putting hashtags in the first comment
   hashtagsInFirstComment?: boolean;
   // when its audience engages most, "HH:mm" in the user's timezone, used

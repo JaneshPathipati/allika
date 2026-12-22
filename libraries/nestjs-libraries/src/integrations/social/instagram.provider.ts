@@ -70,6 +70,14 @@ export class InstagramProvider
         'Hook in the first line, short lines, a question or call to action near the end, a few emojis at most.',
       format: { aspectRatios: ['9:16', '4:5', '1:1'], maxVideoSeconds: 900 },
       defaultSettings: { post_type: 'post' },
+      postTypes: {
+        key: 'post_type',
+        label: 'Post type',
+        options: [
+          { value: 'post', label: 'Post (a video goes out as a Reel)' },
+          { value: 'story', label: 'Story' },
+        ],
+      },
       hashtagsInFirstComment: true,
       postingTimes: ['19:30', '12:30'],
     };

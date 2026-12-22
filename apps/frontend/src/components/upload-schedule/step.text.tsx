@@ -52,7 +52,12 @@ export const useCaptionAi = () => {
         throw new Error('caption');
       }
       const updated = await res.json();
-      return { ...draft, ...updated, choice: draft.choice };
+      return {
+        ...draft,
+        ...updated,
+        choice: draft.choice,
+        postType: draft.postType,
+      };
     },
     []
   );
@@ -576,6 +581,25 @@ const DraftCard: FC<{
             }
             className="h-[40px] bg-newBgColorInner border border-newTableBorder rounded-[8px] px-[10px] outline-none"
           />
+        </label>
+      )}
+
+      {limits.postTypes && (
+        <label className="flex flex-col gap-[4px]">
+          <span className="text-textItemBlur text-[12px]">
+            {t('post_type', 'Post type')}
+          </span>
+          <select
+            value={draft.postType || limits.postTypes.options[0]?.value}
+            onChange={(e) => onChange({ ...draft, postType: e.target.value })}
+            className="h-[40px] bg-newBgColorInner border border-newTableBorder rounded-[8px] px-[10px] outline-none"
+          >
+            {limits.postTypes.options.map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
+          </select>
         </label>
       )}
 

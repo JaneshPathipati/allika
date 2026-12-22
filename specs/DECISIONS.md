@@ -377,3 +377,16 @@ writer chose its hashtags.
   hidden until `INSTAGRAM_APP_ID` and `INSTAGRAM_APP_SECRET` are set, and the
   Meta one is just "Instagram". Why: our Meta app already reaches the
   Instagram accounts linked to the Pages; the second tile only confused.
+
+## 2026-12-22 · After phase 9 (post types, slow writing, week view)
+
+- **Post type.** Providers can list fixed post types (`postTypes`, generic);
+  Instagram and Facebook offer Post or Story in the AI text step. An
+  Instagram video post goes out as a Reel; YouTube makes a Short from a
+  vertical video itself, so it has no choice.
+- **Writing timed out.** The in-container nginx cut `/api/` requests at 60
+  seconds while writing (content card, research with web search, one call per
+  platform) took longer. Chose: 300-second proxy timeout, and research is
+  skipped after 25 seconds (it was already optional).
+- **Week view opens on now.** It opened at 0:00, so today's later posts were
+  out of view; it now scrolls to the current hour when the week has today.

@@ -58,6 +58,7 @@ export type CaptionLimits = CaptionPlatform & {
   maxVideoSeconds?: number;
   defaultSettings?: Record<string, any>;
   requiredChoice?: { key: string; label: string; function: string };
+  postTypes?: { key: string; label: string; options: { value: string; label: string }[] };
   hashtagsInFirstComment?: boolean;
   postingTimes?: string[];
   identifier: string;
@@ -104,17 +105,24 @@ export class CaptionService {
     const [memory, research] = await Promise.all([
       this.memory(org),
       // research is best-effort: the text is written without it if it fails
-      this._researchService
-        .research(
+      // or takes longer than 25 seconds (a web search can be slow)
+      Promise.race([
+        this._researchService.research(
           org,
           understood,
           body.niche,
           channels.map((p) => p.providerIdentifier)
-        )
-        .catch((err) => {
-          console.log('Caption research failed', err?.message);
-          return null;
-        }),
+        ),
+        new Promise<null>((resolve) =>
+          setTimeout(() => {
+            console.log('Caption research skipped: took over 25 seconds');
+            resolve(null);
+          }, 25000)
+        ),
+      ]).catch((err) => {
+        console.log('Caption research failed', err?.message);
+        return null;
+      }),
     ]);
     // kept with the generation, so refine and regenerate use it too
     const card = { ...understood, research };
@@ -476,6 +484,7 @@ export class CaptionService {
       maxVideoSeconds: guidelines.format?.maxVideoSeconds,
       defaultSettings: guidelines.defaultSettings,
       requiredChoice: guidelines.requiredChoice,
+      postTypes: guidelines.postTypes,
       hashtagsInFirstComment: guidelines.hashtagsInFirstComment,
       postingTimes: guidelines.postingTimes,
       identifier: channel.providerIdentifier,
