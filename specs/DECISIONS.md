@@ -390,3 +390,11 @@ writer chose its hashtags.
   skipped after 25 seconds (it was already optional).
 - **Week view opens on now.** It opened at 0:00, so today's later posts were
   out of view; it now scrolls to the current hour when the week has today.
+
+## 2026-12-22 · After phase 9 (YouTube thumbnail)
+
+- **A rejected thumbnail doesn't fail a YouTube post.** Question: the video
+  uploaded but YouTube refused the custom thumbnail (channel not
+  phone-verified), and the post showed Failed. Chose: once the video exists,
+  a thumbnail YouTube rejects is logged and the post is Published; YouTube
+  uses a frame of its own. Token errors still retry. Why: the post is live.
