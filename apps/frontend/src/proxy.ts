@@ -47,6 +47,8 @@ export async function proxy(request: NextRequest) {
     nextUrl.pathname.startsWith('/p/') ||
     nextUrl.pathname.startsWith('/provider/') ||
     nextUrl.pathname.startsWith('/icons/') ||
+    // logo and app icons: the browser fetches them signed out (sign-in page)
+    nextUrl.pathname.startsWith('/brand/') ||
     // the links of the review ask email, signed in or not
     nextUrl.pathname.startsWith('/review-ask/') ||
     // the consent screen of MCP / OAuth clients handles signed-out visitors
