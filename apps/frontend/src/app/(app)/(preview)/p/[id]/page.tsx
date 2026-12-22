@@ -61,7 +61,7 @@ export default async function Auth(
             className="flex items-center gap-[10px] text-textColor"
           >
             <div className="w-[44px]">
-              <SafeImage src={'/allika.svg'} width={44} height={44} alt="Logo" />
+              <SafeImage src={'/brand/allika-mark.svg'} width={44} height={44} alt="Allika" />
             </div>
             <div>
               <svg

@@ -79,6 +79,7 @@ export class IntegrationManager {
       social: await Promise.all(
         socialIntegrationList
           .filter((p) => !this.isHiddenProvider(p.identifier))
+          .filter((p) => p.isConfigured?.() ?? true)
           .map(async (p) => ({
             name: p.name,
             identifier: p.identifier,

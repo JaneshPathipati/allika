@@ -22,7 +22,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
     <html>
       <head>
-        <link rel="icon" href="/allika.svg" type="image/svg+xml" />
+        <link rel="icon" href="/brand/favicon.ico" sizes="any" />
+        <link rel="icon" href="/brand/allika-mark.svg" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
       </head>
       <ChangeDirClient />
       <body

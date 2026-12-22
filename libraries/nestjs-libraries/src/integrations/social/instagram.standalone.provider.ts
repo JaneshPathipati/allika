@@ -37,6 +37,12 @@ export class InstagramStandaloneProvider
   dto = InstagramDto;
 
   editor = 'normal' as const;
+
+  // the Instagram login needs its own Instagram app; without its keys only
+  // the Meta (Facebook login) Instagram channel is offered
+  isConfigured() {
+    return !!process.env.INSTAGRAM_APP_ID && !!process.env.INSTAGRAM_APP_SECRET;
+  }
   maxLength() {
     return 2200;
   }

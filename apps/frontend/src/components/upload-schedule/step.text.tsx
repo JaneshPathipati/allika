@@ -757,6 +757,8 @@ const DateTimeInput: FC<{
   return (
     <input
       type="datetime-local"
+      // from now on: later today included, passed times greyed out
+      min={toInputValue(newDayjs())}
       value={text}
       onChange={(e) => {
         setText(e.target.value);

@@ -260,6 +260,9 @@ export interface SocialProvider
   dto?: any;
   maxLength: (additionalSettings?: any, settings?: any) => number;
   captionGuidelines?(): CaptionGuidelines;
+  // false hides the channel from Add Channel, e.g. while the app keys it
+  // needs aren't set on this server. Left out = always shown.
+  isConfigured?(): boolean;
   postMetricLabels?: PostMetricLabels;
   // for platforms that charge per read: post metrics are read only at the
   // 1 h, 24 h and 7 days checkpoints, never refreshed in between
