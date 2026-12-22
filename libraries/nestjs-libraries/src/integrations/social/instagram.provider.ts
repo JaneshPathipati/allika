@@ -34,6 +34,8 @@ export class InstagramProvider
   multiAdd = true;
   pageRequiredToPost = true;
   noRefreshBeforeCall = true;
+  // paid partnership label and Reels audio work on graph.facebook.com
+  facebookGraphFeatures = true;
   toolTip =
     'Signs in with Meta and adds the Instagram business or creator accounts linked to your Facebook Pages';
   scopes = [

@@ -17,6 +17,7 @@ export type AllProvidersSettings =
   | ProviderExtension<'linkedin-page', LinkedinDto>
   | ProviderExtension<'instagram', InstagramDto>
   | ProviderExtension<'instagram-standalone', InstagramDto>
+  | ProviderExtension<'instagram-unified', InstagramDto>
   | ProviderExtension<'gmb', GmbSettingsDto>
   | ProviderExtension<'facebook', FacebookDto>
   | ProviderExtension<'threads', ThreadsDto>;
@@ -30,6 +31,7 @@ export const allProviders = (setEmpty?: any) => {
     { value: LinkedinDto, name: 'linkedin-page' },
     { value: InstagramDto, name: 'instagram' },
     { value: InstagramDto, name: 'instagram-standalone' },
+    { value: InstagramDto, name: 'instagram-unified' },
     { value: GmbSettingsDto, name: 'gmb' },
     { value: FacebookDto, name: 'facebook' },
     { value: ThreadsDto, name: 'threads' },

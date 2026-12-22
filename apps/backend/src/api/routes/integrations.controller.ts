@@ -132,6 +132,7 @@ export class IntegrationsController {
             disabled: p.disabled,
             editor: findIntegration.editor,
             stripLinks: !!findIntegration?.stripLinks?.(),
+            facebookGraphFeatures: !!findIntegration?.facebookGraphFeatures,
             picture: p.picture || '/no-picture.jpg',
             identifier: p.providerIdentifier,
             inBetweenSteps: this._integrationService.needsPageSelection(

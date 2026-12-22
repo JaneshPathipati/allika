@@ -390,3 +390,33 @@ writer chose its hashtags.
   skipped after 25 seconds (it was already optional).
 - **Week view opens on now.** It opened at 0:00, so today's later posts were
   out of view; it now scrolls to the current hour when the week has today.
+
+## 2026-12-22 · After phase 9 (YouTube thumbnail)
+
+- **A rejected thumbnail doesn't fail a YouTube post.** Question: the video
+  uploaded but YouTube refused the custom thumbnail (channel not
+  phone-verified), and the post showed Failed. Chose: once the video exists,
+  a thumbnail YouTube rejects is logged and the post is Published; YouTube
+  uses a frame of its own. Token errors still retry. Why: the post is live.
+
+## 2026-12-22 · Instagram through Meta Unified Login (`instagram-unified`)
+
+- **Token lifetime.** The business system user token never expires: stored
+  with `expiresIn` 999999999, the repository's default and the value the X
+  provider uses for its non-expiring tokens. `noRefreshBeforeCall`, no
+  `refreshCron`.
+- **Refresh.** `refreshToken` can't know the account, so it checks the token
+  still reads the business and still shares at least one account (a failed
+  list doesn't count), returns the same token, and `reConnect` re-reads the
+  account. A token that shares nothing fails the refresh → reconnect.
+- **"Not a business account".** The Facebook-login provider maps it to a
+  token refresh; for this provider a refresh can't fix it, so it fails the
+  post with the message (`handleErrors` wrapper).
+- **Graph version.** Uses `META_GRAPH_API_VERSION` (v25.0) like every other
+  Meta provider, not the spec's example v26.0, to keep one version.
+- **Paid partnership / Reels audio.** Shown by a provider flag
+  (`facebookGraphFeatures`) sent with the channel list, replacing
+  `identifier === 'instagram'` in the frontend. `audioSearch` is delegated;
+  a refresh-type error there returns no audio instead of retrying.
+- **Account picker.** Its own picker (texts for accounts shared in the login,
+  not Facebook Pages); selection is `{ id }`.

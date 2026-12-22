@@ -85,7 +85,7 @@ export class InstagramDto {
   @IsBoolean()
   @JSONSchema({
     description:
-      'Adds the "Paid partnership" label to the post. Only for Instagram channels connected with Facebook Business (provider "instagram"); ignored for Instagram Standalone. Requires branded content tools to be enabled on the Instagram account.',
+      'Adds the "Paid partnership" label to the post. Only for Instagram channels that post through graph.facebook.com (providers "instagram" and "instagram-unified"); ignored for Instagram Standalone. Requires branded content tools to be enabled on the Instagram account.',
   })
   paid_partnership?: boolean;
 }

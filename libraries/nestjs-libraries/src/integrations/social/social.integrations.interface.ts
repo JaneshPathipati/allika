@@ -254,6 +254,9 @@ export interface SocialProvider
   refreshRepeat?: boolean;
   convertToJPEG?: boolean;
   stripLinks?: (settings?: any) => boolean;
+  // posts through graph.facebook.com, where the paid partnership label and
+  // Reels audio are available (not on graph.instagram.com)
+  facebookGraphFeatures?: boolean;
   refreshCron?: boolean;
   // The token is never refreshed before an analytics / missing call: it
   // cannot be refreshed and does not expire on its stored expiration date,

@@ -16,7 +16,6 @@ import { YoutubeSettingsDto } from '@gitroom/nestjs-libraries/dtos/posts/provide
 import {
   BadBody,
   NotEnoughScopes,
-  PublishedWithError,
   RefreshToken,
   SocialAbstract,
   ValidityMedia,
@@ -960,19 +959,17 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
           })
         );
       } catch (err) {
-        // the video is already live: a rejected thumbnail must not lose its id
-        // and URL (a token problem is left to the refresh + retry path, the
-        // thumbnail call is idempotent)
-        if (err instanceof BadBody && pendingData.postDbId) {
-          throw new PublishedWithError(
-            this.identifier,
-            pendingData.postDbId,
-            videoId,
-            releaseURL,
-            err.message
-          );
+        // the video is already live and YouTube picks a frame as its
+        // thumbnail by itself: a thumbnail YouTube rejects (an unverified
+        // channel, a wrong size or format) leaves the post published, not
+        // failed. A token problem is left to the refresh + retry path, the
+        // thumbnail call is idempotent.
+        if (!(err instanceof BadBody)) {
+          throw err;
         }
-        throw err;
+        console.log(
+          `YouTube thumbnail not set for ${videoId}, the video is published: ${err.message}`
+        );
       }
     }
 

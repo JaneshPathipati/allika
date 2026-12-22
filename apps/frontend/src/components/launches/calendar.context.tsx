@@ -110,6 +110,8 @@ export interface Integrations {
   inBetweenSteps: boolean;
   editor: 'none' | 'normal' | 'markdown' | 'html';
   stripLinks?: boolean;
+  // the channel posts through graph.facebook.com (paid partnership, audio)
+  facebookGraphFeatures?: boolean;
   display: string;
   identifier: string;
   type: string;
