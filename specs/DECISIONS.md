@@ -361,3 +361,19 @@ writer chose its hashtags.
 - **Settings → Channels.** A new tab lists the workspace's connected accounts with their state (Connected, Needs reconnecting, Paused) and Reconnect, Pause/Turn on and Disconnect, reusing the existing integration endpoints. Disconnect warns that the channel's scheduled posts are deleted, as the calendar's delete already does.
 - **Video uploads.** `.mov` (QuickTime) and `.m4v` are accepted and stored as `.mp4`: they are the same container family, every channel reads the file itself, and every provider recognises a video by its `.mp4` path. Bucket (multipart) uploads keep their earlier rule. With local storage and no `UPLOAD_DIRECTORY`, uploads now fail with a clear message instead of writing into a folder named "undefined", and the file route answers 404 instead of crashing.
 - **Video preview.** The Upload & Schedule preview shows the whole frame (no crop) and loads the first frame.
+
+## 2026-12-22 · After phase 9 (scheduling later today, one Instagram tile)
+
+- **Scheduling later today.** Question: a post made in the morning for the
+  evening of the same day could land on a passed time or not be offered.
+  Chose: a month-view click on today starts at the next whole hour (not a
+  random hour); the day view lists every whole hour as a slot next to the
+  posting times; the time field won't go before now, and Schedule refuses a
+  time that has already passed. Why: any time from now on should be
+  schedulable, a passed one never.
+- **One Instagram tile.** Question: Add Channel showed "Instagram (Facebook
+  Business)" and "Instagram (Standalone)". Chose: providers can say they
+  aren't configured (`isConfigured()`, generic); the Instagram-login one is
+  hidden until `INSTAGRAM_APP_ID` and `INSTAGRAM_APP_SECRET` are set, and the
+  Meta one is just "Instagram". Why: our Meta app already reaches the
+  Instagram accounts linked to the Pages; the second tile only confused.

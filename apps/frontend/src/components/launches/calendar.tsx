@@ -464,6 +464,12 @@ export const DayView = () => {
     // posting times are minutes of the UTC day, moved to the clock of the day
     // in view (on a DST change day, the ones before the change are an hour off)
     const offset = day.hour(12).utcOffset();
+    // every whole hour of the day is a slot too, for any channel, so a time
+    // later today can be picked even when it isn't a posting time
+    const hours = Array.from({ length: 24 }, (_, hour) => ({
+      integration: integrations,
+      time: hour * 60,
+    }));
     return sortBy(
       Object.values(
         groupBy(
@@ -479,6 +485,7 @@ export const DayView = () => {
                 time: (((t?.time + offset) % 1440) + 1440) % 1440,
               }))
             ),
+            ...hours,
           ],
           (p: any) => p.time
         )
@@ -943,9 +950,16 @@ export const CalendarColumn: FC<{
   }), [posts, isBeforeNow]);
 
   const addModal = useCallback(() => {
+    // a month cell is a whole day: today starts at the next whole hour (or in
+    // 10 minutes late at night), so the time is never already gone
+    const nextHour = newDayjs().add(1, 'hour').startOf('hour');
     openUploadSchedule(
       randomHour
-        ? getDate.hour(Math.floor(Math.random() * 24))
+        ? getDate.isSame(newDayjs(), 'day')
+          ? nextHour.isSame(getDate, 'day')
+            ? nextHour
+            : newDayjs().add(10, 'minute')
+          : getDate.hour(Math.floor(Math.random() * 24)).startOf('hour')
         : getDate.format('YYYY-MM-DDTHH:mm:ss') ===
           newDayjs().startOf('hour').format('YYYY-MM-DDTHH:mm:ss')
         ? newDayjs().add(10, 'minute')

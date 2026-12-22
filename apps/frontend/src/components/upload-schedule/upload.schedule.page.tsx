@@ -305,13 +305,23 @@ export const UploadSchedulePage: FC = () => {
       return;
     }
 
-    setScheduling(true);
-    setStep(4);
-    const group = makeId(10);
     const dateOf = (draft: Draft) =>
       timing.mode === 'best'
         ? timing.best[draft.integrationId] || timing.same
         : timing.same;
+    // any time later today is fine; one that has already passed is not
+    if (drafts.some((draft) => dateOf(draft).isBefore(newDayjs()))) {
+      toaster.show(
+        t('post_time_passed', 'That time has already passed: pick a later time'),
+        'warning'
+      );
+      setStep(2);
+      return;
+    }
+
+    setScheduling(true);
+    setStep(4);
+    const group = makeId(10);
 
     const posts = drafts.map((draft) => {
       const settings: Record<string, any> = {

@@ -29,12 +29,13 @@ export class InstagramProvider
   implements SocialProvider
 {
   identifier = 'instagram';
-  name = 'Instagram\n(Facebook Business)';
+  name = 'Instagram';
   isBetweenSteps = true;
   multiAdd = true;
   pageRequiredToPost = true;
   noRefreshBeforeCall = true;
-  toolTip = 'Instagram must be business and connected to a Facebook page';
+  toolTip =
+    'Signs in with Meta and adds the Instagram business or creator accounts linked to your Facebook Pages';
   scopes = [
     'instagram_basic',
     'pages_show_list',
