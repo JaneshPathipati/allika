@@ -420,3 +420,12 @@ writer chose its hashtags.
   a refresh-type error there returns no audio instead of retrying.
 - **Account picker.** Its own picker (texts for accounts shared in the login,
   not Facebook Pages); selection is `{ id }`.
+
+## 2026-12-22 · YouTube visibility
+
+- **Public, Unlisted or Private.** Question: a test video went out public
+  with no way to choose. Chose: YouTube lists its visibility through the
+  generic `postTypes` (key `type`, YouTube's `privacyStatus`), so the AI text
+  step shows a "Visibility" choice; Public stays the default. The choice's
+  label now comes from the provider (Instagram and Facebook still say "Post
+  type").
