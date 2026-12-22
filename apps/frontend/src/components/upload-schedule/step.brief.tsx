@@ -391,7 +391,12 @@ export const StepBrief: FC<{
           className="h-[44px] px-[22px] rounded-[8px] bg-ai text-white font-[600] disabled:opacity-60"
         >
           {props.loading
-            ? t('writing', 'Writing…')
+            ? t(
+                'writing_takes_a_minute',
+                'Writing… this can take a minute'
+              )
+            : selected.length === 1
+            ? t('generate_for_one_platform', 'Generate for 1 platform →')
             : t(
                 'generate_for_platforms',
                 'Generate for {{count}} platforms →',

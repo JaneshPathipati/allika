@@ -26,6 +26,7 @@ export type Limits = {
   maxVideoSeconds?: number;
   defaultSettings?: Record<string, any>;
   requiredChoice?: { key: string; label: string; function: string };
+  postTypes?: { key: string; label: string; options: { value: string; label: string }[] };
   hashtagsInFirstComment?: boolean;
   postingTimes?: string[];
 };
@@ -41,6 +42,8 @@ export type Draft = {
   limits: Limits;
   // a setting the user picked, like a Pinterest board
   choice?: string;
+  // the kind of post (like a story), when the platform has more than one
+  postType?: string;
 };
 
 export type Brief = {
