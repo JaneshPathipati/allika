@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="152" height="152" viewBox="24 24 152 152" role="img" aria-label="Allika">
+  <defs>
+    <linearGradient id="allikaSq" gradientUnits="userSpaceOnUse" x1="28" y1="52" x2="124" y2="148">
+      <stop offset="0" stop-color="#3B6CF6"/>
+      <stop offset="1" stop-color="#6D3BEA"/>
+    </linearGradient>
+    <linearGradient id="allikaTri" gradientUnits="userSpaceOnUse" x1="76" y1="40" x2="170" y2="150">
+      <stop offset="0" stop-color="#A855F7"/>
+      <stop offset="0.5" stop-color="#E0529C"/>
+      <stop offset="1" stop-color="#FF8A3D"/>
+    </linearGradient>
+    <clipPath id="allikaClip">
+      <rect x="28" y="52" width="96" height="96" rx="28"/>
+    </clipPath>
+  </defs>
+  <rect x="28" y="52" width="96" height="96" rx="28" fill="url(#allikaSq)"/>
+  <path d="M80 44 L80 156 L164 100 Z" fill="url(#allikaTri)" stroke="url(#allikaTri)" stroke-width="16" stroke-linejoin="round"/>
+  <path d="M80 44 L80 156 L164 100 Z" fill="#4B24C4" stroke="#4B24C4" stroke-width="16" stroke-linejoin="round" clip-path="url(#allikaClip)"/>
+</svg>
