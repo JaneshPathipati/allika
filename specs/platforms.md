@@ -13,7 +13,7 @@ Allika supports exactly these 10 channels. Each is a provider under
 | Threads | `threads` | 500 | 250 API posts per profile per 24 h |
 | YouTube | `youtube` | 5,000 (description) | Title 100; tags; Shorts are vertical videos up to 3 min |
 | LinkedIn profile | `linkedin` | 3,000 | No analytics for personal profiles |
-| LinkedIn Page | `linkedin-page` | 3,000 | |
+| LinkedIn Page | `linkedin-page` | 3,000 | Needs its own LinkedIn app with the Community Management API (`LINKEDIN_PAGE_CLIENT_ID/SECRET`); hidden until set |
 | X | `x` | 280 (articles longer) | Paid per post and per read; `STRIP_LINKS_FROM_X_POSTS` avoids the link surcharge |
 | Google Business Profile | `gmb` | 1,500 | |
 | Pinterest | `pinterest` | 500 | Needs a board |
