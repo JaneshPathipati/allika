@@ -98,6 +98,16 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
         'Searchable title with the main keyword first. Description: what the viewer gets in the first two lines, then details and a subscribe call to action.',
       format: { aspectRatios: ['9:16', '16:9'] },
       defaultSettings: { type: 'public', selfDeclaredMadeForKids: 'no' },
+      // who can watch it: YouTube's privacyStatus, sent as settings.type
+      postTypes: {
+        key: 'type',
+        label: 'Visibility',
+        options: [
+          { value: 'public', label: 'Public' },
+          { value: 'unlisted', label: 'Unlisted (only people with the link)' },
+          { value: 'private', label: 'Private (only you)' },
+        ],
+      },
       postingTimes: ['10:30', '18:00'],
     };
   }

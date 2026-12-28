@@ -420,3 +420,28 @@ writer chose its hashtags.
   a refresh-type error there returns no audio instead of retrying.
 - **Account picker.** Its own picker (texts for accounts shared in the login,
   not Facebook Pages); selection is `{ id }`.
+
+## 2026-12-22 · YouTube visibility
+
+- **Public, Unlisted or Private.** Question: a test video went out public
+  with no way to choose. Chose: YouTube lists its visibility through the
+  generic `postTypes` (key `type`, YouTube's `privacyStatus`), so the AI text
+  step shows a "Visibility" choice; Public stays the default. The choice's
+  label now comes from the provider (Instagram and Facebook still say "Post
+  type").
+
+## 2026-12-27 · LinkedIn profile channel without LinkedIn approval
+
+- **Profile scopes.** The LinkedIn app "Allika" (Client ID 77ofvu9jw8x8bd,
+  under the verified Utilitarian Labs page) has only the self-serve products
+  Sign In with LinkedIn (OpenID Connect) and Share on LinkedIn. The `linkedin`
+  channel now asks for `openid profile w_member_social` only; the Page scopes
+  and `r_basicprofile` it asked for before can't be granted without the
+  Community Management API, so the login failed. The vanity-name lookup
+  (`/v2/me`, needs `r_basicprofile`) is dropped: the channel has no @handle.
+  These apps get no refresh token; the 60-day token runs out and the channel
+  asks to be reconnected.
+- **Page channel keys.** LinkedIn grants the Community Management API only to
+  an app of its own, so `linkedin-page` reads `LINKEDIN_PAGE_CLIENT_ID` /
+  `LINKEDIN_PAGE_CLIENT_SECRET` and stays hidden (`isConfigured`) until they
+  are set.

@@ -48,6 +48,16 @@ export class LinkedinPageProvider
 
   override editor = 'normal' as const;
 
+  // Page posting needs LinkedIn's Community Management API, which LinkedIn
+  // only grants to an app of its own: its keys are separate from the
+  // profile channel's, and the tile stays hidden until they are set
+  isConfigured() {
+    return (
+      !!process.env.LINKEDIN_PAGE_CLIENT_ID &&
+      !!process.env.LINKEDIN_PAGE_CLIENT_SECRET
+    );
+  }
+
   override async refreshToken(
     refresh_token: string
   ): Promise<AuthTokenDetails> {
@@ -64,8 +74,8 @@ export class LinkedinPageProvider
         body: new URLSearchParams({
           grant_type: 'refresh_token',
           refresh_token,
-          client_id: process.env.LINKEDIN_CLIENT_ID!,
-          client_secret: process.env.LINKEDIN_CLIENT_SECRET!,
+          client_id: process.env.LINKEDIN_PAGE_CLIENT_ID!,
+          client_secret: process.env.LINKEDIN_PAGE_CLIENT_SECRET!,
         }),
       })
     ).json();
@@ -105,7 +115,7 @@ export class LinkedinPageProvider
     const state = makeSecureId(6);
     const codeVerifier = makeSecureId(30);
     const url = `https://www.linkedin.com/oauth/v2/authorization?response_type=code&prompt=none&client_id=${
-      process.env.LINKEDIN_CLIENT_ID
+      process.env.LINKEDIN_PAGE_CLIENT_ID
     }&redirect_uri=${encodeURIComponent(
       `${process.env.FRONTEND_URL}/integrations/social/linkedin-page`
     )}&state=${state}&scope=${encodeURIComponent(this.scopes.join(' '))}`;
@@ -206,8 +216,8 @@ export class LinkedinPageProvider
       'redirect_uri',
       `${process.env.FRONTEND_URL}/integrations/social/linkedin-page`
     );
-    body.append('client_id', process.env.LINKEDIN_CLIENT_ID!);
-    body.append('client_secret', process.env.LINKEDIN_CLIENT_SECRET!);
+    body.append('client_id', process.env.LINKEDIN_PAGE_CLIENT_ID!);
+    body.append('client_secret', process.env.LINKEDIN_PAGE_CLIENT_SECRET!);
 
     const {
       access_token: accessToken,

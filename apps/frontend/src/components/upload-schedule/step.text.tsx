@@ -587,7 +587,7 @@ const DraftCard: FC<{
       {limits.postTypes && (
         <label className="flex flex-col gap-[4px]">
           <span className="text-textItemBlur text-[12px]">
-            {t('post_type', 'Post type')}
+            {limits.postTypes.label || t('post_type', 'Post type')}
           </span>
           <select
             value={draft.postType || limits.postTypes.options[0]?.value}
