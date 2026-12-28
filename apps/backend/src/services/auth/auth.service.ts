@@ -221,7 +221,22 @@ export class AuthService {
 
   async forgot(email: string) {
     const user = await this._userService.getUserByEmail(email);
-    if (!user || user.providerName !== Provider.LOCAL) {
+    if (!user) {
+      return false;
+    }
+
+    // an account made with Google has no password to reset; tell its owner
+    // how they sign in instead of sending nothing (the screen says the same
+    // thing either way, so this doesn't reveal which emails have accounts)
+    if (user.providerName !== Provider.LOCAL) {
+      const loginUrl = `${process.env.FRONTEND_URL}/auth/login`;
+      await this._emailService.sendEmailSync(
+        user.email,
+        'How you sign in to Allika',
+        `Someone asked to reset the password for this email. Your Allika account signs in with ${
+          user.providerName === Provider.GOOGLE ? 'Google' : 'another sign-in service'
+        }, so it has no password to reset.<br />To sign in, open <a href="${loginUrl}">the login page</a> and choose <b>Continue with Google</b>.<br />If you didn't ask for this, you can ignore this email.`
+      );
       return false;
     }
 
