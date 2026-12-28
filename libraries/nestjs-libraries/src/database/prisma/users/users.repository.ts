@@ -82,6 +82,19 @@ export class UsersRepository {
   }
 
   async getUserByEmail(email: string) {
+    return this.findUserByEmail(email, { providerName: Provider.LOCAL });
+  }
+
+  // an account made with another login (Google) that has set a password too,
+  // so it can also sign in with email and password
+  async getUserByEmailWithPassword(email: string) {
+    return this.findUserByEmail(email, { password: { not: null } });
+  }
+
+  private async findUserByEmail(
+    email: string,
+    extra: { providerName?: Provider; password?: { not: null } }
+  ) {
     // Postgres compares an insensitive equals with ILIKE, where "%" and "_"
     // (valid in an email) match any characters: only the address itself
     // counts
@@ -91,7 +104,7 @@ export class UsersRepository {
           equals: email,
           mode: 'insensitive',
         },
-        providerName: Provider.LOCAL,
+        ...extra,
         deletedAt: null,
       },
       include: {
@@ -206,9 +219,9 @@ export class UsersRepository {
 
   updatePassword(id: string, password: string) {
     return this._user.model.user.update({
+      // any login type: a Google account can set a password as well
       where: {
         id,
-        providerName: Provider.LOCAL,
       },
       data: {
         password: AuthService.hashPassword(password),

@@ -42,7 +42,13 @@ export class AuthService {
       if (body instanceof CreateOrgUserDto) {
         body.email = body.email.toLowerCase();
       }
-      const user = await this._userService.getUserByEmail(body.email);
+      const user =
+        (await this._userService.getUserByEmail(body.email)) ||
+        // logging in (not signing up) also works for a Google account that
+        // has set a password through forgot password
+        (body instanceof CreateOrgUserDto
+          ? null
+          : await this._userService.getUserByEmailWithPassword(body.email));
       if (body instanceof CreateOrgUserDto) {
         if (user) {
           throw new Error('Email already exists');
@@ -225,21 +231,6 @@ export class AuthService {
       return false;
     }
 
-    // an account made with Google has no password to reset; tell its owner
-    // how they sign in instead of sending nothing (the screen says the same
-    // thing either way, so this doesn't reveal which emails have accounts)
-    if (user.providerName !== Provider.LOCAL) {
-      const loginUrl = `${process.env.FRONTEND_URL}/auth/login`;
-      await this._emailService.sendEmailSync(
-        user.email,
-        'How you sign in to Allika',
-        `Someone asked to reset the password for this email. Your Allika account signs in with ${
-          user.providerName === Provider.GOOGLE ? 'Google' : 'another sign-in service'
-        }, so it has no password to reset.<br />To sign in, open <a href="${loginUrl}">the login page</a> and choose <b>Continue with Google</b>.<br />If you didn't ask for this, you can ignore this email.`
-      );
-      return false;
-    }
-
     const resetValues = AuthChecker.signJWT(
       {
         id: user.id,
@@ -250,10 +241,15 @@ export class AuthService {
       { expiresIn: '20m' }
     );
 
+    // a Google account has no password yet: the same link sets its first one,
+    // and Continue with Google keeps working next to it
+    const isLocal = user.providerName === Provider.LOCAL;
     await this._emailService.sendEmailSync(
       user.email,
-      'Reset your password',
-      `You have requested to reset your password. <br />Click <a href="${process.env.FRONTEND_URL}/auth/forgot/${resetValues}">here</a> to reset your password<br />The link will expire in 20 minutes`
+      isLocal ? 'Reset your password' : 'Set a password for Allika',
+      isLocal
+        ? `You have requested to reset your password. <br />Click <a href="${process.env.FRONTEND_URL}/auth/forgot/${resetValues}">here</a> to reset your password<br />The link will expire in 20 minutes`
+        : `You asked for a password for your Allika account, which you sign in to with Google. <br />Click <a href="${process.env.FRONTEND_URL}/auth/forgot/${resetValues}">here</a> to set one. After that you can sign in with your email and password, or keep using Continue with Google.<br />The link will expire in 20 minutes. If you didn't ask for this, you can ignore this email.`
     );
   }
 

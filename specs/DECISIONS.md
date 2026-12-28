@@ -445,3 +445,9 @@ writer chose its hashtags.
   an app of its own, so `linkedin-page` reads `LINKEDIN_PAGE_CLIENT_ID` /
   `LINKEDIN_PAGE_CLIENT_SECRET` and stays hidden (`isConfigured`) until they
   are set.
+
+## 2026-12-28 · Auth · Passwords for Google accounts
+
+- **Question:** Forgot password sent nothing to accounts made with Google, as they have no password. Should they get one?
+- **Chosen:** Yes, at the owner's request. Forgot password sends any account a link; for a Google account the email is "Set a password for Allika". After it is set, the account signs in either way: Continue with Google, or email and password (login falls back to a non-email account that has a password). Sign-up still checks only email-and-password accounts.
+- **Why:** The owner wants every account to have a password. Setting it ends that account's other sessions, the same as a reset.
