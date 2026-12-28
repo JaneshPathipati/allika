@@ -220,7 +220,7 @@ export class AuthService {
   }
 
   async forgot(email: string) {
-    const user = await this._userService.getUserByEmail(email);
+    const user = await this._userService.getUserByEmailAnyProvider(email);
     if (!user) {
       return false;
     }

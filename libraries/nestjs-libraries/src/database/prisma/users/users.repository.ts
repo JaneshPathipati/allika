@@ -111,6 +111,36 @@ export class UsersRepository {
     );
   }
 
+  // every login type, for flows that answer an email whatever the account was
+  // made with (forgot password); only the fields those flows need
+  async getUserByEmailAnyProvider(email: string) {
+    const users = await this._user.model.user.findMany({
+      where: {
+        email: {
+          equals: email,
+          mode: 'insensitive',
+        },
+        deletedAt: null,
+      },
+      select: {
+        id: true,
+        email: true,
+        providerName: true,
+      },
+      take: 50,
+    });
+
+    const matches = users.filter(
+      (user) => user.email.toLowerCase() === email.toLowerCase()
+    );
+    // an email-and-password account wins, so it still gets its reset link
+    return (
+      matches.find((user) => user.providerName === Provider.LOCAL) ||
+      matches[0] ||
+      null
+    );
+  }
+
   activateUser(id: string) {
     return this._user.model.user.update({
       where: {
