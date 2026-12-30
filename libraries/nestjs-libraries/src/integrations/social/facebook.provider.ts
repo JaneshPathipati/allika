@@ -5,6 +5,7 @@ import {
   AnalyticsData,
   AuthTokenDetails,
   PendingCheckResponse,
+  PlatformComment,
   PostDetails,
   PostResponse,
   SocialProvider,
@@ -66,6 +67,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     'pages_manage_posts',
     'pages_manage_engagement',
     'pages_read_engagement',
+    'pages_read_user_content', // who wrote a comment and what it says, for the Inbox
     'read_insights',
   ];
   override maxConcurrentJob = 500; // Facebook has reasonable rate limits
@@ -1518,5 +1520,80 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       console.error('Error fetching Facebook video post analytics:', err);
       return [];
     }
+  }
+
+  async postComments(
+    integrationId: string,
+    accessToken: string,
+    postId: string
+  ): Promise<PlatformComment[]> {
+    const fields = 'id,message,created_time,like_count,from{id,name,picture}';
+    const { data, error } = await (
+      await fetch(
+        `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${postId}/comments?filter=toplevel&order=reverse_chronological&limit=50&fields=${fields},can_comment,comments.limit(25){${fields}}&access_token=${accessToken}`
+      )
+    ).json();
+
+    if (error) {
+      throw new Error(error.message || 'Could not load the comments');
+    }
+
+    return (data || []).map((comment: any) => ({
+      ...this.toPlatformComment(comment, integrationId),
+      canReply: comment.can_comment !== false,
+      replies: (comment.comments?.data || []).map((reply: any) =>
+        this.toPlatformComment(reply, integrationId)
+      ),
+    }));
+  }
+
+  async replyToComment(
+    integrationId: string,
+    accessToken: string,
+    commentId: string,
+    message: string
+  ): Promise<PlatformComment> {
+    const { id, error } = await (
+      await fetch(
+        `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${commentId}/comments?access_token=${accessToken}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message }),
+        }
+      )
+    ).json();
+
+    if (error || !id) {
+      throw new Error(error?.message || 'Could not post the reply');
+    }
+
+    return {
+      id,
+      author: '',
+      text: message,
+      date: new Date().toISOString(),
+      likes: 0,
+      fromChannel: true,
+      canReply: false,
+      replies: [],
+    };
+  }
+
+  private toPlatformComment(comment: any, pageId: string): PlatformComment {
+    return {
+      id: comment.id,
+      // Without pages_read_user_content Meta leaves out who wrote it
+      author: comment.from?.name || '',
+      picture: comment.from?.picture?.data?.url || undefined,
+      text: comment.message || '',
+      date: comment.created_time
+        ? dayjs(comment.created_time).toISOString()
+        : '',
+      likes: comment.like_count ?? 0,
+      fromChannel: comment.from?.id === pageId,
+      canReply: false,
+      replies: [],
+    };
   }
 }

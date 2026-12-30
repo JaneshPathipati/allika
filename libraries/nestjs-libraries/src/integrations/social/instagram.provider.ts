@@ -4,6 +4,7 @@ import {
   AnalyticsData,
   AuthTokenDetails,
   PendingCheckResponse,
+  PlatformComment,
   PostDetails,
   PostResponse,
   SocialProvider,
@@ -1832,5 +1833,89 @@ export class InstagramProvider
       console.error('Error fetching Instagram post analytics:', err);
       return [];
     }
+  }
+
+  async postComments(
+    integrationId: string,
+    token: string,
+    postId: string,
+    integration?: Integration,
+    type = 'graph.facebook.com'
+  ): Promise<PlatformComment[]> {
+    const [accessToken] = token.split('___');
+    const fields = 'id,text,timestamp,like_count,username,from{id,username}';
+    const { data, error } = await (
+      await fetch(
+        `https://${type}/${META_GRAPH_API_VERSION}/${postId}/comments?limit=50&fields=${fields},replies{${fields}}&access_token=${accessToken}`
+      )
+    ).json();
+
+    if (error) {
+      throw new Error(error.message || 'Could not load the comments');
+    }
+
+    return (data || [])
+      .map((comment: any) => ({
+        ...this.toPlatformComment(comment, integrationId),
+        // Instagram only takes replies under a top-level comment
+        canReply: true,
+        replies: (comment.replies?.data || [])
+          .map((reply: any) => this.toPlatformComment(reply, integrationId))
+          .sort((a: PlatformComment, b: PlatformComment) =>
+            a.date.localeCompare(b.date)
+          ),
+      }))
+      .sort((a: PlatformComment, b: PlatformComment) =>
+        b.date.localeCompare(a.date)
+      );
+  }
+
+  async replyToComment(
+    integrationId: string,
+    token: string,
+    commentId: string,
+    message: string,
+    integration?: Integration,
+    type = 'graph.facebook.com'
+  ): Promise<PlatformComment> {
+    const [accessToken] = token.split('___');
+    const { id, error } = await (
+      await fetch(
+        `https://${type}/${META_GRAPH_API_VERSION}/${commentId}/replies?access_token=${accessToken}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message }),
+        }
+      )
+    ).json();
+
+    if (error || !id) {
+      throw new Error(error?.message || 'Could not post the reply');
+    }
+
+    return {
+      id,
+      author: '',
+      text: message,
+      date: new Date().toISOString(),
+      likes: 0,
+      fromChannel: true,
+      canReply: false,
+      replies: [],
+    };
+  }
+
+  private toPlatformComment(comment: any, accountId: string): PlatformComment {
+    return {
+      id: comment.id,
+      author: comment.username || comment.from?.username || '',
+      text: comment.text || '',
+      date: comment.timestamp ? dayjs(comment.timestamp).toISOString() : '',
+      likes: comment.like_count ?? 0,
+      fromChannel: comment.from?.id === accountId,
+      canReply: false,
+      replies: [],
+    };
   }
 }

@@ -4,6 +4,7 @@ import {
   AnalyticsData,
   AuthTokenDetails,
   PendingCheckResponse,
+  PlatformComment,
   PostDetails,
   PostResponse,
   SocialProvider,
@@ -1231,5 +1232,96 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
       );
       return [];
     }
+  }
+
+  async postComments(
+    integrationId: string,
+    accessToken: string,
+    postId: string
+  ): Promise<PlatformComment[]> {
+    try {
+      const { client, youtube } = clientAndYoutube();
+      client.setCredentials({ access_token: accessToken });
+
+      const { data } = await youtube(client).commentThreads.list({
+        part: ['snippet', 'replies'],
+        videoId: postId,
+        order: 'time',
+        maxResults: 50,
+        textFormat: 'plainText',
+      });
+
+      return (data.items || []).map((thread) => {
+        const top = thread.snippet?.topLevelComment;
+        return {
+          ...this.toPlatformComment(top, integrationId),
+          canReply: !!thread.snippet?.canReply,
+          // YouTube returns the replies oldest last, shown in reading order
+          replies: (thread.replies?.comments || [])
+            .map((reply) => this.toPlatformComment(reply, integrationId))
+            .reverse(),
+        };
+      });
+    } catch (err: any) {
+      // Expired or revoked token, the caller refreshes it and retries once
+      if (err?.response?.status === 401) {
+        throw new RefreshToken(
+          this.identifier,
+          JSON.stringify(err.response.data || {}),
+          '{}'
+        );
+      }
+      if (
+        err?.response?.data?.error?.errors?.[0]?.reason === 'commentsDisabled'
+      ) {
+        return [];
+      }
+      throw err;
+    }
+  }
+
+  async replyToComment(
+    integrationId: string,
+    accessToken: string,
+    commentId: string,
+    message: string
+  ): Promise<PlatformComment> {
+    try {
+      const { client, youtube } = clientAndYoutube();
+      client.setCredentials({ access_token: accessToken });
+
+      const { data } = await youtube(client).comments.insert({
+        part: ['snippet'],
+        requestBody: {
+          snippet: { parentId: commentId, textOriginal: message },
+        },
+      });
+
+      return this.toPlatformComment(data, integrationId);
+    } catch (err: any) {
+      if (err?.response?.status === 401) {
+        throw new RefreshToken(
+          this.identifier,
+          JSON.stringify(err.response.data || {}),
+          '{}'
+        );
+      }
+      throw err;
+    }
+  }
+
+  private toPlatformComment(comment: any, channelId: string): PlatformComment {
+    const snippet = comment?.snippet || {};
+    return {
+      id: comment?.id || '',
+      author: snippet.authorDisplayName || '',
+      picture: snippet.authorProfileImageUrl || undefined,
+      text: snippet.textDisplay || snippet.textOriginal || '',
+      date: snippet.publishedAt || '',
+      likes: snippet.likeCount ?? 0,
+      fromChannel: snippet.authorChannelId?.value === channelId,
+      canReply: false,
+      replies: [],
+    };
   }
 }

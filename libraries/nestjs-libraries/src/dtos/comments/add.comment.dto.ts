@@ -54,3 +54,10 @@ export class ResolveCommentDto {
   @IsBoolean()
   resolved: boolean;
 }
+
+export class ReplyPlatformCommentDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(2000)
+  message: string;
+}

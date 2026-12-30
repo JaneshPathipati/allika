@@ -538,4 +538,36 @@ export class InstagramUnifiedProvider
       'graph.facebook.com'
     );
   }
+
+  async postComments(
+    integrationId: string,
+    accessToken: string,
+    postId: string,
+    integration?: Integration
+  ) {
+    return instagramProvider.postComments(
+      integrationId,
+      accessToken,
+      postId,
+      integration,
+      'graph.facebook.com'
+    );
+  }
+
+  async replyToComment(
+    integrationId: string,
+    accessToken: string,
+    commentId: string,
+    message: string,
+    integration?: Integration
+  ) {
+    return instagramProvider.replyToComment(
+      integrationId,
+      accessToken,
+      commentId,
+      message,
+      integration,
+      'graph.facebook.com'
+    );
+  }
 }

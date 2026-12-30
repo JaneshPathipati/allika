@@ -27,6 +27,7 @@ import {
 import { PostValidationException } from '@gitroom/backend/api/routes/posts.validation.exception';
 import {
   CreatePublicCommentDto,
+  ReplyPlatformCommentDto,
   ResolveCommentDto,
 } from '@gitroom/nestjs-libraries/dtos/comments/add.comment.dto';
 import { RealIP } from 'nestjs-real-ip';
@@ -45,6 +46,37 @@ export class PostsController {
     @Param('id') id: string
   ) {
     return this._postsService.getStatistics(org.id, id);
+  }
+
+  @Get('/inbox/:integrationId')
+  async getInboxPosts(
+    @GetOrgFromRequest() org: Organization,
+    @Param('integrationId') integrationId: string
+  ) {
+    return this._postsService.getInboxPosts(org.id, integrationId);
+  }
+
+  @Get('/:id/platform-comments')
+  async getPlatformComments(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string
+  ) {
+    return this._postsService.getPlatformComments(org.id, id);
+  }
+
+  @Post('/:id/platform-comments/:commentId/reply')
+  async replyToPlatformComment(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+    @Param('commentId') commentId: string,
+    @Body() body: ReplyPlatformCommentDto
+  ) {
+    return this._postsService.replyToPlatformComment(
+      org.id,
+      id,
+      commentId,
+      body.message
+    );
   }
 
   @Get('/:id/missing')

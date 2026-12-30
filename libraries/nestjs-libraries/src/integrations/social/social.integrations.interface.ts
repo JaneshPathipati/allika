@@ -69,6 +69,32 @@ export interface IAuthenticator {
     id: string,
     accessToken: string
   ): Promise<{ id: string; url: string }[]>;
+  postComments?(
+    integrationId: string,
+    accessToken: string,
+    postId: string,
+    integration?: Integration
+  ): Promise<PlatformComment[]>; // The audience's comments on a published post, newest first, each with its replies
+  replyToComment?(
+    integrationId: string,
+    accessToken: string,
+    commentId: string,
+    message: string,
+    integration?: Integration
+  ): Promise<PlatformComment>; // Replies to a comment as the channel, returns the new reply
+}
+
+// A comment the audience left on a published post, read from the platform
+export interface PlatformComment {
+  id: string;
+  author: string;
+  picture?: string;
+  text: string;
+  date: string; // ISO date of the comment
+  likes?: number;
+  fromChannel?: boolean; // Written by the channel itself
+  canReply: boolean; // Replies can be posted under it (top-level comments only on most platforms)
+  replies: PlatformComment[];
 }
 
 export interface AnalyticsBreakdown {

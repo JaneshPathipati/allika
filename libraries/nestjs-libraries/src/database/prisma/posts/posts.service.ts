@@ -42,7 +42,10 @@ import {
   organizationId,
   postId as postIdSearchParam,
 } from '@gitroom/nestjs-libraries/temporal/temporal.search.attribute';
-import { AnalyticsData } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
+import {
+  AnalyticsData,
+  PlatformComment,
+} from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { timer } from '@gitroom/helpers/utils/timer';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { RefreshToken } from '@gitroom/nestjs-libraries/integrations/social.abstract';
@@ -480,6 +483,175 @@ export class PostsService {
     }
 
     return list;
+  }
+
+  // The channel's latest published posts, for the Inbox to load their
+  // comments. Empty for a channel whose platform has no comments to read.
+  async getInboxPosts(orgId: string, integrationId: string) {
+    const integration = await this._integrationService.getIntegrationById(
+      orgId,
+      integrationId
+    );
+    if (
+      !integration ||
+      integration.deletedAt ||
+      integration.disabled ||
+      !this._integrationManager.getSocialIntegration(
+        integration.providerIdentifier
+      )?.postComments
+    ) {
+      return [];
+    }
+
+    const posts = await this._postRepository.getPublishedPostsByIntegration(
+      orgId,
+      integrationId,
+      dayjs().subtract(90, 'day').toDate(),
+      30
+    );
+
+    return posts.map((post) => {
+      let media: { path?: string; thumbnail?: string } | undefined;
+      try {
+        media = JSON.parse(post.image || '[]')?.[0];
+      } catch (err) {
+        media = undefined;
+      }
+
+      return {
+        id: post.id,
+        content: Array.from(
+          stripHtmlValidation('normal', post.content || '', true)
+        )
+          .slice(0, 200)
+          .join(''),
+        image: media?.thumbnail || media?.path || '',
+        publishDate: post.publishDate,
+        releaseURL: post.releaseURL,
+      };
+    });
+  }
+
+  // The post with its channel's token refreshed when it has expired, or
+  // undefined when the platform can't be called for it
+  private async postForPlatformCall(
+    orgId: string,
+    postId: string,
+    forceRefresh: boolean
+  ) {
+    const post = await this._postRepository.getPostById(postId, orgId);
+    if (
+      !post ||
+      !post.releaseId ||
+      post.releaseId === 'missing' ||
+      !post.integration ||
+      post.integration.deletedAt
+    ) {
+      return undefined;
+    }
+
+    const integrationProvider = this._integrationManager.getSocialIntegration(
+      post.integration.providerIdentifier
+    );
+
+    if (
+      (dayjs(post.integration.tokenExpiration).isBefore(dayjs()) &&
+        !integrationProvider.noRefreshBeforeCall) ||
+      forceRefresh
+    ) {
+      const data = await this._refreshIntegrationService.refresh(
+        post.integration
+      );
+      if (!data || !data.accessToken) {
+        return undefined;
+      }
+
+      post.integration.token = data.accessToken;
+      if (integrationProvider.refreshWait) {
+        await timer(10000);
+      }
+    }
+
+    const { releaseId } = await this.resolveRelease(orgId, post);
+    return { post, releaseId, integrationProvider };
+  }
+
+  // The audience's comments on a published post, read from the platform
+  async getPlatformComments(
+    orgId: string,
+    postId: string,
+    forceRefresh = false
+  ): Promise<{ comments: PlatformComment[]; error?: string }> {
+    const call = await this.postForPlatformCall(orgId, postId, forceRefresh);
+    if (!call) {
+      return {
+        comments: [],
+        error:
+          'The comments could not be loaded, try reconnecting this channel',
+      };
+    }
+    if (!call.integrationProvider.postComments) {
+      return { comments: [] };
+    }
+
+    try {
+      return {
+        comments: await call.integrationProvider.postComments(
+          call.post.integration.internalId,
+          call.post.integration.token,
+          call.releaseId,
+          call.post.integration
+        ),
+      };
+    } catch (e: any) {
+      // Retry once with a refreshed token
+      if (e instanceof RefreshToken && !forceRefresh) {
+        return this.getPlatformComments(orgId, postId, true);
+      }
+      console.log('Failed to load the platform comments:', e);
+      return {
+        comments: [],
+        error: 'The comments could not be loaded from the platform',
+      };
+    }
+  }
+
+  // Replies to a comment on a published post, as the post's channel
+  async replyToPlatformComment(
+    orgId: string,
+    postId: string,
+    commentId: string,
+    message: string,
+    forceRefresh = false
+  ): Promise<{ reply?: PlatformComment; error?: string }> {
+    const call = await this.postForPlatformCall(orgId, postId, forceRefresh);
+    if (!call?.integrationProvider.replyToComment) {
+      return { error: 'Replies are not available for this channel' };
+    }
+
+    try {
+      return {
+        reply: await call.integrationProvider.replyToComment(
+          call.post.integration.internalId,
+          call.post.integration.token,
+          commentId,
+          message,
+          call.post.integration
+        ),
+      };
+    } catch (e: any) {
+      if (e instanceof RefreshToken && !forceRefresh) {
+        return this.replyToPlatformComment(
+          orgId,
+          postId,
+          commentId,
+          message,
+          true
+        );
+      }
+      console.log('Failed to reply to the platform comment:', e);
+      return { error: 'The reply could not be posted' };
+    }
   }
 
   async getStatistics(orgId: string, id: string) {

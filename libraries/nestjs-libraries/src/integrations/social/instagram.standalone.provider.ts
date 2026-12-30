@@ -366,4 +366,36 @@ export class InstagramStandaloneProvider
     );
   }
 
+  async postComments(
+    integrationId: string,
+    accessToken: string,
+    postId: string,
+    integration?: Integration
+  ) {
+    return instagramProvider.postComments(
+      integrationId,
+      accessToken,
+      postId,
+      integration,
+      'graph.instagram.com'
+    );
+  }
+
+  async replyToComment(
+    integrationId: string,
+    accessToken: string,
+    commentId: string,
+    message: string,
+    integration?: Integration
+  ) {
+    return instagramProvider.replyToComment(
+      integrationId,
+      accessToken,
+      commentId,
+      message,
+      integration,
+      'graph.instagram.com'
+    );
+  }
+
 }
