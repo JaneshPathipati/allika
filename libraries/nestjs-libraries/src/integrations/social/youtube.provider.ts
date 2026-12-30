@@ -1104,8 +1104,9 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
       });
 
       acc.push({
-        label: 'Average View Duration',
-        average: true,
+        // seconds, averaged over the days: not a percentage
+        label: 'Average View Duration (seconds)',
+        aggregation: 'average',
         data: mappedData?.map((p: any) => ({
           total: p.averageViewDuration,
           date: p.day,

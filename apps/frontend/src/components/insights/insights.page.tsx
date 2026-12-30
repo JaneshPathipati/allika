@@ -65,7 +65,7 @@ export const InsightsPage: FC = () => {
   const tab = params.get('tab') === 'channels' ? 'channels' : 'insights';
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 bg-newBgColorInner rounded-[12px] p-[20px] mobile:p-[12px] gap-[14px]">
+    <div className="flex flex-col flex-1 min-h-0 min-w-0 bg-newBgColorInner rounded-[12px] p-[20px] mobile:p-[12px] gap-[14px]">
       <div
         className="flex gap-[6px] border-b border-newTableBorder"
         role="tablist"
@@ -96,7 +96,7 @@ export const InsightsPage: FC = () => {
         ))}
       </div>
       {tab === 'channels' ? (
-        <div className="flex flex-1 min-h-0">
+        <div className="flex flex-1 min-h-0 min-w-0">
           <PlatformAnalytics />
         </div>
       ) : (

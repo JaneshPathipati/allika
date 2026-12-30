@@ -7,15 +7,21 @@ export const VideoOrImage: FC<{
   isContain?: boolean;
   imageClassName?: string;
   videoClassName?: string;
+  controls?: boolean; // play controls with sound, for a full-size preview
 }> = (props) => {
-  const { src, autoplay, isContain, imageClassName, videoClassName } = props;
+  const { src, autoplay, isContain, imageClassName, videoClassName, controls } =
+    props;
   if (hasExtension(src, 'mp4')) {
     return (
       <video
         src={src}
         autoPlay={autoplay}
         className={clsx('w-full h-full', videoClassName)}
-        muted={true}
+        // browsers only autoplay muted videos: with controls the sound is
+        // one click away, or on from the start when the video doesn't autoplay
+        muted={!controls || autoplay}
+        controls={controls}
+        playsInline={true}
         loop={true}
       />
     );

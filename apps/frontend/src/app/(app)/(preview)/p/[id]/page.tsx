@@ -136,7 +136,8 @@ export default async function Auth(
                               <VideoOrImage
                                 isContain={true}
                                 src={p.path}
-                                autoplay={true}
+                                autoplay={false}
+                                controls={true}
                               />
                             </div>
                           ))}
